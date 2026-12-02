@@ -1,0 +1,73 @@
+#!/bin/bash
+# Builds the universal (arm64 + x86_64) app, ad-hoc signs it and zips it.
+#
+#   scripts/build-app.sh            -> build/SundayLoops.app, dist/SundayLoops-<version>.zip
+#   VERSION=0.2.0 scripts/build-app.sh
+#
+# Each architecture is built separately and joined with lipo: SwiftPM's
+# multi-arch build (--arch arm64 --arch x86_64) doesn't support the build-tool
+# plugin that compiles the Metal shaders.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# The app's name and identifier live in one place.
+NAME=$(sed -n 's/.*static let name = "\(.*\)"/\1/p' Sources/LoopCore/AppInfo.swift)
+BUNDLE_ID=$(sed -n 's/.*static let bundleIdentifier = "\(.*\)"/\1/p' Sources/LoopCore/AppInfo.swift)
+VERSION=${VERSION:-0.1.0}
+BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 1)
+PRODUCT=SundayLoops   # the SwiftPM executable product
+
+for arch in arm64 x86_64; do
+    echo "Building ${arch}..."
+    swift build -c release --product "$PRODUCT" --triple "$arch-apple-macosx15.0"
+done
+
+APP="build/$NAME.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+
+lipo -create \
+    ".build/arm64-apple-macosx/release/$PRODUCT" \
+    ".build/x86_64-apple-macosx/release/$PRODUCT" \
+    -output "$APP/Contents/MacOS/$NAME"
+
+# Shaders: the metallib is GPU bytecode, the same for both architectures.
+cmp -s .build/arm64-apple-macosx/release/SundayLoops_LoopRender.bundle/LoopShaders.metallib \
+       .build/x86_64-apple-macosx/release/SundayLoops_LoopRender.bundle/LoopShaders.metallib \
+    || echo "note: metallibs differ between architectures; using the x86_64 one"
+cp -R .build/x86_64-apple-macosx/release/SundayLoops_LoopRender.bundle "$APP/Contents/Resources/"
+cp branding/derived/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>$NAME</string>
+    <key>CFBundleDisplayName</key><string>$NAME</string>
+    <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+    <key>CFBundleExecutable</key><string>$NAME</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+</dict>
+</plist>
+PLIST
+
+codesign --force --sign - --timestamp=none "$APP"
+codesign --verify --strict --verbose=1 "$APP"
+
+mkdir -p dist
+ZIP="dist/$NAME-$VERSION.zip"
+rm -f "$ZIP"
+ditto -c -k --keepParent "$APP" "$ZIP"
+
+echo
+lipo -info "$APP/Contents/MacOS/$NAME"
+echo "Built $APP and $ZIP"

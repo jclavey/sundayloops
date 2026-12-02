@@ -1,0 +1,9 @@
+{
+  "version": 1, "name": "Dark gradient", "duration": 10,
+  "export": { "fps": 30, "quality": "high", "resolution": "p1080" },
+  "layers": [
+    { "id": "11111111-1111-1111-1111-111111111111", "name": "Background", "isVisible": true, "opacity": 1, "blendMode": "normal", "seed": 1,
+      "content": { "gradient": { "_0": { "kind": "radial", "colors": ["#141C2A", "#06080C", "#000000"], "angle": 90,
+        "centerX": 0, "centerY": 0.1, "radius": 1.1, "turns": 1 } } } }
+  ]
+}
