@@ -15,7 +15,8 @@ Build and test commands: none yet. Add them here once milestone 1 sets them up.
 - Intel MacBook Pro running macOS 26 with an AMD Radeon Pro 5300M and an Intel UHD 630.
 - Command Line Tools only, no full Xcode:
   - The offline `metal` compiler is missing, so ship shaders as source and compile them at launch.
-  - XCTest is missing, so use Swift Testing.
+  - `swift test` does not work: XCTest is missing, and Swift Testing fails with `no such module 'Testing'`. Installing full Xcode fixes this; until then, tests can't run here.
+  - `actool` and `xctrace` need Xcode (asset catalogs, Instruments).
 - ffmpeg is installed for inspecting output, but the app must not depend on it.
 - **All testing happens here for now.** The Apple Silicon Mac Studio can't be reached easily, and arm64 code can't run here. Keep the arm64 build compiling, and say clearly when something is untested on Apple Silicon.
 
