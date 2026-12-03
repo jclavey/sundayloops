@@ -12,6 +12,8 @@ public enum ParamValue: Equatable, Hashable, Sendable {
     case choice(String)
     case colors([RGB])
     case toggle(Bool)
+    /// A colours setting that follows the project palette (stored as "palette").
+    case palette
 }
 
 extension ParamValue: Codable {
@@ -19,6 +21,7 @@ extension ParamValue: Codable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
         if let b = try? c.decode(Bool.self) { self = .toggle(b) }
+        else if let s = try? c.decode(String.self), s == "palette" { self = .palette }
         else if let d = try? c.decode(Double.self) { self = .number(d) }
         else if let s = try? c.decode(String.self) { self = .choice(s) }
         else if let cs = try? c.decode([RGB].self) { self = .colors(cs) }
@@ -32,6 +35,7 @@ extension ParamValue: Codable {
         case .choice(let s): try c.encode(s)
         case .colors(let cs): try c.encode(cs)
         case .toggle(let b): try c.encode(b)
+        case .palette: try c.encode("palette")
         }
     }
 }
@@ -80,11 +84,15 @@ public struct ParamSpec: Sendable {
     public var group: String
     /// Shown only when another setting (a choice) has one of these values.
     public var visibleWhen: (param: String, values: [String])?
+    /// For a colours setting: which project palette colours it takes when it
+    /// follows the palette.
+    public var palettePick: PalettePick
 
     public init(_ id: String, _ label: String, _ kind: ParamKind, default value: ParamValue,
-                group: String, visibleWhen: (String, [String])? = nil) {
+                group: String, visibleWhen: (String, [String])? = nil, palette: PalettePick = .all) {
         self.id = id; self.label = label; self.kind = kind; self.defaultValue = value
         self.group = group; self.visibleWhen = visibleWhen.map { (param: $0.0, values: $0.1) }
+        self.palettePick = palette
     }
 
     /// Checks a stored value has the right shape (kind, a known choice, a
@@ -92,7 +100,7 @@ public struct ParamSpec: Sendable {
     /// their values even outside the ranges offered in the app.
     public func conform(_ v: ParamValue) -> ParamValue {
         switch (kind, v) {
-        case (.number, .number), (.signedSpeed, .number), (.toggle, .toggle), (.image, .choice): return v
+        case (.number, .number), (.signedSpeed, .number), (.toggle, .toggle), (.image, .choice), (.colors, .palette): return v
         case (.choice, .choice), (.colors, .colors): return clamp(v)
         default: return defaultValue
         }
@@ -112,7 +120,7 @@ public struct ParamSpec: Sendable {
             var c = Array(cs.prefix(hi))
             while c.count < lo { c.append(c.last ?? RGB(0, 0, 0)) }
             return .colors(c)
-        case (.toggle, .toggle), (.image, .choice):
+        case (.toggle, .toggle), (.image, .choice), (.colors, .palette):
             return v
         default:
             return defaultValue

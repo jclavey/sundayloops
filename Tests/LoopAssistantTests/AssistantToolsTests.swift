@@ -198,7 +198,7 @@ extension AssistantTools {
         let r = t.call("update_layer", ["layer": 0, "settings": ["colors": ["#F0F0F0"]]])
         #expect(r.isError)
         #expect(r.text.contains("too bright"), "\(r.text)")
-        #expect(try t.project().layers[0].content.colors("colors") == [RGB(hex: "#0E1A2B")!])
+        #expect(try t.project().layers[0].content.isLinked("colors"), "still following the palette")
 
         // The user made it bright themselves: other changes are allowed, but not brighter ones.
         var p = try t.project()
@@ -307,4 +307,60 @@ final class Lines: @unchecked Sendable {
     private var lines: [String] = []
     var all: [String] { lock.withLock { lines } }
     func append(_ s: String) { lock.withLock { lines.append(s) } }
+}
+
+@Suite(.serialized) struct PaletteToolTests {
+    @Test func setPaletteRecoloursLayersThatFollowIt() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "snow"]).isError)
+        #expect(!t.call("add_layer", ["type": "dust", "settings": ["colors": ["#FFFFFF"]]]).isError)
+        var r = t.call("set_palette", ["preset": "advent"])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.contains("Background, Snow"), "lists who follows it: \(r.text)")
+        var p = try t.project()
+        #expect(p.palette == Palettes.find("advent")!.colors)
+        #expect(p.layers[1].content.isLinked("colors") && !p.layers[2].content.isLinked("colors"))
+
+        r = t.call("set_palette", ["random": ["seed": 7, "scheme": "triadic"]])
+        #expect(!r.isError, "\(r.text)")
+        #expect(try t.project().palette.map(\.hex) == Palettes.random(seed: 7, scheme: .triadic).map(\.hex))
+        #expect(!t.call("set_palette", ["colors": ["#000000", "#111111", "#222222"]]).isError)
+
+        for (args, expected) in [(["colors": ["#000000"]], "3 to 5"), (["preset": "neon"], "advent"),
+                                 (["preset": "advent", "colors": ["#000000"]], "exactly one"), ([:], "exactly one"),
+                                 (["random": ["scheme": "clashing"]], "triadic")] as [([String: JSON], String)] {
+            let bad = t.call("set_palette", args)
+            #expect(bad.isError && bad.text.contains(expected), "\(args): \(bad.text)")
+        }
+
+        // A layer can go back to following it.
+        #expect(!t.call("update_layer", ["layer": 2, "settings": ["colors": "palette"]]).isError)
+        p = try t.project()
+        #expect(p.layers[2].content.isLinked("colors"))
+        let info = try JSON.parse(t.call("get_project").text)
+        #expect(info["palette"]?.array?.count == 3)
+        #expect(info["layers"]?.array?[2]["settings"]?["colors"] == "palette")
+        #expect(info["layers"]?.array?[2]["coloursFromPalette"]?["colors"] != nil)
+    }
+
+    @Test func setGradeChecksRangesAndBrightness() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir, comfort: true)
+        var r = t.call("set_grade", ["vignette": 0.5, "tint": "#3374B0", "tint_amount": 0.2])
+        #expect(!r.isError, "\(r.text)")
+        var g = try t.project().grade
+        #expect(g.vignette == 0.5 && g.tintAmount == 0.2 && g.tint == RGB(hex: "#3374B0")!)
+        r = t.call("set_grade", ["contrast": 2, "tint": "blue"])
+        #expect(r.isError && r.text.contains("-0.5 to 0.5") && r.text.contains("tint"), "\(r.text)")
+        // A grade bright enough to wash out lyrics is refused.
+        #expect(!t.call("set_palette", ["colors": ["#707070", "#909090", "#B0B0B0"]]).isError)
+        r = t.call("set_grade", ["reset": true, "brightness": 1])
+        #expect(r.isError && r.text.contains("too bright"), "\(r.text)")
+        r = t.call("set_grade", ["reset": true])
+        #expect(!r.isError)
+        g = try t.project().grade
+        #expect(g.isNeutral)
+        #expect(t.call("list_palettes").text.contains("Pentecost"))
+    }
 }

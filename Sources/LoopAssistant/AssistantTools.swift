@@ -116,6 +116,26 @@ public final class AssistantTools: ToolProvider {
                         "fps": ["type": "integer", "enum": .array(ExportSettings.frameRates.map { .number(Double($0)) })],
                         "quality": ["type": "string", "enum": .array(ExportSettings.Quality.allCases.map { .string($0.rawValue) })],
                      ])),
+            ToolSpec("list_palettes", "The built-in palettes (general and church seasons), each from dark to light, and the schemes for random palettes.",
+                     Self.schema([:])),
+            ToolSpec("set_palette", "Set the project palette: 3 to 5 colours, from dark to light by convention. Layers whose colours are \"palette\" follow it, each taking the colours its setting picks (backgrounds the darkest, particles and light the lightest), so this recolours them. Give exactly one of colors, preset, random or from_image.",
+                     Self.schema([
+                        "colors": ["type": "array", "items": ["type": "string"], "minItems": 3, "maxItems": 5, "description": "Hex colours, dark to light"],
+                        "preset": ["type": "string", "description": "A palette id from list_palettes"],
+                        "random": ["type": "object", "description": "A harmonious random palette: {\"seed\": integer, \"scheme\": analogous | complementary | triadic | monochrome}; both optional",
+                                   "properties": ["seed": ["type": "integer"], "scheme": ["type": "string", "enum": .array(Palettes.Scheme.allCases.map { .string($0.rawValue) })]]],
+                        "from_image": ["type": "string", "description": "Path to an image to take the main colours from"],
+                     ])),
+            ToolSpec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out). Values left out are kept; all zero is no change.",
+                     Self.schema([
+                        "brightness": ["type": "number", "minimum": -1, "maximum": 1],
+                        "contrast": ["type": "number", "minimum": -0.5, "maximum": 0.5],
+                        "saturation": ["type": "number", "minimum": -1, "maximum": 1],
+                        "tint": ["type": "string", "description": "Hex colour"],
+                        "tint_amount": ["type": "number", "minimum": 0, "maximum": 1],
+                        "vignette": ["type": "number", "minimum": 0, "maximum": 1],
+                        "reset": ["type": "boolean", "description": "Start from no change before applying the others"],
+                     ])),
             ToolSpec("render_still", "Render frames of the open project as PNG images, to see what it looks like. Phase 0 is the start of the loop and 1 the end (the same as 0). Look at a few phases to see the motion.",
                      Self.schema([
                         "phases": ["type": "array", "items": ["type": "number", "minimum": 0, "maximum": 1], "maxItems": 4,
@@ -156,6 +176,9 @@ public final class AssistantTools: ToolProvider {
             case "move_layer": return try moveLayer(a)
             case "set_loop": return try setLoop(a)
             case "set_export": return try setExport(a)
+            case "list_palettes": return listPalettes()
+            case "set_palette": return try setPalette(a)
+            case "set_grade": return try setGrade(a)
             case "render_still": return try renderStill(a)
             case "check": return try check()
             case "export": return try export(a, context: context)
@@ -221,7 +244,7 @@ public final class AssistantTools: ToolProvider {
             throw ToolError("\(type.id) can't be the background; backgrounds are \(LayerTypes.all.filter(\.canBeBackground).map(\.id).joined(separator: ", "))")
         }
         // A background is opaque and normal, whatever the type's defaults as an overlay.
-        var bg = Layer(name: "Background", seed: UInt32.random(in: 1...UInt32.max), content: LayerContent(type))
+        var bg = Layer(name: "Background", seed: UInt32.random(in: 1...UInt32.max), content: .linked(type))
         if let settings = try a.object("settings") { try apply(settings, to: &bg.content) }
         let name = try a.string("name") ?? url.deletingPathExtension().lastPathComponent
         let p = Project(name: name, layers: [bg])
@@ -263,7 +286,7 @@ public final class AssistantTools: ToolProvider {
         guard type.canBeOverlay else {
             throw ToolError("\(type.id) can only be the background; change the background's type with update_layer (layer 0, type \"\(type.id)\") instead")
         }
-        var layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max))
+        var layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max), followingPalette: true)
         try applyFields(a, to: &layer)
         let position = try a.int("position")
         var index = 0
@@ -372,6 +395,91 @@ public final class AssistantTools: ToolProvider {
                 p.export.quality = quality
             }
             return ("Export settings changed: \(p.export.resolution.label)\(p.export.fps), \(p.export.quality.rawValue) quality.", "Change Export Settings")
+        }
+    }
+
+    // MARK: Palette and grade
+
+    func listPalettes() -> ToolResult {
+        let list: [JSON] = Palettes.builtIn.map {
+            ["id": .string($0.id), "name": .string($0.name), "group": .string($0.group),
+             "colors": .array($0.colors.map { .string($0.hex) })]
+        }
+        return .text(JSON.object([
+            "palettes": .array(list),
+            "randomSchemes": .array(Palettes.Scheme.allCases.map { .string($0.rawValue) }),
+        ]).pretty())
+    }
+
+    func setPalette(_ a: Args) throws -> ToolResult {
+        let sources = ["colors", "preset", "random", "from_image"].filter { a[$0] != nil }
+        guard sources.count == 1 else { throw ToolError("Give exactly one of colors, preset, random or from_image") }
+        var colors: [RGB]
+        var how: String
+        switch sources[0] {
+        case "colors":
+            colors = try (a.array("colors") ?? []).map { j in
+                guard let s = j.string, let c = RGB(hex: s) else { throw ToolError("colors are hex strings such as \"#0E1A2B\"; got \(j.compact())") }
+                return c
+            }
+            how = "the colours given"
+        case "preset":
+            let id = try a.required("preset")
+            guard let p = Palettes.find(id) else {
+                throw ToolError("No palette \"\(id)\"; they are \(Palettes.builtIn.map(\.id).joined(separator: ", "))")
+            }
+            colors = p.colors
+            how = p.name
+        case "random":
+            let r = try a.object("random") ?? [:]
+            let seed = r["seed"]?.int.map { UInt32(truncatingIfNeeded: $0) } ?? UInt32.random(in: 1...UInt32.max)
+            var scheme: Palettes.Scheme?
+            if let s = r["scheme"] {
+                guard let name = s.string, let sc = Palettes.Scheme(rawValue: name) else {
+                    throw ToolError("scheme must be one of \(Palettes.Scheme.allCases.map(\.rawValue).joined(separator: ", "))")
+                }
+                scheme = sc
+            }
+            colors = Palettes.random(seed: seed, scheme: scheme)
+            how = "a random \(scheme?.rawValue ?? "") palette (seed \(seed))".replacingOccurrences(of: "  ", with: " ")
+        default:
+            let url = Self.url(try a.required("from_image"))
+            guard FileManager.default.fileExists(atPath: url.path) else { throw ToolError("No file at \(url.path)") }
+            do { colors = try Palettes.extract(from: url) } catch { throw ToolError("Can't read colours from \(url.lastPathComponent): \(error)") }
+            how = "the main colours of \(url.lastPathComponent)"
+        }
+        return try change { p in
+            p.palette = colors
+            let following = p.layers.filter { l in l.content.type.params.contains { l.content.isLinked($0.id) } }.map(\.name)
+            let who = following.isEmpty
+                ? "No layer follows the palette yet: set a colours setting to \"palette\" to use it."
+                : "Layers following it: \(following.joined(separator: ", "))."
+            return ("Palette set from \(how): \(colors.map(\.hex).joined(separator: ", ")). \(who)", "Change Palette")
+        }
+    }
+
+    func setGrade(_ a: Args) throws -> ToolResult {
+        let keys: [(arg: String, setting: Grade.Setting)] = Grade.settings.map {
+            ($0.id == "tintAmount" ? "tint_amount" : $0.id, $0)
+        }
+        var problems: [String] = []
+        var values: [(Grade.Setting, Double)] = []
+        for (arg, s) in keys {
+            guard let v = try a.number(arg) else { continue }
+            if s.range.contains(v) { values.append((s, v)) }
+            else { problems.append("\(arg): must be from \(ParamSpec.show(s.range.lowerBound, "%g")) to \(ParamSpec.show(s.range.upperBound, "%g")); got \(ParamSpec.show(v, "%g"))") }
+        }
+        var tint: RGB?
+        if let t = try a.string("tint") {
+            if let c = RGB(hex: t) { tint = c } else { problems.append("tint: a hex colour such as \"#A3824C\"") }
+        }
+        if !problems.isEmpty { throw ToolError("Not changed:\n- " + problems.joined(separator: "\n- ")) }
+        let reset = try a.bool("reset") ?? false
+        return try change { p in
+            if reset { p.grade = Grade() }
+            for (s, v) in values { p.grade[keyPath: s.keyPath] = v }
+            if let tint { p.grade.tint = tint }
+            return ("Grade: " + p.grade.json.compact(), "Change Grade")
         }
     }
 

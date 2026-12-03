@@ -63,7 +63,7 @@ extension ParamSpec {
                 return "needs \(want) colour\(hi == 1 ? "" : "s"); got \(cs.count)"
             }
             return nil
-        case (.toggle, .toggle):
+        case (.toggle, .toggle), (.colors, .palette):
             return nil
         case (.image, .choice):
             // Whether the file exists in the project's assets is checked where
@@ -79,14 +79,14 @@ extension ParamSpec {
         switch kind {
         case .number, .signedSpeed: "a number"
         case .choice: "one of its choices (a string)"
-        case .colors: "a list of colours such as [\"#0E1A2B\", \"#CEA753\"]"
+        case .colors: "a list of colours such as [\"#0E1A2B\", \"#CEA753\"], or \"palette\" to follow the project palette"
         case .toggle: "true or false"
         case .image: "an image file name in the project's assets"
         }
     }
 
     /// A number as the app shows it, using the setting's printf format.
-    static func show(_ d: Double, _ format: String) -> String {
+    public static func show(_ d: Double, _ format: String) -> String {
         String(format: format, d)
     }
 }
@@ -133,6 +133,15 @@ public enum Limits {
             for spec in type.params {
                 guard let v = layer.content[spec.id], let p = spec.problem(with: v) else { continue }
                 out.append(LimitProblem(at + " › " + spec.id, p, layer: layer.id))
+            }
+        }
+        if !Palettes.count.contains(project.palette.count) {
+            out.append(LimitProblem("palette", "needs \(Palettes.count.lowerBound) to \(Palettes.count.upperBound) colours; got \(project.palette.count)"))
+        }
+        for s in Grade.settings {
+            let v = project.grade[keyPath: s.keyPath]
+            if !(v.isFinite && s.range.contains(v)) {
+                out.append(LimitProblem("grade › " + s.id, "must be from \(ParamSpec.show(s.range.lowerBound, "%g")) to \(ParamSpec.show(s.range.upperBound, "%g")); got \(ParamSpec.show(v, "%g"))"))
             }
         }
         if let lock = project.loop.lockedDuration {

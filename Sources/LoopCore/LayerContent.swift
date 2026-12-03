@@ -43,9 +43,42 @@ public struct LayerContent: Equatable, Sendable {
         return ""
     }
 
+    /// A colours setting's own colours; empty if it follows the palette (see `colors(_:palette:)`).
     public func colors(_ id: String) -> [RGB] {
         if case .colors(let c)? = params[id] { return c }
         return []
+    }
+
+    /// A colours setting's colours, taken from `palette` if it follows it.
+    public func colors(_ id: String, palette: [RGB]) -> [RGB] {
+        guard isLinked(id), let spec = type.param(id), case .colors(let lo, let hi) = spec.kind else { return colors(id) }
+        return spec.palettePick.colors(from: palette, min: lo, max: hi)
+    }
+
+    /// True if this colours setting follows the project palette.
+    public func isLinked(_ id: String) -> Bool { params[id] == .palette }
+
+    /// Makes a colours setting follow the palette, or (off) keep the
+    /// palette's colours as its own, so it looks the same until changed.
+    public mutating func link(_ id: String, _ on: Bool, palette: [RGB]) {
+        if on { self[id] = .palette } else if isLinked(id) { self[id] = .colors(colors(id, palette: palette)) }
+    }
+
+    /// The same content with every palette-following setting given the
+    /// palette's colours, for rendering.
+    public func resolved(palette: [RGB]) -> LayerContent {
+        var c = self
+        for spec in type.params where isLinked(spec.id) {
+            c.params[spec.id] = .colors(colors(spec.id, palette: palette))
+        }
+        return c
+    }
+
+    /// A layer of `type` with its defaults, its colours following the palette.
+    public static func linked(_ type: LayerType) -> LayerContent {
+        var c = LayerContent(type)
+        for spec in type.params { if case .colors = spec.kind { c.params[spec.id] = .palette } }
+        return c
     }
 
     /// An image setting's file name in the assets folder, or nil if none is chosen.

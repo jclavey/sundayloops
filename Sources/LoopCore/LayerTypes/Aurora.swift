@@ -13,7 +13,7 @@ extension LayerType {
                       default: .choice("silk"), group: "Shape"),
             ParamSpec("colors", "Colours", .colors(min: 1, max: 4),
                       default: .colors([RGB(hex: "#CEA753")!, RGB(hex: "#6F9AC1")!, RGB(hex: "#3374B0")!]),
-                      group: "Colours"),
+                      group: "Colours", palette: .lightest(3)),
             ParamSpec("bands", "Bands", .number(range: 1...6, format: "%.0f"), default: .number(3), group: "Shape"),
             // Up and down from the middle of the frame, in frame heights.
             ParamSpec("position", "Position", .number(range: -0.4...0.4, format: "%.2f"), default: .number(0),

@@ -17,7 +17,7 @@ extension LayerType {
             // colour per glow in turn, with the first in the middle of each.
             ParamSpec("colors", "Colours", .colors(min: 1, max: 4),
                       default: .colors([RGB(hex: "#FFE2B0")!, RGB(hex: "#FF9A5C")!, RGB(hex: "#8FB8FF")!]),
-                      group: "Colours"),
+                      group: "Colours", palette: .lightest(3)),
             // Where the source sits, in frame heights from the middle.
             ParamSpec("originX", "Source across", .number(range: -1...1, format: "%.2f"), default: .number(-0.55),
                       group: "Shape", visibleWhen: ("look", ["flare"])),

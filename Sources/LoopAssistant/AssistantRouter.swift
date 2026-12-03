@@ -63,7 +63,16 @@ public final class AssistantRouter: @unchecked Sendable {
             while let reply = conn.readLine() {
                 guard let msg = try? JSON.parse(reply) else { continue }
                 if msg["method"] != nil { send(reply); continue } // progress
-                if msg["id"] == id { return msg }
+                if msg["id"] == id {
+                    // The app answered with a protocol error: it doesn't know this
+                    // tool, so it's an older (or newer) version than this server.
+                    if let e = msg["error"] {
+                        return MCPServer.result(id: id, ToolResult.error(
+                            "The running SundayLoops app couldn't do this (\(e["message"]?.string ?? "error")). It may be a different version from this MCP server: quit the app and open it again, then retry."
+                        ).json)
+                    }
+                    return msg
+                }
             }
             drop(conn)
             return MCPServer.result(id: id, ToolResult.error(

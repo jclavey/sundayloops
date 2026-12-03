@@ -10,7 +10,8 @@ extension LayerType {
             ParamSpec("kind", "Kind", .choice([Choice("linear", "Linear"), Choice("radial", "Radial")]),
                       default: .choice("linear"), group: "Gradient"),
             ParamSpec("colors", "Colours", .colors(min: 2, max: 4),
-                      default: .colors([RGB(hex: "#0E1A2B")!, RGB(hex: "#020305")!]), group: "Gradient"),
+                      default: .colors([RGB(hex: "#0E1A2B")!, RGB(hex: "#020305")!]), group: "Gradient",
+                      palette: .darkest(2)),
             // Degrees; 90 runs bottom to top.
             ParamSpec("angle", "Angle", .number(range: 0...360, format: "%.0f°"),
                       default: .number(90), group: "Gradient", visibleWhen: ("kind", ["linear"])),

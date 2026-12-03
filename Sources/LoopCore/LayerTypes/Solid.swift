@@ -10,7 +10,7 @@ extension LayerType {
         params: [
             // A one-colour palette, so changing the background's type keeps its first colour.
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1),
-                      default: .colors([RGB(hex: "#0E1A2B")!]), group: "Colour"),
+                      default: .colors([RGB(hex: "#0E1A2B")!]), group: "Colour", palette: .darkest(1)),
         ],
         motion: .none,
         shader: "layer_solid",

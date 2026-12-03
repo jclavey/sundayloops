@@ -9,7 +9,7 @@ extension LayerType {
         params: [
             ParamSpec("colors", "Colours", .colors(min: 1, max: 5),
                       default: .colors([RGB(hex: "#CEA753")!, RGB(hex: "#3374B0")!, RGB(hex: "#6F9AC1")!]),
-                      group: "Colours"),
+                      group: "Colours", palette: .lightest(3)),
             // The seed places them.
             ParamSpec("count", "Count", .number(range: 1...12, format: "%.0f"), default: .number(6), group: "Shape"),
             // Radius in frame heights.

@@ -4,10 +4,29 @@ import SwiftUI
 
 struct Inspector: View {
     @Environment(AppModel.self) private var model
+    @State private var tab = Tab.layer
+
+    enum Tab { case layer, project }
 
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $tab) {
+                Text("Layer").tag(Tab.layer)
+                Text("Project").tag(Tab.project)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            ScrollView {
+                if tab == .layer { layer } else { ProjectInspector() }
+            }
+        }
+    }
+
+    @ViewBuilder private var layer: some View {
         @Bindable var model = model
-        ScrollView {
+        Group {
             if let i = model.selectedIndex {
                 VStack(alignment: .leading, spacing: 14) {
                     TextField("Name", text: $model.project.layers[i].name)
@@ -106,7 +125,18 @@ struct PaletteEditor: View {
     var maxCount = 4
 
     var body: some View {
-        HStack {
+        // Five colour wells and the buttons don't fit on one line in the inspector.
+        if maxCount >= 5 {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack { wells }
+                HStack { Spacer(); buttons }
+            }
+        } else {
+            HStack { wells; Spacer(); buttons }
+        }
+    }
+
+    @ViewBuilder private var wells: some View {
             ForEach(colors.indices, id: \.self) { i in
                 ColorPicker("", selection: Binding(
                     get: { Color(.sRGB, red: colors[i].r, green: colors[i].g, blue: colors[i].b) },
@@ -117,12 +147,13 @@ struct PaletteEditor: View {
                     }), supportsOpacity: false)
                     .labelsHidden()
             }
-            Spacer()
-            Button { colors.removeLast() } label: { Image(systemName: "minus") }
-                .disabled(colors.count <= minCount)
-            Button { colors.append(colors.last ?? RGB(0, 0, 0)) } label: { Image(systemName: "plus") }
-                .disabled(colors.count >= maxCount)
-        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button { colors.removeLast() } label: { Image(systemName: "minus") }
+            .disabled(colors.count <= minCount)
+        Button { colors.append(colors.last ?? RGB(0, 0, 0)) } label: { Image(systemName: "plus") }
+            .disabled(colors.count >= maxCount)
     }
 }
 
@@ -199,6 +230,7 @@ struct ImagePicker: View {
 
 /// The control for one setting, chosen by its kind.
 struct ParamControl: View {
+    @Environment(AppModel.self) private var model
     let spec: ParamSpec
     @Binding var content: LayerContent
 
@@ -239,8 +271,30 @@ struct ParamControl: View {
             if choices.count <= 3 { picker.pickerStyle(.segmented) } else { picker.pickerStyle(.menu) }
 
         case .colors(let lo, let hi):
-            PaletteEditor(colors: Binding(get: { content.colors(spec.id) }, set: { content.set(spec.id, $0) }),
-                          minCount: lo, maxCount: hi)
+            let linked = content.isLinked(spec.id)
+            HStack {
+                Text(spec.label)
+                Spacer()
+                Toggle("Palette", isOn: Binding(get: { linked }, set: { content.link(spec.id, $0, palette: model.project.palette) }))
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .help("Follow the project palette, taking \(spec.palettePick.description) of its colours")
+            }
+            if linked {
+                HStack(spacing: 6) {
+                    ForEach(Array(content.colors(spec.id, palette: model.project.palette).enumerated()), id: \.offset) { _, c in
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(.sRGB, red: c.r, green: c.g, blue: c.b))
+                            .frame(width: 34, height: 20)
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.white.opacity(0.2)))
+                    }
+                    Spacer()
+                }
+                .help("From the palette (Project tab). Turn off Palette to choose this layer's own colours.")
+            } else {
+                PaletteEditor(colors: Binding(get: { content.colors(spec.id) }, set: { content.set(spec.id, $0) }),
+                              minCount: lo, maxCount: hi)
+            }
 
         case .toggle:
             Toggle(spec.label, isOn: Binding(get: { content.toggle(spec.id) }, set: { content.set(spec.id, $0) }))

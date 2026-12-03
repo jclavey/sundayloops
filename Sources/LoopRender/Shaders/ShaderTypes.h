@@ -16,6 +16,17 @@ struct LayerUniforms {
     uint isBackground;  // 1: composite over black, ignoring the input
 };
 
+struct GradeUniforms {
+    float4 tint;        // Oklab (w unused)
+    float2 size;        // output size in pixels
+    float brightness;   // stops
+    float contrast;     // log-space slope change around mid-grey
+    float saturation;   // chroma scale - 1
+    float tintAmount;
+    float vignette;
+    float pad;
+};
+
 struct OutputUniforms {
     uint frameIndex;    // seeds the dither
     float dither;       // dither amplitude in 8-bit codes (0 = off)

@@ -8,7 +8,7 @@ extension LayerType {
         role: .overlay,
         params: [
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#B8C4D0")!]),
-                      group: "Colour"),
+                      group: "Colour", palette: .lightest(1)),
             ParamSpec("density", "Density", .number(range: 0...1, format: "%.2f"), default: .number(0.6), group: "Fog"),
             // Fog features per frame height, roughly.
             ParamSpec("scale", "Scale", .number(range: 0.5...4, format: "%.2f"), default: .number(1.5), group: "Fog"),

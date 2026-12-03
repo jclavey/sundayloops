@@ -10,12 +10,13 @@ SundayLoops is a Mac app for making short motion backgrounds that loop seamlessl
 - **Seamless loops:** every frame is calculated from the design and its position in the loop, so the last frame flows into the first. Automated checks confirm the join is invisible and the motion keeps the same speed across it.
 - **Loop length is worked out for you.** Choose Shorter (about 10s), Balanced (about 20s) or Longer (about 30s), and the app finds a length that fits a whole number of turns of every moving layer, adjusting speeds by no more than 5% where it can. Or lock the length yourself.
 - **Export:** H.264 mp4 at up to 1920×1080 and 24 to 60 fps, using Apple's hardware encoder, with grain dither to stop dark gradients banding. Each export is checked afterwards for frame count, timing and the join.
+- **Palette and grade:** a project palette of 3 to 5 colours that layers follow (each takes the colours that suit it: the darkest for a background, the lightest for particles and light), so changing it recolours the design. Built-in palettes, including church seasons, random harmonious palettes and palettes taken from an image. A final grade over everything: brightness, contrast, saturation, tint and vignette.
 - **Projects** are saved as `.mbg` packages, which Finder shows as a single file. They save automatically and have undo and redo.
 - **AI assistant control (early):** describe a look to Claude Code and it builds the layers, through an MCP server inside the app. It can read the project, list the layer types and their settings, add, change, move and remove layers, set the loop and export settings, render stills to see what it made, run the loop checks and export. Changes that put a setting out of range, make the background too bright for lyrics or make it flash are refused, with the reason. With the app open, changes show live in the preview and each one can be undone; with it closed, it edits project files.
 
 ### Planned
 
-Custom images, palettes, presets, Randomise, a final colour grade and text-safe dimming.
+Custom images, presets, Randomise and text-safe dimming.
 
 ## Requirements
 

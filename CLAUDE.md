@@ -49,6 +49,8 @@ Each layer type is self-contained; adding one doesn't touch any other type or sh
 
 **Images:** any type can have image settings (`ParamKind.image`). The value is a file name in the project's `assets/` folder (`ImageAssets` imports and scales them down). An image isn't a struct member: the kernel takes it as a `texture2d<float, access::sample>` argument **named after the setting**, at index 2 or above. The renderer loads, caches and mipmaps it and binds it by name (`ImageTextures`); a missing image gets a dark grey placeholder. The renderer's `assetFolder` must be set to the project's assets.
 
+Colours settings can follow the project palette (stored as `"palette"`): give each one a `palette:` pick (`PalettePick`: darkest, lightest, all, dark and light, accent) for the colours that suit it. The renderer fills them in before packing, so kernels never see the difference.
+
 The settings panel is generated from the declaration. Settings are stored by name, and missing ones take their defaults, so adding a setting to an existing type doesn't need a format upgrade. Renaming or removing one does.
 
 ## Rules that are easy to break

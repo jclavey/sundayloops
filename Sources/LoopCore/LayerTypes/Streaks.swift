@@ -9,7 +9,7 @@ extension LayerType {
         params: [
             ParamSpec("colors", "Colours", .colors(min: 1, max: 4),
                       default: .colors([RGB(hex: "#F7E3B1")!, RGB(hex: "#6F9AC1")!]),
-                      group: "Colours"),
+                      group: "Colours", palette: .lightest(2)),
             // Direction of travel in degrees; 0 runs left to right, 90 upwards.
             ParamSpec("angle", "Angle", .number(range: 0...360, format: "%.0f°"), default: .number(20), group: "Shape"),
             // Average streak length, in frame heights.

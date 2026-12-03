@@ -43,6 +43,7 @@ public enum ProjectFile {
         let version = dict["version"] as? Int ?? 1
         if version > Project.currentVersion { throw ProjectFileError.tooNew(version) }
         if version < 2 { dict = upgrade1to2(dict) }
+        if version < 3 { dict = upgrade2to3(dict) }
         let upgraded = try JSONSerialization.data(withJSONObject: dict)
         return try JSONDecoder().decode(Project.self, from: upgraded)
     }
@@ -86,6 +87,16 @@ public enum ProjectFile {
     }
 
     // MARK: - Upgrades
+
+    /// Version 3 adds the project palette and final grade. Older layers keep
+    /// their own colours and the grade is neutral, so they look the same.
+    static func upgrade2to3(_ old: [String: Any]) -> [String: Any] {
+        var d = old
+        d["palette"] = Palettes.standard.colors.map(\.hex)
+        d["grade"] = [String: Any]()
+        d["version"] = 3
+        return d
+    }
 
     /// Version 1 (milestone 1) had a fixed `duration` and gradient `turns` per
     /// loop. Version 2 keeps the same look: the length is locked to the old

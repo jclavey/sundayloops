@@ -16,11 +16,11 @@ extension LayerType {
                       .choice([Choice("none", "Original"), Choice("tint", "Tint"), Choice("duotone", "Duotone")]),
                       default: .choice("none"), group: "Colour"),
             ParamSpec("tint", "Tint", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#A3824C")!]),
-                      group: "Colour", visibleWhen: ("treatment", ["tint"])),
+                      group: "Colour", visibleWhen: ("treatment", ["tint"]), palette: .accent),
             // Shadows, then highlights.
             ParamSpec("duotone", "Shadows and highlights", .colors(min: 2, max: 2),
                       default: .colors([RGB(hex: "#08111F")!, RGB(hex: "#6F9AC1")!]),
-                      group: "Colour", visibleWhen: ("treatment", ["duotone"])),
+                      group: "Colour", visibleWhen: ("treatment", ["duotone"]), palette: .darkAndLight),
             ParamSpec("amount", "Amount", .number(range: 0...1, format: "%.2f"), default: .number(1),
                       group: "Colour", visibleWhen: ("treatment", ["tint", "duotone"])),
             // Radius of the circle the view pans around, in frame heights.

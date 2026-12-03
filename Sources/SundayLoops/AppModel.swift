@@ -165,7 +165,7 @@ final class AppModel {
     }
 
     func addLayer(_ type: LayerType) {
-        let layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max))
+        let layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max), followingPalette: true)
         perform("Add Layer") { $0.addLayer(layer, above: selectedLayerID) }
         selectedLayerID = layer.id
     }

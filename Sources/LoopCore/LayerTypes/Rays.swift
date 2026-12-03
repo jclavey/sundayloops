@@ -8,7 +8,7 @@ extension LayerType {
         role: .overlay,
         params: [
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#F7E3B1")!]),
-                      group: "Colour"),
+                      group: "Colour", palette: .lightest(1)),
             // Where the rays come from, relative to frame height from the middle;
             // it can sit outside the frame.
             ParamSpec("originX", "Origin across", .number(range: -1.5...1.5, format: "%.2f"), default: .number(0.5),

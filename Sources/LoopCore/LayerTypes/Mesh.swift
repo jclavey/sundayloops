@@ -10,7 +10,7 @@ extension LayerType {
             ParamSpec("colors", "Colours", .colors(min: 2, max: 5),
                       default: .colors([RGB(hex: "#08111F")!, RGB(hex: "#355979")!, RGB(hex: "#1C2B44")!,
                                         RGB(hex: "#A3824C")!]),
-                      group: "Colours"),
+                      group: "Colours", palette: .darkest(4)),
             // Colour points across the frame. The seed places them.
             ParamSpec("points", "Points", .number(range: 3...12, format: "%.0f"), default: .number(7), group: "Shape"),
             // Width of each pool of colour, relative to the spacing between points.

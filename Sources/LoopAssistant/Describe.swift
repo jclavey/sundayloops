@@ -11,6 +11,7 @@ extension ParamValue {
         case .choice(let s): .string(s)
         case .colors(let cs): .array(cs.map { .string($0.hex) })
         case .toggle(let b): .bool(b)
+        case .palette: "palette"
         }
     }
 }
@@ -24,6 +25,7 @@ extension ParamSpec {
         case (.number, .number(let d)), (.signedSpeed, .number(let d)): v = .number(d)
         case (.choice, .string(let s)), (.image, .string(let s)): v = .choice(s)
         case (.toggle, .bool(let b)): v = .toggle(b)
+        case (.colors, .string("palette")): v = .palette
         case (.colors, .array(let a)):
             var cs: [RGB] = []
             for item in a {
@@ -66,6 +68,7 @@ extension ParamSpec {
             o["choices"] = .array(cs.map { ["id": .string($0.id), "label": .string($0.label)] })
         case .colors(let lo, let hi):
             o["type"] = "colours"; o["minColours"] = .number(Double(lo)); o["maxColours"] = .number(Double(hi))
+            o["note"] = .string("hex colours, or \"palette\" to follow the project palette (taking \(palettePick.description))")
         case .toggle:
             o["type"] = "toggle"
         case .image:
@@ -122,6 +125,15 @@ extension LayerType {
     }
 }
 
+extension Grade {
+    var json: JSON {
+        var o: [String: JSON] = ["tint": .string(tint.hex)]
+        for s in Grade.settings { o[s.id] = .number(self[keyPath: s.keyPath]) }
+        if isNeutral { o["note"] = "neutral: no change" }
+        return .object(o)
+    }
+}
+
 extension Project {
     /// Everything the assistant needs to see: layers with every setting, the
     /// loop and its plan, export settings, and any limits already broken.
@@ -131,10 +143,14 @@ extension Project {
         for (i, l) in layers.enumerated() {
             var settings: [String: JSON] = [:]
             var unused: [String] = []
+            var fromPalette: [String: JSON] = [:]
             for spec in l.content.type.params {
                 guard let v = l.content[spec.id] else { continue }
                 settings[spec.id] = v.json
                 if !l.content.isVisible(spec) { unused.append(spec.id) }
+                if l.content.isLinked(spec.id) {
+                    fromPalette[spec.id] = .array(l.content.colors(spec.id, palette: palette).map { .string($0.hex) })
+                }
             }
             var o: [String: JSON] = [
                 "index": .number(Double(i)), "id": .string(l.id.uuidString), "name": .string(l.name),
@@ -143,6 +159,7 @@ extension Project {
                 "seed": .number(Double(l.seed)), "settings": .object(settings),
             ]
             if !unused.isEmpty { o["unusedSettings"] = .array(unused.map { .string($0) }) }
+            if !fromPalette.isEmpty { o["coloursFromPalette"] = .object(fromPalette) }
             if let c = plan.cycles[l.id] {
                 o["loop"] = .string(String(format: "%d cycle%@ per loop, speed %+.1f%% to fit%@", c, c == 1 ? "" : "s",
                                            plan.speedChange(for: l.id) * 100,
@@ -168,6 +185,8 @@ extension Project {
                 "estimatedSize": .string(String(format: "%.0f MB", Double(export.estimatedBytes(duration: plan.duration)) / 1e6)),
             ],
             "layers": .array(layersJSON),
+            "palette": .array(palette.map { .string($0.hex) }),
+            "grade": grade.json,
         ]
         if let file { o["file"] = .string(file.path) }
         let problems = Limits.problems(in: self)

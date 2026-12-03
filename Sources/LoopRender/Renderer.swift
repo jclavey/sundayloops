@@ -31,6 +31,7 @@ public final class Renderer: @unchecked Sendable {
     private let toBufferPSO: MTLComputePipelineState
     private let hashPSO: MTLComputePipelineState
     private let comfortPSO: MTLComputePipelineState
+    private let gradePSO: MTLComputePipelineState
 
     private var targets: [MTLTexture] = []
     private let images: ImageTextures
@@ -80,6 +81,7 @@ public final class Renderer: @unchecked Sendable {
         toBufferPSO = try pso("to_buffer")
         hashPSO = try pso("hash_probe")
         comfortPSO = try pso("comfort_cells")
+        gradePSO = try pso("grade")
     }
 
     // MARK: - Compositing
@@ -125,7 +127,8 @@ public final class Renderer: @unchecked Sendable {
                 seed: layer.seed,
                 isBackground: index == 0 ? 1 : 0)
             guard let kernel = layerKernels[layer.content.type.id] else { continue }
-            let p = kernel.layout.pack(layer.content, cycles: plan.cycles(for: layer.id), duration: duration)
+            let content = project.renderContent(layer)
+            let p = kernel.layout.pack(content, cycles: plan.cycles(for: layer.id), duration: duration)
             enc.setComputePipelineState(kernel.pso)
             p.withUnsafeBytes { enc.setBytes($0.baseAddress!, length: $0.count, index: 1) }
             enc.setBytes(&u, length: MemoryLayout<LayerUniforms>.stride, index: 0)
@@ -135,6 +138,20 @@ public final class Renderer: @unchecked Sendable {
                 let tex = layer.content.image(t.name).flatMap { images.texture($0, in: folder) }
                 enc.setTexture(tex ?? images.placeholder, index: t.index)
             }
+            dispatch(enc, width: width, height: height)
+            swap(&src, &dst)
+        }
+        let grade = project.grade
+        if !grade.isNeutral {
+            let t = Oklab.fromRGB(grade.tint)
+            var g = GradeUniforms(
+                tint: SIMD4(Float(t.x), Float(t.y), Float(t.z), 0), size: SIMD2(Float(width), Float(height)),
+                brightness: Float(grade.brightness), contrast: Float(grade.contrast),
+                saturation: Float(grade.saturation), tintAmount: Float(grade.tintAmount), vignette: Float(grade.vignette))
+            enc.setComputePipelineState(gradePSO)
+            enc.setTexture(src, index: 0)
+            enc.setTexture(dst, index: 1)
+            enc.setBytes(&g, length: MemoryLayout<GradeUniforms>.stride, index: 0)
             dispatch(enc, width: width, height: height)
             swap(&src, &dst)
         }

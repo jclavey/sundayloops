@@ -14,9 +14,10 @@ import Foundation
 // - Sway and twinkle run a whole number of cycles per loop.
 
 public enum ParticleSettings {
-    public static func colors(_ hex: [String], max: Int = 4, label: String = "Colours") -> ParamSpec {
+    /// Following the palette, particles take its lightest colours.
+    public static func colors(_ hex: [String], max: Int = 4, label: String = "Colours", palette: PalettePick = .lightest(2)) -> ParamSpec {
         ParamSpec("colors", label, .colors(min: 1, max: max), default: .colors(hex.map { RGB(hex: $0)! }),
-                  group: "Colours")
+                  group: "Colours", palette: palette)
     }
 
     /// Particles per square frame height, counting every depth. A 16:9 frame

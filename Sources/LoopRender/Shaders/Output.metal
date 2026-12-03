@@ -73,6 +73,33 @@ kernel void to_buffer(texture2d<float, access::read> src [[texture(0)]],
 }
 
 // ---------------------------------------------------------------------------
+// Final grade (LoopCore/Grade.swift), on the whole composite. Per pixel, so it
+// can't affect the loop. Brightness and contrast work on light (linear), so
+// black stays black; saturation and tint in Oklab; the vignette last.
+
+kernel void grade(texture2d<float, access::read> src [[texture(0)]],
+                  texture2d<float, access::write> dst [[texture(1)]],
+                  constant GradeUniforms &g [[buffer(0)]],
+                  uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= dst.get_width() || gid.y >= dst.get_height()) return;
+    float4 px = src.read(gid);
+    float3 lin = srgb_to_linear(max(px.rgb, 0.0f));
+    lin *= exp2(g.brightness);
+    // Contrast: a power curve through mid-grey (0.18).
+    lin = 0.18f * powr(max(lin / 0.18f, 0.0f), 1.0f + g.contrast);
+    float3 lab = srgb_to_oklab(linear_to_srgb(lin));
+    lab.yz *= 1.0f + g.saturation;
+    lab.yz = mix(lab.yz, g.tint.yz, g.tintAmount);
+    float3 c = oklab_to_srgb(lab);
+    // Vignette: darkens towards the corners, by distance in frame heights.
+    float2 p = (float2(gid) + 0.5f - g.size * 0.5f) / g.size.y;
+    float r = length(p) / length(float2(0.5f * g.size.x / g.size.y, 0.5f));
+    float v = 1.0f - g.vignette * 0.85f * smoothstep(0.35f, 1.05f, r);
+    c = linear_to_srgb(srgb_to_linear(c) * v);
+    dst.write(float4(c, px.a), gid);
+}
+
+// ---------------------------------------------------------------------------
 // Comfort check (ComfortCheck.swift): per cell of `block` x `block` pixels,
 // the mean relative luminance (linear Rec. 709) and WCAG's red flash measure,
 // (R - G - B) x 320 for saturated red (R / (R + G + B) >= 0.8), else 0.

@@ -49,9 +49,11 @@ public struct Layer: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// A new layer of `type` with the type's default opacity and blend mode.
-    public init(_ type: LayerType, name: String? = nil, seed: UInt32 = 1) {
+    /// `followingPalette`: its colours settings follow the project palette, as
+    /// for layers added in the app.
+    public init(_ type: LayerType, name: String? = nil, seed: UInt32 = 1, followingPalette: Bool = false) {
         self.init(name: name ?? type.name, opacity: type.defaultOpacity, blendMode: type.defaultBlend,
-                  seed: seed, content: LayerContent(type))
+                  seed: seed, content: followingPalette ? .linked(type) : LayerContent(type))
     }
 }
 
@@ -60,7 +62,9 @@ public struct Layer: Codable, Equatable, Identifiable, Sendable {
 public struct Project: Codable, Equatable, Sendable {
     /// Version 2 (milestone 2): loop settings replace the fixed duration,
     /// gradients have a rotation speed, layers have a lock.
-    public static let currentVersion = 2
+    /// Version 3 (milestone 4): project palette and final grade; a colours
+    /// setting can be "palette".
+    public static let currentVersion = 3
 
     public var version: Int = Project.currentVersion
     public var name: String
@@ -68,11 +72,20 @@ public struct Project: Codable, Equatable, Sendable {
     public var loop: LoopSettings
     /// The first layer is the background; the rest are composited on top in order.
     public var layers: [Layer]
+    /// 3 to 5 colours, dark to light, that layers can follow.
+    public var palette: [RGB]
+    /// Applied to the whole stack after compositing.
+    public var grade: Grade
     public var export: ExportSettings
 
-    public init(name: String, loop: LoopSettings = LoopSettings(), layers: [Layer], export: ExportSettings = ExportSettings()) {
-        self.name = name; self.loop = loop; self.layers = layers; self.export = export
+    public init(name: String, loop: LoopSettings = LoopSettings(), layers: [Layer],
+                palette: [RGB] = Palettes.standard.colors, grade: Grade = Grade(), export: ExportSettings = ExportSettings()) {
+        self.name = name; self.loop = loop; self.layers = layers; self.palette = palette; self.grade = grade
+        self.export = export
     }
+
+    /// A layer's content as it renders: palette-following colours filled in.
+    public func renderContent(_ layer: Layer) -> LayerContent { layer.content.resolved(palette: palette) }
 
     /// File names of every image the layers use, in the assets folder.
     public var images: [String] { layers.flatMap(\.content.images) }

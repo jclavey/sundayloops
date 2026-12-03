@@ -150,3 +150,27 @@ final class FakeApp {
         #expect(try s.current().name == "Edited by the user")
     }
 }
+
+/// An "app" that knows no tools, as an older version might not know a new one.
+final class EmptyTools: ToolProvider {
+    var tools: [ToolSpec] { [] }
+    var instructions: String { "" }
+    func call(_ name: String, _ arguments: [String: JSON], context: ToolContext) -> ToolResult { .error("no") }
+}
+
+@Suite struct AppVersionTests {
+    @Test func anAppThatDoesntKnowTheToolSaysSoReadably() throws {
+        let path = socketPath()
+        let tools = EmptyTools()
+        let server = AssistantSocketServer(path: path, tools: tools)
+        try server.start()
+        defer { server.stop() }
+        let out = Lines()
+        let router = AssistantRouter(tools: AssistantTools(), socketPath: path, name: "s", version: "1", send: out.append)
+        router.handle(callLine(1, "set_palette", ["preset": "advent"]))
+        let r = try #require(out.replies.first)
+        #expect(r["error"] == nil)
+        #expect(r["result"]?["isError"] == true)
+        #expect(text(r).contains("quit the app and open it again"), "\(text(r))")
+    }
+}
