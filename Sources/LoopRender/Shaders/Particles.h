@@ -7,6 +7,8 @@
 // of its own), defines a shape (a struct with
 // `float coverage(thread const Particle &q) const`, 0..1), and calls
 // `particles(...)`, which returns the colour and coverage to composite.
+// Particles take their colours from the layer's colours, unless the type
+// overloads `particle_shade` for its shape (see below).
 //
 // How it loops:
 // - **Depth.** Particles sit on 1-4 depth planes. Far planes are smaller,
@@ -64,6 +66,16 @@ struct Particle {
 };
 
 inline int particle_mod(int a, int n) { int m = a % n; return m < 0 ? m + n : m; }
+
+/// A particle's colour (Oklab, xyz) and coverage (w). By default the colour
+/// is the one picked from the layer's colours (`lab`) and the coverage is
+/// the shape's. A type whose particles have their own colours (an image
+/// sprite) declares a non-template overload for its shape before calling
+/// `particles(...)`; it's found at instantiation and preferred over this.
+template <typename Shape>
+inline float4 particle_shade(thread const Shape &shape, thread const Particle &q, float3 lab) {
+    return float4(lab, shape.coverage(q));
+}
 
 /// Whole cycles per loop for a rate in cycles per second, at least one.
 inline float particle_cycles(float rate, float duration) { return max(1.0f, rint(rate * duration)); }
@@ -199,10 +211,11 @@ inline float4 particles(float2 p, thread const ParticleField &f, constant float4
                         float wave = 0.5f + 0.5f * precise::sin(2.0f * M_PI_F * (c * ph + hunit(hash2(h, 9u))));
                         bright *= 1.0f - saturate(f.twinkle) * wave;
                     }
-                    float w = saturate(shape.coverage(q)) * bright;
+                    float4 shade = particle_shade(shape, q, colors[hash2(h, 10u) % count].xyz);
+                    float w = saturate(shade.w) * bright;
                     if (w <= 0.0f) continue;
 
-                    lab += w * colors[hash2(h, 10u) % count].xyz;
+                    lab += w * shade.xyz;
                     total += w;
                     clear *= 1.0f - w;
                 }

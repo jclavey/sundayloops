@@ -54,6 +54,19 @@ enum TestImages {
                 ctx.fill(CGRect(x: 2, y: 2, width: w - 4, height: h - 4))
             }
         }
+        // Sprites: a disc on transparent, red on its left half and green on
+        // its right (own colours and which way up), and a white disc (tints).
+        write(d, "sprite-rg.png", width: 64, height: 64, alpha: true) { ctx, w, h in
+            ctx.addEllipse(in: CGRect(x: 0, y: 0, width: w, height: h)); ctx.clip()
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: w / 2, height: h))
+            ctx.setFillColor(CGColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
+            ctx.fill(CGRect(x: w / 2, y: 0, width: w / 2, height: h))
+        }
+        write(d, "sprite-white.png", width: 64, height: 64, alpha: true) { ctx, w, h in
+            ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+            ctx.fillEllipse(in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
         return d
     }()
 
