@@ -30,6 +30,16 @@ swift test                  # run the tests (needs a Metal GPU and the hardware 
 scripts/build-app.sh        # universal, ad-hoc signed app in build/ and a zip in dist/
 ```
 
+The version is `AppInfo.version` in `Sources/LoopCore/AppInfo.swift`; the build number is the commit count.
+
+### Releasing
+
+1. Set `AppInfo.version` (for example `0.2.0`) and commit.
+2. Tag the commit and push it: `git tag -a v0.2.0 -m "SundayLoops 0.2.0"`, then `git push origin main v0.2.0`.
+3. Run `scripts/build-app.sh` from the tagged commit, then attach the zip to a GitHub release: `gh release create v0.2.0 dist/SundayLoops-0.2.0.zip --title "SundayLoops 0.2.0"`.
+
+Built apps can be downloaded from the [releases page](https://github.com/jclavey/sundayloops/releases).
+
 The app is ad-hoc signed, not notarised. The first time you open it, macOS will block it: approve it in **System Settings → Privacy & Security**.
 
 ### looptool

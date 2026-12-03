@@ -2,7 +2,9 @@
 # Builds the universal (arm64 + x86_64) app, ad-hoc signs it and zips it.
 #
 #   scripts/build-app.sh            -> build/SundayLoops.app, dist/SundayLoops-<version>.zip
-#   VERSION=0.2.0 scripts/build-app.sh
+#
+# The version comes from AppInfo.version in Sources/LoopCore/AppInfo.swift. The
+# build number is the commit count, so each commit's build is numbered higher.
 #
 # Each architecture is built separately and joined with lipo: SwiftPM's
 # multi-arch build (--arch arm64 --arch x86_64) doesn't support the build-tool
@@ -10,10 +12,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The app's name and identifier live in one place.
+# The app's name, identifier and version live in one place.
 NAME=$(sed -n 's/.*static let name = "\(.*\)"/\1/p' Sources/LoopCore/AppInfo.swift)
 BUNDLE_ID=$(sed -n 's/.*static let bundleIdentifier = "\(.*\)"/\1/p' Sources/LoopCore/AppInfo.swift)
-VERSION=${VERSION:-0.1.0}
+VERSION=$(sed -n 's/.*static let version = "\(.*\)"/\1/p' Sources/LoopCore/AppInfo.swift)
 BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 PRODUCT=SundayLoops   # the SwiftPM executable product
 
