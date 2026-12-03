@@ -204,7 +204,7 @@ public enum LayerTypes {
     public static let all: [LayerType] = [
         .solid, .gradient, .mesh, .image,
         .morph, .blobs, .streaks, .aurora, .rays, .fog,
-        .snow, .embers,
+        .snow, .embers, .dust, .bokeh,
     ]
 
     public static func find(_ id: String) -> LayerType? { all.first { $0.id == id } }

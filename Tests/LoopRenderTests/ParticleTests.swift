@@ -6,7 +6,8 @@ import LoopCore
 
 // Loop, continuity and behaviour tests for the particle core
 // (`Shaders/Particles.h`), through its first two types: snow (flow, with
-// lifetimes to hide the repeat) and embers (lifetimes with drift).
+// lifetimes to hide the repeat), embers (lifetimes with drift), dust and
+// bokeh (both lifetimes).
 
 /// Mean absolute difference between `a` and `b` shifted by (dx, dy) pixels,
 /// over the part of the frame both cover.
@@ -155,10 +156,140 @@ struct EmbersCase: CustomTestStringConvertible, Sendable {
     }
 }
 
+// MARK: - Dust (lifetimes)
+
+struct DustCase: CustomTestStringConvertible, Sendable {
+    var speed: Double, lifetime: Double, density: Double, blur: Double, twinkle: Double, seed: UInt32
+    var testDescription: String { "speed \(speed) lifetime \(lifetime) density \(density) blur \(blur) twinkle \(twinkle) seed \(seed)" }
+}
+
+@Suite struct DustTests {
+    static let cases = [
+        DustCase(speed: 0.02, lifetime: 6, density: 250, blur: 0.5, twinkle: 0.6, seed: 1),
+        DustCase(speed: 0.1, lifetime: 2, density: 800, blur: 1, twinkle: 1, seed: 4_242),
+        // Longer than every loop but the longest.
+        DustCase(speed: 0, lifetime: 15, density: 20, blur: 0, twinkle: 0, seed: .max),
+    ]
+
+    @Test(arguments: cases, wanderTimings)
+    func loopsAndIsContinuous(c: DustCase, timing: (Double, Int)) {
+        let d = LayerContent(.dust, [
+            "speed": .number(c.speed), "lifetime": .number(c.lifetime), "density": .number(c.density),
+            "blur": .number(c.blur), "twinkle": .number(c.twinkle), "size": .number(0.008),
+        ])
+        expectLoops(d, seed: c.seed, timing: timing)
+    }
+
+    @Test func driftsTheWayOfItsDirection() {
+        // 0.1 frame heights/s for a second is 11 pixels at 108 high; to the right.
+        let d = LayerContent(.dust, ["speed": .number(0.1), "angle": .number(0), "lifetime": .number(10),
+                                     "depth": .number(0), "sway": .number(0), "twinkle": .number(0),
+                                     "size": .number(0.008), "blur": .number(0), "density": .number(800)])
+        let p = onBlack(d, seed: 4)
+        let pl = plan(p, 20)
+        let a = renderer.renderPixels(p, phase: 0.3, plan: pl, width: 192, height: 108)
+        let b = renderer.renderPixels(p, phase: 0.3 + 1.0 / 20, plan: pl, width: 192, height: 108)
+        let right = shiftedDiff(a, b, dx: 11, dy: 0), left = shiftedDiff(a, b, dx: -11, dy: 0)
+        #expect(right < left * 0.6, "right \(right) left \(left)")
+    }
+
+    @Test func blurSpreadsNearMotes() {
+        // Blurred motes are wider: fewer pixels near black, the same light overall, roughly.
+        func px(_ blur: Double) -> [SIMD4<Float>] {
+            pixels(onBlack(LayerContent(.dust, ["blur": .number(blur), "depth": .number(0), "twinkle": .number(0),
+                                                "size": .number(0.006)]), seed: 3))
+        }
+        func lit(_ v: [SIMD4<Float>]) -> Int { v.filter { $0.x > 0.02 }.count }
+        let sharp = px(0), soft = px(1)
+        #expect(lit(soft) > lit(sharp) * 3 / 2, "lit \(lit(sharp)) vs \(lit(soft))")
+    }
+
+    @Test func shimmerChangesBrightnessOverTime() {
+        // With no drift, sway or lifetimes worth noticing, frames differ more with shimmer.
+        func change(_ twinkle: Double) -> Double {
+            let p = onBlack(LayerContent(.dust, ["twinkle": .number(twinkle), "speed": .number(0), "sway": .number(0),
+                                                 "lifetime": .number(15)]), seed: 2)
+            return LoopCheck.meanAbsDiff(pixels(p, phase: 0.3), pixels(p, phase: 0.35))
+        }
+        #expect(change(1) > change(0) * 2)
+    }
+}
+
+// MARK: - Bokeh (lifetimes)
+
+struct BokehCase: CustomTestStringConvertible, Sendable {
+    var shape: String, speed: Double, lifetime: Double, size: Double, softness: Double, seed: UInt32
+    var testDescription: String { "\(shape) speed \(speed) lifetime \(lifetime) size \(size) softness \(softness) seed \(seed)" }
+}
+
+@Suite struct BokehTests {
+    static let cases = [
+        BokehCase(shape: "circle", speed: 0.015, lifetime: 8, size: 0.06, softness: 0.3, seed: 1),
+        BokehCase(shape: "hexagon", speed: 0.08, lifetime: 3, size: 0.15, softness: 1, seed: 31_337),
+        // Small, sharp and longer-lived than every loop. Not the smallest size:
+        // hard-edged discs under 2 pixels across in the check's 192 × 108
+        // render step unevenly through pixels, which the continuity check
+        // reads as noise (the join was in the loop's normal range).
+        BokehCase(shape: "circle", speed: 0, lifetime: 20, size: 0.03, softness: 0.05, seed: .max),
+    ]
+
+    @Test(arguments: cases, wanderTimings)
+    func loopsAndIsContinuous(c: BokehCase, timing: (Double, Int)) {
+        let b = LayerContent(.bokeh, [
+            "shape": .choice(c.shape), "speed": .number(c.speed), "lifetime": .number(c.lifetime),
+            "size": .number(c.size), "softness": .number(c.softness), "density": .number(30),
+        ])
+        expectLoops(b, seed: c.seed, timing: timing)
+    }
+
+    /// Large, still, steady discs, all at one depth.
+    func px(_ s: [String: ParamValue]) -> [SIMD4<Float>] {
+        var settings: [String: ParamValue] = ["depth": .number(0), "twinkle": .number(0), "speed": .number(0),
+                                              "size": .number(0.12), "density": .number(10)]
+        for (k, v) in s { settings[k] = v }
+        return pixels(onBlack(LayerContent(.bokeh, settings), seed: 5), phase: 0.5)
+    }
+
+    @Test func hexagonDiffersFromCircle() {
+        let circle = px(["shape": .choice("circle")]), hex = px(["shape": .choice("hexagon")])
+        #expect(LoopCheck.meanAbsDiff(circle, hex) > 0.002)
+        // Same places and colours: only the outlines differ, so most pixels match.
+        #expect(zip(circle, hex).filter { $0 == $1 }.count > circle.count / 2)
+    }
+
+    @Test func edgeBrightensTheRim() {
+        // Brightest pixels: with a strong edge the brightest are on the rims,
+        // so the brightest value rises relative to the average.
+        func peakOverMean(_ edge: Double) -> Float {
+            let v = px(["edge": .number(edge), "softness": .number(0.1)]).map(\.x)
+            let lit = v.filter { $0 > 0.02 }
+            return v.max()! / (lit.reduce(0, +) / Float(lit.count))
+        }
+        #expect(peakOverMean(1) > peakOverMean(0) * 1.2)
+    }
+
+    @Test func softnessSoftensTheEdge() {
+        func roughness(_ softness: Double) -> Float {
+            let v = px(["softness": .number(softness), "edge": .number(0)])
+            var s: Float = 0
+            for i in 1..<v.count where i % 192 != 0 { s += abs(v[i].x - v[i - 1].x) }
+            return s
+        }
+        #expect(roughness(0.05) > roughness(1) * 1.3)
+    }
+
+    @Test func discsFadeInAndOut() {
+        // A disc's brightness changes over its life even without shimmer or drift.
+        let p = onBlack(LayerContent(.bokeh, ["twinkle": .number(0), "speed": .number(0), "sway": .number(0),
+                                              "lifetime": .number(3)]), seed: 8)
+        #expect(LoopCheck.meanAbsDiff(pixels(p, phase: 0.2), pixels(p, phase: 0.25)) > 1e-3)
+    }
+}
+
 // MARK: - All particle types
 
 @Suite struct ParticleTypeTests {
-    static let types: [LayerType] = [.snow, .embers]
+    static let types: [LayerType] = [.snow, .embers, .dust, .bokeh]
 
     @Test(arguments: types.map(\.id))
     func defaultsLoopInEveryBlendMode(id: String) throws {
