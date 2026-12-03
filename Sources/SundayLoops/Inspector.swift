@@ -37,7 +37,7 @@ struct Inspector: View {
                             }
                         }
                         HStack {
-                            Text("Seed \(model.project.layers[i].seed)")
+                            Text(verbatim: "Seed \(model.project.layers[i].seed)")
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                             Spacer()

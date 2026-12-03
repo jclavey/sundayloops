@@ -87,6 +87,12 @@ struct Banner: View {
 struct LayerList: View {
     @Environment(AppModel.self) private var model
 
+    private func reveal(_ id: UUID?, _ proxy: ScrollViewProxy) {
+        guard let id else { return }
+        // After the list has taken the new rows.
+        DispatchQueue.main.async { proxy.scrollTo(id) }
+    }
+
     var body: some View {
         @Bindable var model = model
         let layers = model.project.layers
@@ -96,25 +102,33 @@ struct LayerList: View {
                 .foregroundStyle(.secondary)
                 .padding([.horizontal, .top], 12)
                 .padding(.bottom, 6)
-            List(selection: $model.selectedLayerID) {
-                // Top of the stack first; the background is always last and can't move.
-                ForEach(layers.dropFirst().reversed()) { layer in
-                    LayerRow(layer: layer)
-                        .tag(layer.id)
-                        .contextMenu { LayerMenuItems(id: layer.id) }
+            ScrollViewReader { proxy in
+                List(selection: $model.selectedLayerID) {
+                    // Top of the stack first; the background is always last and can't move.
+                    ForEach(layers.dropFirst().reversed()) { layer in
+                        LayerRow(layer: layer)
+                            .tag(layer.id)
+                            .contextMenu { LayerMenuItems(id: layer.id) }
+                    }
+                    .onMove { source, destination in
+                        model.moveLayers(fromDisplayOffsets: source, toDisplayOffset: destination)
+                    }
+                    if let bg = layers.first {
+                        LayerRow(layer: bg, isBackground: true)
+                            .tag(bg.id)
+                            .contextMenu { LayerMenuItems(id: bg.id) }
+                            .moveDisabled(true)
+                    }
                 }
-                .onMove { source, destination in
-                    model.moveLayers(fromDisplayOffsets: source, toDisplayOffset: destination)
-                }
-                if let bg = layers.first {
-                    LayerRow(layer: bg, isBackground: true)
-                        .tag(bg.id)
-                        .contextMenu { LayerMenuItems(id: bg.id) }
-                        .moveDisabled(true)
-                }
+                .scrollContentBackground(.hidden)
+                .onDeleteCommand { model.deleteSelectedLayer() }
+                // New layers go in at the top, and the list keeps its scroll
+                // position when rows are inserted above it, so after deleting
+                // and adding, rows could end up out of view above the top.
+                // Keep the selected layer (a new layer is selected) in view.
+                .onChange(of: model.selectedLayerID) { reveal(model.selectedLayerID, proxy) }
+                .onChange(of: layers.count) { reveal(model.selectedLayerID, proxy) }
             }
-            .scrollContentBackground(.hidden)
-            .onDeleteCommand { model.deleteSelectedLayer() }
 
             if model.project.overLayerLimit {
                 Text("More than \(Project.softLayerLimit) layers: the preview may stutter. Export is unaffected.")
