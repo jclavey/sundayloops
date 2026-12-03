@@ -94,3 +94,340 @@ import Testing
         #expect(s.contains("\"#CEA753\""))
     }
 }
+
+// MARK: - Loop solver
+
+@Suite struct SolverTests {
+    @Test func oneLayerFitsTheFewestCyclesInRange() {
+        // A 7s cycle: 3 cycles (2 would need 13.3 to 14.7s, below the range),
+        // at 21s, which keeps its speed exactly.
+        let s = LoopSolver.solve(periods: [7], fps: 60)
+        #expect(s.frameCount == 1260)
+        #expect(s.cycles == [3])
+        #expect(abs(s.speedRatios[0] - 1) < 1e-12)
+    }
+
+    @Test func exactFitBeatsTheEdgeOfTolerance() {
+        // A 20s cycle: 19.05s would fit at +5%, but 20s fits exactly.
+        let s = LoopSolver.solve(periods: [20], fps: 60)
+        #expect(s.frameCount == 1200 && s.cycles == [1])
+    }
+
+    @Test(arguments: Variety.allCases, ExportSettings.frameRates)
+    func commonSpeedsFitInRange(variety: Variety, fps: Int) {
+        let lo = Int((variety.range.lowerBound * Double(fps)).rounded())
+        let hi = Int((variety.range.upperBound * Double(fps)).rounded())
+        for period in stride(from: 1.5, through: 12, by: 0.37) {
+            let s = LoopSolver.solve(periods: [period], fps: fps, variety: variety)
+            #expect(s.worstError <= LoopSolver.tolerance + 1e-9, "period \(period)")
+            #expect(s.frameCount >= lo, "period \(period)")
+            if s.frameCount > hi {
+                // Only allowed when nothing in the range fits (e.g. 6.3-7.6s cycles for Shorter).
+                let anyInRange = (lo...hi).contains { LoopSolver.evaluate([period], frameCount: $0, fps: fps).worstError <= LoopSolver.tolerance + 1e-9 }
+                #expect(!anyInRange, "period \(period): skipped a fit in range")
+            } else {
+                // The fewest cycles that fit in the range.
+                let fewest = (lo...hi).map { LoopSolver.evaluate([period], frameCount: $0, fps: fps) }
+                    .first { $0.worstError <= LoopSolver.tolerance + 1e-9 }
+                #expect(s.cycles == fewest?.cycles, "period \(period)")
+            }
+        }
+    }
+
+    @Test func conflictingSpeedsStillFit() {
+        let s = LoopSolver.solve(periods: [7, 11, 4.3], fps: 30)
+        #expect(s.worstError <= LoopSolver.tolerance + 1e-9, "\(s)")
+        #expect(s.frameCount <= 60 * 30)
+    }
+
+    @Test func noFitInRangeSearchesLonger() {
+        // 9s and 23s: nothing in 16-24s keeps both within 5%; 2 x 23 = 46 ≈ 5 x 9 does.
+        let s = LoopSolver.solve(periods: [9, 23], fps: 60)
+        let d = Double(s.frameCount) / 60
+        #expect(d > Variety.balanced.range.upperBound && d <= 46)
+        #expect(s.cycles == [5, 2])
+        #expect(s.worstError <= LoopSolver.tolerance + 1e-9, "\(s)")
+    }
+
+    @Test func verySlowSpeedUsesClosestFitAndIsMarked() {
+        let s = LoopSolver.solve(periods: [200], fps: 60)
+        #expect(s.frameCount == 3600)  // the longest allowed is closest
+        #expect(s.cycles == [1])
+        #expect(s.worstError > LoopSolver.tolerance)
+    }
+
+    @Test func neverPassesTheHardLimit() {
+        var state: UInt32 = 1
+        for _ in 0..<200 {
+            let periods = (0..<3).map { _ -> Double in
+                state = LoopHash.mix(state &+ 1)
+                return 0.5 + LoopHash.unit(state) * 70
+            }
+            let s = LoopSolver.solve(periods: periods, fps: 25, variety: .longer)
+            #expect(s.frameCount <= 60 * 25 && s.frameCount >= 25)
+            #expect(s.cycles.allSatisfy { $0 >= 1 })
+        }
+    }
+
+    @Test func lockedLengthIsKeptAndSpeedsAdjusted() {
+        let s = LoopSolver.solve(periods: [7], fps: 60, lockedDuration: 18)
+        #expect(s.frameCount == 1080)
+        #expect(s.cycles == [3])  // 18 / 7 = 2.57
+        #expect(abs(s.speedRatios[0] - 21.0 / 18.0) < 1e-12)
+        #expect(LoopSolver.solve(periods: [], fps: 30, lockedDuration: 12.34).frameCount == 370)
+        #expect(LoopSolver.solve(periods: [], fps: 30, lockedDuration: 600).frameCount == 1800)
+    }
+
+    @Test(arguments: Variety.allCases)
+    func wanderOnlyOrStillUsesTarget(variety: Variety) {
+        var p = Project.milestoneSample()  // still gradient + wander morph
+        p.loop.variety = variety
+        #expect(p.loopPlan().duration == variety.target)
+        #expect(p.loopPlan().cycles.isEmpty)
+    }
+
+    @Test func planMarksAdjustedLayers() {
+        var p = Project.milestoneSample()
+        var g = GradientSettings()
+        g.rotationSpeed = 1  // 360s per turn: far too slow for 60s
+        p.layers[0].content = .gradient(g)
+        let plan = p.loopPlan()
+        #expect(plan.isAdjusted(p.layers[0].id))
+        #expect(!plan.isAdjusted(p.layers[1].id))
+        #expect(plan.cycles(for: p.layers[0].id) == 1)
+    }
+
+    @Test func hiddenLayersStillCount() {
+        var p = Project.milestoneSample()
+        var g = GradientSettings()
+        g.rotationSpeed = 360.0 / 7
+        p.layers[0].content = .gradient(g)
+        let before = p.loopPlan()
+        p.layers[0].isVisible = false
+        #expect(p.loopPlan() == before)
+    }
+}
+
+// MARK: - Project files
+
+@Suite struct ProjectFileTests {
+    static let version1JSON = """
+    {
+      "duration" : 10,
+      "export" : { "fps" : 60, "quality" : "high", "resolution" : "p1080" },
+      "layers" : [
+        { "blendMode" : "normal",
+          "content" : { "gradient" : { "_0" : { "angle" : 90, "centerX" : 0, "centerY" : 0,
+            "colors" : [ "#0E1A2B", "#020305" ], "kind" : "radial", "radius" : 0.9, "turns" : -2 } } },
+          "id" : "FDF8B7F4-DE98-413B-B04F-662C819093FD", "isVisible" : true, "name" : "Background", "opacity" : 1, "seed" : 1 },
+        { "blendMode" : "screen",
+          "content" : { "morph" : { "_0" : { "colors" : [ "#000000", "#355979", "#CEA753" ],
+            "contrast" : 1, "scale" : 1.6, "speed" : 0.05, "warp" : 0.8 } } },
+          "id" : "9B71859A-916E-477E-9355-F146D5A5E15F", "isVisible" : true, "name" : "Morphing colour", "opacity" : 0.55, "seed" : 7 }
+      ],
+      "name" : "Milestone 1 sample",
+      "version" : 1
+    }
+    """
+
+    func tempDir() -> URL {
+        let d = FileManager.default.temporaryDirectory.appending(path: "LoopCoreTests-\(UUID().uuidString)")
+        try! FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    @Test func version1Upgrades() throws {
+        let p = try ProjectFile.decode(Data(Self.version1JSON.utf8))
+        #expect(p.version == Project.currentVersion)
+        #expect(p.name == "Milestone 1 sample")
+        #expect(p.loop.lockedDuration == 10)
+        #expect(p.layers.count == 2)
+        #expect(p.layers.allSatisfy { !$0.isLocked })
+        guard case .gradient(let g) = p.layers[0].content, case .morph(let m) = p.layers[1].content else {
+            Issue.record("wrong layer types"); return
+        }
+        #expect(g.kind == .radial && g.rotationSpeed == -72)
+        #expect(m.speed == 0.05 && m.colors.count == 3)
+        #expect(p.layers[1].blendMode == .screen && p.layers[1].opacity == 0.55 && p.layers[1].seed == 7)
+        // Same motion as before: exactly 2 turns in the 10s loop.
+        let plan = p.loopPlan()
+        #expect(plan.timing.frameCount == 600)
+        #expect(plan.cycles(for: p.layers[0].id) == 2)
+        #expect(!plan.isAdjusted(p.layers[0].id))
+    }
+
+    @Test func newerVersionIsRefused() {
+        #expect(throws: ProjectFileError.tooNew(99)) {
+            try ProjectFile.decode(Data(#"{"version": 99}"#.utf8))
+        }
+    }
+
+    @Test func packageRoundTrip() throws {
+        var p = Project.milestoneSample()
+        p.layers[1].isLocked = true
+        p.loop = LoopSettings(variety: .longer, lockedDuration: nil)
+        let url = tempDir().appending(path: "Advent Glow.mbg")
+        try ProjectFile.save(p, to: url, thumbnailPNG: Data([1, 2, 3]))
+        #expect(try ProjectFile.load(from: url) == p)
+        var isDir: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue)
+        #expect(FileManager.default.fileExists(atPath: url.appending(path: "assets").path))
+        #expect(try Data(contentsOf: url.appending(path: "thumbnail.png")) == Data([1, 2, 3]))
+    }
+
+    @Test func savingAgainKeepsAssetsAndLeavesNoStagingFiles() throws {
+        let dir = tempDir()
+        let url = dir.appending(path: "P.mbg")
+        var p = Project.milestoneSample()
+        try ProjectFile.save(p, to: url)
+        try Data("img".utf8).write(to: url.appending(path: "assets/a.png"))
+        p.name = "Changed"
+        try ProjectFile.save(p, to: url, assetsFrom: url)
+        #expect(try ProjectFile.load(from: url).name == "Changed")
+        #expect(try Data(contentsOf: url.appending(path: "assets/a.png")) == Data("img".utf8))
+        // Save As elsewhere carries the assets.
+        let copy = dir.appending(path: "Q.mbg")
+        try ProjectFile.save(p, to: copy, assetsFrom: url)
+        #expect(FileManager.default.fileExists(atPath: copy.appending(path: "assets/a.png").path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() == ["P.mbg", "Q.mbg"])
+    }
+
+    @Test func bareJSONRoundTrip() throws {
+        let url = tempDir().appending(path: "p.json")
+        let p = Project.milestoneSample()
+        try ProjectFile.save(p, to: url)
+        #expect(try ProjectFile.load(from: url) == p)
+    }
+
+    @Test func layerContentIsTaggedInJSON() throws {
+        let s = String(decoding: try Project.milestoneSample().jsonData(), as: UTF8.self)
+        #expect(s.contains("\"type\" : \"morph\""))
+        #expect(!s.contains("_0"))
+    }
+}
+
+// MARK: - Layer stack
+
+@Suite struct LayerStackTests {
+    func stack(_ n: Int) -> Project {
+        var p = Project(name: "S", layers: [Layer(name: "BG", content: .gradient(GradientSettings()))])
+        for i in 1...n { p.layers.append(Layer(name: "L\(i)", content: .morph(MorphSettings()))) }
+        return p
+    }
+    func names(_ p: Project) -> [String] { p.layers.map(\.name) }
+
+    @Test func addGoesAboveSelectionOrOnTop() {
+        var p = stack(2)
+        p.addLayer(Layer(name: "A", content: .morph(MorphSettings())), above: p.layers[1].id)
+        #expect(names(p) == ["BG", "L1", "A", "L2"])
+        p.addLayer(Layer(name: "B", content: .morph(MorphSettings())))
+        #expect(names(p) == ["BG", "L1", "A", "L2", "B"])
+        p.addLayer(Layer(name: "C", content: .morph(MorphSettings())), above: p.layers[0].id)
+        #expect(names(p) == ["BG", "C", "L1", "A", "L2", "B"])
+    }
+
+    @Test func backgroundCantBeRemovedOrMoved() {
+        var p = stack(2)
+        #expect(p.removeLayer(p.layers[0].id) == nil)
+        p.moveLayer(p.layers[0].id, by: 1)
+        p.moveLayer(p.layers[1].id, by: -1)
+        #expect(names(p) == ["BG", "L1", "L2"])
+        #expect(p.duplicateLayer(p.layers[0].id) == nil)
+        #expect(!p.canMove(p.layers[1].id, by: -1) && p.canMove(p.layers[1].id, by: 1))
+    }
+
+    @Test func removeSelectsTheLayerBelow() {
+        var p = stack(3)
+        let next = p.removeLayer(p.layers[2].id)
+        #expect(next == p.layers[1].id)
+        #expect(names(p) == ["BG", "L1", "L3"])
+    }
+
+    @Test func duplicateGetsANewIdAbove() {
+        var p = stack(2)
+        let id = p.duplicateLayer(p.layers[1].id)
+        #expect(names(p) == ["BG", "L1", "L1 copy", "L2"])
+        #expect(id == p.layers[2].id && id != p.layers[1].id)
+        #expect(p.layers[2].content == p.layers[1].content)
+    }
+
+    @Test func moveClampsAboveBackground() {
+        var p = stack(3)
+        p.moveLayer(p.layers[3].id, by: -10)
+        #expect(names(p) == ["BG", "L3", "L1", "L2"])
+        p.moveLayer(p.layers[1].id, by: 10)
+        #expect(names(p) == ["BG", "L1", "L2", "L3"])
+    }
+
+    @Test func dragInTopDownListMapsToStack() {
+        // The list shows L3, L2, L1 (top first); the background isn't a row.
+        var p = stack(3)
+        p.moveLayers(fromTopDownOffsets: [0], toTopDownOffset: 3)  // L3 to the bottom row
+        #expect(names(p) == ["BG", "L3", "L1", "L2"])
+        p.moveLayers(fromTopDownOffsets: [2], toTopDownOffset: 0)  // bottom row (L3) to the top
+        #expect(names(p) == ["BG", "L1", "L2", "L3"])
+        p.moveLayers(fromTopDownOffsets: [1], toTopDownOffset: 1)  // no change
+        #expect(names(p) == ["BG", "L1", "L2", "L3"])
+        p.moveLayers(fromTopDownOffsets: [0, 1], toTopDownOffset: 3)  // L3, L2 below L1
+        #expect(names(p) == ["BG", "L2", "L3", "L1"])
+    }
+}
+
+// MARK: - Undo
+
+@Suite struct UndoTests {
+    final class Box { var value = 0 }
+
+    func make() -> (Box, SnapshotUndo<Int>, UndoManager) {
+        let box = Box()
+        let um = UndoManager()
+        um.groupsByEvent = false
+        let u = SnapshotUndo(undoManager: um, read: { box.value }, write: { box.value = $0 })
+        return (box, u, um)
+    }
+
+    func set(_ box: Box, _ u: SnapshotUndo<Int>, _ v: Int, at t: Double) {
+        let old = box.value
+        box.value = v
+        u.didChange(from: old, now: Date(timeIntervalSinceReferenceDate: t))
+    }
+
+    @Test func rapidChangesMergeIntoOneStep() {
+        let (box, u, um) = make()
+        for (i, v) in [1, 2, 3, 4].enumerated() { set(box, u, v, at: Double(i) * 0.1) }
+        set(box, u, 10, at: 5)
+        um.undo()
+        #expect(box.value == 4)
+        um.undo()
+        #expect(box.value == 0)
+        #expect(!um.canUndo)
+        um.redo()
+        #expect(box.value == 4)
+        um.redo()
+        #expect(box.value == 10)
+    }
+
+    @Test func breakMergeStartsANewStep() {
+        let (box, u, um) = make()
+        set(box, u, 1, at: 0)
+        u.breakMerge()
+        set(box, u, 2, at: 0.1)
+        um.undo()
+        #expect(box.value == 1)
+    }
+
+    @Test func undoIsNotRecordedAsAChange() {
+        let (box, u, um) = make()
+        set(box, u, 1, at: 0)
+        set(box, u, 2, at: 10)
+        um.undo()
+        #expect(box.value == 1)
+        // A new change after undo clears redo and is its own step.
+        set(box, u, 5, at: 10.1)
+        #expect(!um.canRedo)
+        um.undo()
+        #expect(box.value == 1)
+        um.undo()
+        #expect(box.value == 0)
+    }
+}

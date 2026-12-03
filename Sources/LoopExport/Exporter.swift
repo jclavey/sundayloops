@@ -129,7 +129,8 @@ public final class Exporter {
     ) throws -> ExportResult {
         let start = Date()
         let settings = project.export
-        let timing = LoopTiming(duration: project.duration, fps: settings.fps)
+        let plan = project.loopPlan()
+        let timing = plan.timing
         let (w, h) = settings.resolution.size
 
         if FileManager.default.fileExists(atPath: url.path) {
@@ -236,7 +237,7 @@ public final class Exporter {
 
                 guard let cb = renderer.queue.makeCommandBuffer() else { throw ExportError.writer("No command buffer") }
                 let wrapped = (i + timing.frameCount) % timing.frameCount
-                let composite = renderer.encode(project, phase: timing.phase(ofFrame: wrapped), duration: timing.duration,
+                let composite = renderer.encode(project, phase: timing.phase(ofFrame: wrapped), plan: plan,
                                                 width: w, height: h, into: cb)
                 renderer.encodeYUV(source: composite, luma: luma, chroma: chroma, frameIndex: options.dither.seed(frame: wrapped),
                                    dither: options.dither.amplitude, grain: options.dither.grain, into: cb)

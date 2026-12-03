@@ -80,7 +80,7 @@ public enum ExportVerifier {
     public static func verify(
         url: URL, project: Project, renderer: Renderer? = nil, compareToRender: Bool = false, dither: Dither = Dither()
     ) throws -> ExportReport {
-        let timing = LoopTiming(duration: project.duration, fps: project.export.fps)
+        let timing = project.loopPlan().timing
         var report = ExportReport()
         report.expectedFrames = timing.frameCount
         report.fileBytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
@@ -201,7 +201,7 @@ public final class ReferenceRenderer {
         let (y, c, refs) = try exporter.planeTextures(pb)
         let (w, h) = project.export.resolution.size
         let cb = renderer.queue.makeCommandBuffer()!
-        let tex = renderer.encode(project, phase: timing.phase(ofFrame: i), duration: timing.duration, width: w, height: h, into: cb)
+        let tex = renderer.encode(project, phase: timing.phase(ofFrame: i), plan: project.loopPlan(timing: timing), width: w, height: h, into: cb)
         renderer.encodeYUV(source: tex, luma: y, chroma: c, frameIndex: dither.seed(frame: i), dither: dither.amplitude, grain: dither.grain, into: cb)
         cb.commit()
         cb.waitUntilCompleted()
@@ -251,7 +251,7 @@ public enum BandingMeter {
     public static func measure(url: URL?, project: Project, frame: Int, renderer: Renderer, blurRadius: Int = 6, dither: Dither = Dither()) throws -> (blurredRMS: Double, rawRMS: Double, mean: Double) {
         guard let url else {
             // Baseline: the dithered frame before encoding.
-            let timing = LoopTiming(duration: project.duration, fps: project.export.fps)
+            let timing = project.loopPlan().timing
             let ref = try ReferenceRenderer(renderer: renderer, project: project, timing: timing)
             let (w, h) = project.export.resolution.size
             return try compare(luma: ref.luma(frame: frame, dither: dither), w: w, h: h, project: project, frame: frame, renderer: renderer, blurRadius: blurRadius)
@@ -281,8 +281,8 @@ public enum BandingMeter {
     }
 
     static func compare(luma: [UInt8], w: Int, h: Int, project: Project, frame: Int, renderer: Renderer, blurRadius: Int) -> (blurredRMS: Double, rawRMS: Double, mean: Double) {
-        let timing = LoopTiming(duration: project.duration, fps: project.export.fps)
-        let px = renderer.renderPixels(project, phase: timing.phase(ofFrame: frame), duration: timing.duration, width: w, height: h)
+        let timing = project.loopPlan().timing
+        let px = renderer.renderPixels(project, phase: timing.phase(ofFrame: frame), plan: project.loopPlan(timing: timing), width: w, height: h)
         let ideal = px.map { p -> Double in
             let rgb = SIMD3<Double>(Double(min(max(p.x, 0), 1)), Double(min(max(p.y, 0), 1)), Double(min(max(p.z, 0), 1)))
             return 16 + 219 * (0.2126 * rgb.x + 0.7152 * rgb.y + 0.0722 * rgb.z)

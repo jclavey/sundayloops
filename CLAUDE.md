@@ -15,7 +15,7 @@ Swift, SwiftUI, Metal and AVFoundation, built with Swift Package Manager. Univer
 - `scripts/build-app.sh` builds the universal app into `build/SundayLoops.app` and `dist/SundayLoops-<version>.zip`, ad-hoc signed. Don't use `swift build --arch arm64 --arch x86_64`: that build system can't run the shader plugin. Build each arch with `--triple` and `lipo` instead, as the script does.
 - `swift run SundayLoops` runs the app without bundling it.
 - `swift scripts/make-icon.swift` re-traces the icon from `branding/app-icon-mark.png` into `branding/derived/`.
-- `looptool` (`swift build -c release --product looptool`, then `.build/release/looptool`): `check` (loop and continuity per layer), `still`, `export … --psnr` (export, then check frames, timing, the join and per-frame quality), `verify`, `banding`, `bench`, `gpu`. Example projects are in `Examples/`.
+- `looptool` (`swift build -c release --product looptool`, then `.build/release/looptool`): `plan` (loop solver result), `check` (loop and continuity per layer), `still`, `export … --psnr` (export, then check frames, timing, the join and per-frame quality), `verify`, `save` (read any version, write `.json` or `.mbg`), `banding`, `bench`, `gpu`. Example projects are in `Examples/`; they open in the app too.
 
 ## This machine
 
@@ -30,7 +30,8 @@ Swift, SwiftUI, Metal and AVFoundation, built with Swift Package Manager. Univer
 
 ## Rules that are easy to break
 
-- **Every frame is a pure function of the project and a phase from 0 to 1.** Nothing accumulates between frames, and phase 1 must equal phase 0. Frame `i` of `N` renders phase `i / N`.
+- **Every frame is a pure function of the project and a phase from 0 to 1.** Nothing accumulates between frames, and phase 1 must equal phase 0. Frame `i` of `N` renders phase `i / N`. Loop length and cycle counts come from `project.loopPlan()` (the loop solver); cyclic motion uses the plan's whole cycles, never the layer's raw speed.
+- **Changing the project format means a new version number and an upgrade** in `ProjectFile`, with a test that the old version loads.
 - **Use integer hashing for randomness, never `sin()`-based hashes.** These can differ between GPUs, so the same project could look different on the two Macs.
 - **Select the discrete AMD GPU.** The Intel GPU is about 7× slower.
 - **Every layer type needs passing loop and continuity tests** before it counts as done.

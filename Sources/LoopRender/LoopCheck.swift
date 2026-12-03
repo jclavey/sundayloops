@@ -38,15 +38,20 @@ public struct LoopCheck {
         }
     }
 
+    /// Checks the project with exactly this timing (as if its length were locked to it).
     public static func run(renderer: Renderer, project: Project, timing: LoopTiming, width: Int = 192, height: Int = 108) -> Result {
+        run(renderer: renderer, project: project, plan: project.loopPlan(timing: timing), width: width, height: height)
+    }
+
+    public static func run(renderer: Renderer, project: Project, plan: LoopPlan, width: Int = 192, height: Int = 108) -> Result {
+        let timing = plan.timing
         let n = timing.frameCount
-        let duration = timing.duration
-        func frame(_ i: Int) -> [SIMD4<Float>] {
-            let wrapped = ((i % n) + n) % n
-            return renderer.renderPixels(project, phase: timing.phase(ofFrame: wrapped), duration: duration, width: width, height: height)
+        func render(_ phase: Double) -> [SIMD4<Float>] {
+            renderer.renderPixels(project, phase: phase, plan: plan, width: width, height: height)
         }
-        let p0 = renderer.renderPixels(project, phase: 0, duration: duration, width: width, height: height)
-        let p1 = renderer.renderPixels(project, phase: 1, duration: duration, width: width, height: height)
+        func frame(_ i: Int) -> [SIMD4<Float>] { render(timing.phase(ofFrame: ((i % n) + n) % n)) }
+        let p0 = render(0)
+        let p1 = render(1)
         var seam: Float = 0
         for (a, b) in zip(p0, p1) {
             let d = abs(a - b)

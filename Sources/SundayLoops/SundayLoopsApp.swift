@@ -14,20 +14,88 @@ struct SundayLoopsApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.blue)
                 .frame(minWidth: 1100, minHeight: 640)
+                .onAppear { delegate.model = model }
         }
         .windowToolbarStyle(.unified)
-        .commands {
-            CommandGroup(replacing: .newItem) {}
+        .commands { AppCommands(model: model) }
+    }
+}
+
+struct AppCommands: Commands {
+    let model: AppModel
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New") { model.newProject() }
+                .keyboardShortcut("n")
+            Button("Open…") { model.openProject() }
+                .keyboardShortcut("o")
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button("Save") { model.save() }
+                .keyboardShortcut("s")
+            Button("Save As…") { model.saveAs() }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+        }
+        // Undo covers the whole project, including names typed into fields.
+        CommandGroup(replacing: .undoRedo) {
+            Button("Undo") { model.undo() }
+                .keyboardShortcut("z")
+            Button("Redo") { model.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+        }
+        CommandMenu("Layer") {
+            Menu("Add") {
+                ForEach(NewLayerKind.allCases) { kind in
+                    Button(kind.title) { model.addLayer(kind) }
+                }
+            }
+            Button("Duplicate") { model.duplicateSelectedLayer() }
+                .keyboardShortcut("d")
+                .disabled((model.selectedIndex ?? 0) == 0)
+            Button("Delete") { model.deleteSelectedLayer() }
+                .keyboardShortcut(.delete)
+                .disabled((model.selectedIndex ?? 0) == 0)
+            Divider()
+            Button("Move Up") { model.moveSelectedLayer(by: 1) }
+                .keyboardShortcut("]")
+                .disabled(!model.canMoveSelected(by: 1))
+            Button("Move Down") { model.moveSelectedLayer(by: -1) }
+                .keyboardShortcut("[")
+                .disabled(!model.canMoveSelected(by: -1))
+            Divider()
+            Button(model.selectedLayer?.isVisible == false ? "Show Layer" : "Hide Layer") {
+                if let id = model.selectedLayerID { model.toggleVisible(id) }
+            }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button(model.selectedLayer?.isLocked == true ? "Unlock Layer" : "Lock Layer") {
+                if let id = model.selectedLayerID { model.toggleLocked(id) }
+            }
+                .keyboardShortcut("l")
         }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    @MainActor var model: AppModel?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Needed when run with `swift run` rather than from the .app bundle.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// Double-clicked .mbg packages in Finder.
+    @MainActor
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if let url = urls.first { model?.open(url) }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    @MainActor
+    func applicationWillTerminate(_ notification: Notification) {
+        // Write any change still waiting for autosave.
+        model?.autosave()
+    }
 }

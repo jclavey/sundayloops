@@ -8,11 +8,10 @@ struct ContentView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             if let warning = model.gpuWarning ?? model.setupError {
-                Text(warning)
-                    .font(.callout)
-                    .padding(6)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.orange.opacity(0.3))
+                Banner(text: warning)
+            }
+            if let error = model.fileError {
+                Banner(text: error) { model.fileError = nil }
             }
             HStack(spacing: 0) {
                 LayerList()
@@ -36,21 +35,50 @@ struct ContentView: View {
                 TextField("Project name", text: $model.project.name)
                     .textFieldStyle(.plain)
                     .font(.headline)
-                    .frame(width: 220)
+                    // Keep the text and its selection inside the field's capsule.
+                    .padding(.horizontal, 12)
+                    .frame(width: 240)
+            }
+            if #available(macOS 26, *) {
+                ToolbarSpacer(.flexible)
             }
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                // Text only: the share icon's arrow rises above the text and
+                // throws the label off centre.
+                Button("Export…") {
                     model.showExport = true
-                } label: {
-                    Label("Export", systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.gold)
             }
         }
+        // A solid bar, so the preview isn't drawn behind the controls.
+        .toolbarBackground(Theme.panel, for: .windowToolbar)
+        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .sheet(isPresented: $model.showExport) {
             ExportSheet()
         }
+        // The title stays for the Window menu, but the toolbar shows the editable
+        // project name instead, so the name doesn't appear twice.
+        .navigationTitle(model.displayName)
+        .toolbar(removing: .title)
+    }
+}
+
+struct Banner: View {
+    let text: String
+    var dismiss: (() -> Void)?
+
+    var body: some View {
+        HStack {
+            Text(text).font(.callout)
+            if let dismiss {
+                Button(action: dismiss) { Image(systemName: "xmark") }.buttonStyle(.plain)
+            }
+        }
+        .padding(6)
+        .frame(maxWidth: .infinity)
+        .background(Color.orange.opacity(0.3))
     }
 }
 
@@ -61,6 +89,7 @@ struct LayerList: View {
 
     var body: some View {
         @Bindable var model = model
+        let layers = model.project.layers
         VStack(alignment: .leading, spacing: 0) {
             Text("Layers")
                 .font(.caption.weight(.semibold))
@@ -68,30 +97,118 @@ struct LayerList: View {
                 .padding([.horizontal, .top], 12)
                 .padding(.bottom, 6)
             List(selection: $model.selectedLayerID) {
-                // Top of the stack first.
-                ForEach($model.project.layers.reversed()) { $layer in
-                    HStack {
-                        Button {
-                            layer.isVisible.toggle()
-                        } label: {
-                            Image(systemName: layer.isVisible ? "eye" : "eye.slash")
-                                .foregroundStyle(layer.isVisible ? Theme.blue : .secondary)
-                        }
-                        .buttonStyle(.plain)
-                        VStack(alignment: .leading) {
-                            Text(layer.name)
-                            Text(layer.content.typeName).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .tag(layer.id)
+                // Top of the stack first; the background is always last and can't move.
+                ForEach(layers.dropFirst().reversed()) { layer in
+                    LayerRow(layer: layer)
+                        .tag(layer.id)
+                        .contextMenu { LayerMenuItems(id: layer.id) }
+                }
+                .onMove { source, destination in
+                    model.moveLayers(fromDisplayOffsets: source, toDisplayOffset: destination)
+                }
+                if let bg = layers.first {
+                    LayerRow(layer: bg, isBackground: true)
+                        .tag(bg.id)
+                        .contextMenu { LayerMenuItems(id: bg.id) }
+                        .moveDisabled(true)
                 }
             }
             .scrollContentBackground(.hidden)
-            Text("Adding and reordering layers comes in milestone 2.")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-                .padding(12)
+            .onDeleteCommand { model.deleteSelectedLayer() }
+
+            if model.project.overLayerLimit {
+                Text("More than \(Project.softLayerLimit) layers: the preview may stutter. Export is unaffected.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 12)
+            }
+            Divider()
+            HStack(spacing: 12) {
+                Menu {
+                    ForEach(NewLayerKind.allCases) { kind in
+                        Button(kind.title) { model.addLayer(kind) }
+                    }
+                } label: {
+                    Label("Add", systemImage: "plus")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Add a layer above the selected one")
+                Spacer()
+                Button { model.duplicateSelectedLayer() } label: { Image(systemName: "plus.square.on.square") }
+                    .help("Duplicate layer")
+                    .disabled((model.selectedIndex ?? 0) == 0)
+                Button { model.deleteSelectedLayer() } label: { Image(systemName: "trash") }
+                    .help("Delete layer")
+                    .disabled((model.selectedIndex ?? 0) == 0)
+            }
+            .buttonStyle(.borderless)
+            .padding(10)
         }
+    }
+}
+
+struct LayerRow: View {
+    @Environment(AppModel.self) private var model
+    let layer: Layer
+    var isBackground = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                model.toggleVisible(layer.id)
+            } label: {
+                Image(systemName: layer.isVisible ? "eye" : "eye.slash")
+                    .foregroundStyle(layer.isVisible ? Theme.blue : .secondary)
+                    .frame(width: 18)
+            }
+            .buttonStyle(.plain)
+            .help(layer.isVisible ? "Hide" : "Show")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(layer.name).lineLimit(1)
+                Text(isBackground ? "Background · \(layer.content.typeName)" : layer.content.typeName)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if model.plan.isAdjusted(layer.id) {
+                    // Orange is hard to read on the blue selection.
+                    Text(String(format: "Speed %+.0f%% to fit the loop", model.plan.speedChange(for: layer.id) * 100))
+                        .font(.caption)
+                        .foregroundStyle(model.selectedLayerID == layer.id ? Theme.lightGold : .orange)
+                }
+            }
+            Spacer(minLength: 0)
+            Button {
+                model.toggleLocked(layer.id)
+            } label: {
+                Image(systemName: layer.isLocked ? "lock.fill" : "lock.open")
+                    .foregroundStyle(layer.isLocked ? Theme.lightGold : Color.secondary.opacity(0.5))
+            }
+            .buttonStyle(.plain)
+            .help(layer.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone")
+        }
+        .opacity(layer.isVisible ? 1 : 0.6)
+    }
+}
+
+/// Layer commands, shared by the context menu and the Layer menu.
+struct LayerMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+
+    var body: some View {
+        let index = model.project.index(of: id) ?? 0
+        let layer = model.project.layers[index]
+        Button("Duplicate") { model.selectedLayerID = id; model.duplicateSelectedLayer() }
+            .disabled(index == 0)
+        Button("Delete") { model.selectedLayerID = id; model.deleteSelectedLayer() }
+            .disabled(index == 0)
+        Divider()
+        Button("Move Up") { model.selectedLayerID = id; model.moveSelectedLayer(by: 1) }
+            .disabled(!model.project.canMove(id, by: 1))
+        Button("Move Down") { model.selectedLayerID = id; model.moveSelectedLayer(by: -1) }
+            .disabled(!model.project.canMove(id, by: -1))
+        Divider()
+        Button(layer.isVisible ? "Hide" : "Show") { model.toggleVisible(id) }
+        Button(layer.isLocked ? "Unlock" : "Lock") { model.toggleLocked(id) }
     }
 }
 
@@ -130,9 +247,60 @@ struct TransportBar: View {
 
             Divider().frame(height: 18)
 
-            Stepper(value: $model.project.duration, in: 3...60, step: 0.5) {
-                Text(String(format: "Loop: %.1fs, %@", model.timing.duration, model.sizeEstimate))
-                    .monospacedDigit()
+            LoopLengthControls()
+        }
+    }
+}
+
+/// Loop length: chosen by the loop solver from the variety and the layers'
+/// speeds, or locked.
+struct LoopLengthControls: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        HStack(spacing: 8) {
+            if let locked = model.project.loop.lockedDuration {
+                Stepper(value: Binding(
+                    get: { locked },
+                    set: { model.project.loop.lockedDuration = min(max($0, 1), LoopSolver.maxDuration) }),
+                        in: 1...LoopSolver.maxDuration, step: 0.5) {
+                    loopLabel
+                }
+            } else {
+                Picker("Length", selection: $model.project.loop.variety) {
+                    ForEach(Variety.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .labelsHidden()
+                .frame(width: 100)
+                .help("Shorter about 10s, Balanced about 20s, Longer about 30s")
+                loopLabel
+            }
+            Toggle(isOn: Binding(get: { model.isLengthLocked }, set: { model.setLengthLocked($0) })) {
+                Image(systemName: model.isLengthLocked ? "lock.fill" : "lock.open")
+            }
+            .toggleStyle(.button)
+            .help(model.isLengthLocked ? "Unlock the loop length" : "Lock the loop length while editing")
+        }
+    }
+
+    private var loopLabel: some View {
+        let adjusted = model.adjustedLayers
+        let variety = model.project.loop.variety
+        let outside = !model.isLengthLocked && !variety.range.contains(model.timing.duration)
+        return HStack(spacing: 4) {
+            Text(String(format: "Loop: %.1fs, %@", model.timing.duration, model.sizeEstimate))
+                .monospacedDigit()
+            if outside {
+                Text("(longer, to fit the speeds)")
+                    .foregroundStyle(.secondary)
+                    .help(String(format: "No length in the %@ range (%.0f–%.0fs) fits every layer's speed, so the loop is longer. Speed up the slow layers or lock the length.",
+                                 variety.label, variety.range.lowerBound, variety.range.upperBound))
+            }
+            if !adjusted.isEmpty {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .help("Speed changed by more than 5% to fit the loop: " + adjusted.map(\.name).joined(separator: ", "))
             }
         }
     }

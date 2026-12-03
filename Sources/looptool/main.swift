@@ -1,21 +1,21 @@
 import Foundation
-import ImageIO
 import Metal
 import LoopCore
 import LoopExport
 import LoopRender
-import UniformTypeIdentifiers
 
 // Command-line render and loop check, for testing.
 
 let usage = """
 usage:
-  looptool sample <project.json>                     write the milestone sample project
+  looptool sample <out.json|out.mbg>                 write the milestone sample project
+  looptool save <project> <out.json|out.mbg>         read (upgrading older versions) and write
+  looptool plan <project> [--fps F]                  show the loop solver's result
   looptool still <project.json> <out.png> [--phase P] [--height H]
   looptool check <project.json> [--fps F]            loop and continuity checks, per layer
   looptool export <project.json> <out.mp4> [options] export, then verify
       --fps F  --res 1080|900|720|540  --quality standard|high|maximum
-      --duration S  --keyframes SECONDS|none  --force  --psnr  [dither options]
+      --duration S (locks the length)  --keyframes SECONDS|none  --force  --psnr  [dither options]
   looptool verify <project.json> <file.mp4> [--psnr] [dither options]
   looptool bench <project.json> [--height H]         GPU time per frame
   looptool banding <project.json> <file.mp4|-> [--frames 0,45] [--blur R] [dither options]
@@ -66,7 +66,7 @@ func exportOverrides() -> (inout Project) -> Void {
             guard let v = ExportSettings.Quality(rawValue: q) else { fail("Unknown quality \(q)") }
             p.export.quality = v
         }
-        if let d = duration, let v = Double(d) { p.duration = v }
+        if let d = duration, let v = Double(d) { p.loop.lockedDuration = v }
     }
 }
 
@@ -86,22 +86,19 @@ func makeRenderer(_ format: MTLPixelFormatName = .half) -> Renderer {
 enum MTLPixelFormatName { case half, float }
 
 func writePNG(_ pixels: [SIMD4<Float>], width: Int, height: Int, to url: URL) throws {
-    var bytes = [UInt8](repeating: 255, count: width * height * 4)
-    for (i, p) in pixels.enumerated() {
-        bytes[i * 4] = UInt8((min(max(p.x, 0), 1) * 255).rounded())
-        bytes[i * 4 + 1] = UInt8((min(max(p.y, 0), 1) * 255).rounded())
-        bytes[i * 4 + 2] = UInt8((min(max(p.z, 0), 1) * 255).rounded())
+    guard let data = PNG.data(pixels, width: width, height: height) else { throw ExportError.writer("Can't encode PNG") }
+    try data.write(to: url)
+}
+
+func describe(_ plan: LoopPlan, _ p: Project) -> String {
+    var lines = ["Loop: \(plan.timing.frameCount) frames at \(plan.timing.fps) fps = \(String(format: "%.3f", plan.duration))s"
+        + (p.loop.lockedDuration != nil ? " (length locked)" : " (\(p.loop.variety.label.lowercased()))")]
+    for l in p.layers {
+        guard let c = plan.cycles[l.id] else { continue }
+        let change = plan.speedChange(for: l.id) * 100
+        lines.append(String(format: "  %@: %d cycles, speed %+.1f%%%@", l.name, c, change, plan.isAdjusted(l.id) ? " ADJUSTED" : ""))
     }
-    let provider = CGDataProvider(data: Data(bytes) as CFData)!
-    let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
-    guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-        throw ExportError.writer("Can't write \(url.path)")
-    }
-    CGImageDestinationAddImage(dest, image, nil)
-    guard CGImageDestinationFinalize(dest) else { throw ExportError.writer("Can't write \(url.path)") }
+    return lines.joined(separator: "\n")
 }
 
 guard let command = args.first else { fail(usage) }
@@ -110,8 +107,23 @@ args.removeFirst()
 switch command {
 case "sample":
     guard let out = args.first else { fail(usage) }
-    try Project.milestoneSample().jsonData().write(to: URL(fileURLWithPath: out))
+    try ProjectFile.save(Project.milestoneSample(), to: URL(fileURLWithPath: out))
     print("Wrote \(out)")
+
+case "save":
+    guard args.count == 2 else { fail(usage) }
+    let p = loadProject(args[0])
+    let out = URL(fileURLWithPath: args[1])
+    let thumb = ProjectFile.isPackage(out) ? makeRenderer().thumbnailPNG(p) : nil
+    let src = URL(fileURLWithPath: args[0])
+    try ProjectFile.save(p, to: out, thumbnailPNG: thumb, assetsFrom: ProjectFile.isPackage(src) ? src : nil)
+    print("Wrote \(args[1]) (version \(Project.currentVersion))")
+
+case "plan":
+    let overrides = exportOverrides()
+    var p = loadProject(args.first)
+    overrides(&p)
+    print(describe(p.loopPlan(), p))
 
 case "bench":
     let height = Int(option("--height") ?? "1080") ?? 1080
@@ -121,7 +133,7 @@ case "bench":
     var gpuTimes: [Double] = []
     for i in 0..<60 {
         let cb = r.queue.makeCommandBuffer()!
-        r.encode(p, phase: Double(i) / 60, duration: p.duration, width: width, height: height, into: cb)
+        r.encode(p, phase: Double(i) / 60, plan: p.loopPlan(), width: width, height: height, into: cb)
         cb.commit()
         cb.waitUntilCompleted()
         if i >= 5 { gpuTimes.append((cb.gpuEndTime - cb.gpuStartTime) * 1000) }
@@ -152,7 +164,7 @@ case "raw":
     guard args.count == 2 else { fail(usage) }
     var p = loadProject(args[0])
     overrides(&p)
-    let timing = LoopTiming(duration: p.duration, fps: p.export.fps)
+    let timing = p.loopPlan().timing
     let r = makeRenderer()
     let ref = try ReferenceRenderer(renderer: r, project: p, timing: timing)
     FileManager.default.createFile(atPath: args[1], contents: nil)
@@ -177,7 +189,7 @@ case "still":
     let p = loadProject(args[0])
     let width = height * 16 / 9
     let r = makeRenderer()
-    let px = r.renderPixels(p, phase: phase, duration: LoopTiming(duration: p.duration, fps: p.export.fps).duration, width: width, height: height)
+    let px = r.renderPixels(p, phase: phase, plan: p.loopPlan(), width: width, height: height)
     try writePNG(px, width: width, height: height, to: URL(fileURLWithPath: args[1]))
     print("Wrote \(args[1]) (\(width)×\(height), phase \(phase)) on \(r.device.name)")
 
@@ -186,19 +198,19 @@ case "check":
     var p = loadProject(args.first)
     overrides(&p)
     let r = makeRenderer(.float)
-    let timing = LoopTiming(duration: p.duration, fps: p.export.fps)
-    print("Loop: \(timing.frameCount) frames at \(timing.fps) fps = \(String(format: "%.3f", timing.duration))s")
+    let plan = p.loopPlan()
+    print(describe(plan, p))
     var allPass = true
     for (i, layer) in p.layers.enumerated() where layer.isVisible {
         var solo = p
         solo.layers = [layer]
         solo.layers[0].opacity = 1
         solo.layers[0].blendMode = BlendMode.normal
-        let res = LoopCheck.run(renderer: r, project: solo, timing: timing)
+        let res = LoopCheck.run(renderer: r, project: solo, plan: plan)
         allPass = allPass && res.passes
         print("  \(i) \(layer.name) [\(layer.content.typeName)]: \(res)")
     }
-    let res = LoopCheck.run(renderer: r, project: p, timing: timing)
+    let res = LoopCheck.run(renderer: r, project: p, plan: plan)
     allPass = allPass && res.passes
     print("  whole project: \(res)")
     exit(allPass ? 0 : 2)

@@ -71,13 +71,15 @@ public final class Renderer: @unchecked Sendable {
         return (targets[0], targets[1])
     }
 
-    /// Encodes the full layer stack. Returns the texture holding the result,
-    /// which is reused by the next call with the same size.
+    /// Encodes the full layer stack. `plan` gives the loop length and each
+    /// layer's whole cycles per loop (from `project.loopPlan()`). Returns the
+    /// texture holding the result, which is reused by the next call with the same size.
     @discardableResult
     public func encode(
-        _ project: Project, phase: Double, duration: Double, width: Int, height: Int,
+        _ project: Project, phase: Double, plan: LoopPlan, width: Int, height: Int,
         into cb: MTLCommandBuffer
     ) -> MTLTexture {
+        let duration = plan.duration
         let (a, b) = pingPong(width: width, height: height)
         var src = b, dst = a
         var layers = project.layers.filter(\.isVisible)
@@ -98,7 +100,7 @@ public final class Renderer: @unchecked Sendable {
                 isBackground: index == 0 ? 1 : 0)
             switch layer.content {
             case .gradient(let g):
-                var p = Self.params(g)
+                var p = Self.params(g, turns: plan.cycles(for: layer.id))
                 enc.setComputePipelineState(gradientPSO)
                 enc.setBytes(&p, length: MemoryLayout<GradientParams>.stride, index: 1)
             case .morph(let m):
@@ -134,13 +136,14 @@ public final class Renderer: @unchecked Sendable {
         return (arr, UInt32(v.count))
     }
 
-    static func params(_ g: GradientSettings) -> GradientParams {
+    static func params(_ g: GradientSettings, turns: Int) -> GradientParams {
         let (cs, n) = oklabColors(g.colors)
+        let signedTurns = g.rotationSpeed == 0 ? 0 : (g.rotationSpeed > 0 ? turns : -turns)
         return GradientParams(
             colors: cs, count: n,
             kind: g.kind == .linear ? 0 : 1,
             angle: Float(g.angle * .pi / 180),
-            turns: Float(g.turns),
+            turns: Float(signedTurns),
             center: SIMD2(Float(g.centerX), Float(g.centerY)),
             radius: Float(g.radius))
     }
@@ -172,11 +175,11 @@ public final class Renderer: @unchecked Sendable {
     }
 
     /// Renders one frame and reads it back as RGBA floats, row by row from the top.
-    public func renderPixels(_ project: Project, phase: Double, duration: Double, width: Int, height: Int) -> [SIMD4<Float>] {
+    public func renderPixels(_ project: Project, phase: Double, plan: LoopPlan, width: Int, height: Int) -> [SIMD4<Float>] {
         let count = width * height
         let buf = device.makeBuffer(length: count * MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared)!
         let cb = queue.makeCommandBuffer()!
-        let tex = encode(project, phase: phase, duration: duration, width: width, height: height, into: cb)
+        let tex = encode(project, phase: phase, plan: plan, width: width, height: height, into: cb)
         let enc = cb.makeComputeCommandEncoder()!
         enc.setComputePipelineState(toBufferPSO)
         enc.setTexture(tex, index: 0)

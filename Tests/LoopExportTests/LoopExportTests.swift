@@ -14,7 +14,7 @@ func tempURL(_ name: String) -> URL {
 
 func smallProject(fps: Int = 30, duration: Double = 3) -> Project {
     var p = Project.milestoneSample()
-    p.duration = duration
+    p.loop.lockedDuration = duration
     p.export.resolution = .p540
     p.export.fps = fps
     return p
@@ -68,5 +68,40 @@ func smallProject(fps: Int = 30, duration: Double = 3) -> Project {
         let r = try ExportVerifier.verify(url: url, project: p)
         let budget = Double(p.export.bitrate) * 4 / 8
         #expect(Double(r.fileBytes) < budget * 1.1, "\(r.fileBytes) bytes vs budget \(Int(budget))")
+    }
+}
+
+@Suite(.serialized) struct ProjectFileExportTests {
+    /// Milestone 2's "done when": a multi-layer project saves, reopens and exports.
+    @Test func multiLayerProjectSavesReopensAndExports() throws {
+        var p = Project.milestoneSample()
+        p.name = "Round trip"
+        var g = GradientSettings()
+        g.rotationSpeed = 36  // a 10s turn
+        g.colors = [RGB(hex: "#0E1A2B")!, RGB(hex: "#355979")!]
+        p.layers[0].content = .gradient(g)
+        var m = MorphSettings()
+        m.speed = 0.08
+        m.colors = [RGB(hex: "#000000")!, RGB(hex: "#CEA753")!]
+        p.addLayer(Layer(name: "Second", opacity: 0.4, blendMode: .softLight, seed: 42, content: .morph(m)))
+        p.loop.variety = .shorter
+        p.export.resolution = .p540
+        p.export.fps = 30
+
+        let pkg = tempURL("Round trip.mbg")
+        try ProjectFile.save(p, to: pkg, thumbnailPNG: renderer.thumbnailPNG(p))
+        let back = try ProjectFile.load(from: pkg)
+        #expect(back == p)
+        #expect(FileManager.default.fileExists(atPath: pkg.appending(path: "thumbnail.png").path))
+
+        let plan = back.loopPlan()
+        #expect(plan.duration >= Variety.shorter.range.lowerBound && plan.duration <= Variety.shorter.range.upperBound)
+        let url = tempURL("roundtrip.mp4")
+        let result = try Exporter(renderer: renderer).export(back, to: url)
+        #expect(result.timing == plan.timing)
+        let r = try ExportVerifier.verify(url: url, project: back)
+        #expect(r.frameCount == plan.timing.frameCount)
+        #expect(r.sizeAndTimingOK, "\(r.summary)")
+        #expect(r.joinOK, "\(r.summary)")
     }
 }

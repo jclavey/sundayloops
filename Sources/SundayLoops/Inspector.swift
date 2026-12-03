@@ -16,6 +16,11 @@ struct Inspector: View {
                     Text(model.project.layers[i].content.typeName)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if model.project.layers[i].isLocked {
+                        Label("Locked. Unlock it in the layer list to edit.", systemImage: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(Theme.lightGold)
+                    }
 
                     Section("Layer") {
                         if i > 0 {
@@ -35,11 +40,12 @@ struct Inspector: View {
 
                     switch model.project.layers[i].content {
                     case .gradient:
-                        GradientInspector(settings: gradientBinding(i))
+                        GradientInspector(settings: gradientBinding(i), layerID: model.project.layers[i].id)
                     case .morph:
                         MorphInspector(settings: morphBinding(i))
                     }
                 }
+                .disabled(model.project.layers[i].isLocked)
                 .padding(14)
             } else {
                 Text("Select a layer")
@@ -135,7 +141,26 @@ struct PaletteEditor: View {
 }
 
 struct GradientInspector: View {
+    @Environment(AppModel.self) private var model
     @Binding var settings: GradientSettings
+    let layerID: UUID
+
+    private enum Direction: Hashable { case still, anticlockwise, clockwise }
+
+    private var direction: Binding<Direction> {
+        Binding(
+            get: { settings.rotationSpeed == 0 ? .still : (settings.rotationSpeed > 0 ? .anticlockwise : .clockwise) },
+            set: { d in
+                let speed = abs(settings.rotationSpeed) > 0 ? abs(settings.rotationSpeed) : 12
+                settings.rotationSpeed = d == .still ? 0 : (d == .anticlockwise ? speed : -speed)
+            })
+    }
+
+    private var speed: Binding<Double> {
+        Binding(
+            get: { abs(settings.rotationSpeed) },
+            set: { settings.rotationSpeed = settings.rotationSpeed < 0 ? -$0 : $0 })
+    }
 
     var body: some View {
         Section("Gradient") {
@@ -154,11 +179,22 @@ struct GradientInspector: View {
             }
         }
         Section("Motion: continuous") {
-            Stepper(value: $settings.turns, in: -3...3) {
-                Text(settings.turns == 0 ? "Still" : "\(settings.turns) \(abs(settings.turns) == 1 ? "turn" : "turns") per loop")
+            Picker("Motion", selection: direction) {
+                Text("Still").tag(Direction.still)
+                Text("Anticlockwise").tag(Direction.anticlockwise)
+                Text("Clockwise").tag(Direction.clockwise)
             }
-            Text(settings.kind == .linear ? "The gradient rotates." : "The centre circles.")
-                .font(.caption).foregroundStyle(.secondary)
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            if settings.rotationSpeed != 0 {
+                LabeledSlider("Speed", value: speed, range: GradientSettings.speedRange, format: "%.1f°/s")
+                let turns = model.plan.cycles(for: layerID)
+                let change = model.plan.speedChange(for: layerID) * 100
+                Text(String(format: "%@ %d %@ per loop (speed %+.1f%% to fit).",
+                            settings.kind == .linear ? "Rotates" : "The centre circles", turns, turns == 1 ? "time" : "times", change))
+                    .font(.caption)
+                    .foregroundStyle(model.plan.isAdjusted(layerID) ? .orange : .secondary)
+            }
         }
     }
 }

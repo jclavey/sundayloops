@@ -8,8 +8,41 @@ import QuartzCore
 
 @MainActor @Observable
 final class AppModel {
-    var project = Project.milestoneSample()
+    var project: Project {
+        didSet {
+            guard project != oldValue else { return }
+            plan = project.loopPlan()
+            guard !isLoading else { return }
+            history?.didChange(from: oldValue, actionName: pendingActionName)
+            isEdited = true
+            scheduleAutosave()
+        }
+    }
+    /// Loop length and cycle counts, re-solved whenever the project changes.
+    private(set) var plan: LoopPlan
     var selectedLayerID: UUID?
+
+    // Document
+    /// The package being edited; nil while untitled (autosaved to Application Support).
+    var fileURL: URL?
+    /// Changed since it was last saved by the user (untitled) or opened.
+    var isEdited = false
+    var fileError: String?
+    let undoManager = UndoManager()
+    @ObservationIgnored private var history: SnapshotUndo<Project>?
+    @ObservationIgnored private var pendingActionName: String?
+    @ObservationIgnored private var autosaveTask: Task<Void, Never>?
+    /// Set while loading or renaming: changes aren't undoable and don't count as edits.
+    @ObservationIgnored private var isLoading = false
+
+    func withoutRecording(_ change: () -> Void) {
+        isLoading = true
+        change()
+        isLoading = false
+    }
+
+    func autosaveTaskCancel() { autosaveTask?.cancel(); autosaveTask = nil }
+    func setAutosaveTask(_ t: Task<Void, Never>) { autosaveTask = t }
 
     // Playback
     var isPlaying = true
@@ -35,10 +68,22 @@ final class AppModel {
             renderer = nil
             setupError = "\(error)"
         }
+        let start = Self.restoreSession()
+        project = start.project
+        plan = start.project.loopPlan()
+        fileURL = start.url
+        isEdited = start.edited
         selectedLayerID = project.layers.last?.id
+        history = SnapshotUndo(
+            undoManager: undoManager,
+            read: { [unowned self] in self.project },
+            write: { [unowned self] in
+                self.project = $0
+                self.keepSelectionValid()
+            })
     }
 
-    var timing: LoopTiming { LoopTiming(duration: project.duration, fps: project.export.fps) }
+    var timing: LoopTiming { plan.timing }
 
     var gpuWarning: String? {
         guard let d = renderer?.device else { return nil }
@@ -87,11 +132,86 @@ final class AppModel {
 
     // MARK: Layers
 
-    var selectedIndex: Int? { project.layers.firstIndex { $0.id == selectedLayerID } }
+    var selectedIndex: Int? { selectedLayerID.flatMap(project.index(of:)) }
+    var selectedLayer: Layer? { selectedIndex.map { project.layers[$0] } }
+
+    /// Applies a named change as its own undo step.
+    func perform(_ actionName: String, _ change: (inout Project) -> Void) {
+        history?.breakMerge()
+        pendingActionName = actionName
+        change(&project)
+        pendingActionName = nil
+        history?.breakMerge()
+    }
+
+    func addLayer(_ kind: NewLayerKind) {
+        let layer = kind.makeLayer(seed: UInt32.random(in: 1...UInt32.max))
+        perform("Add Layer") { $0.addLayer(layer, above: selectedLayerID) }
+        selectedLayerID = layer.id
+    }
+
+    func deleteSelectedLayer() {
+        guard let id = selectedLayerID, (selectedIndex ?? 0) > 0 else { return }
+        var next: UUID?
+        perform("Delete Layer") { next = $0.removeLayer(id) }
+        selectedLayerID = next
+    }
+
+    func duplicateSelectedLayer() {
+        guard let id = selectedLayerID else { return }
+        var copy: UUID?
+        perform("Duplicate Layer") { copy = $0.duplicateLayer(id) }
+        if let copy { selectedLayerID = copy }
+    }
+
+    func moveSelectedLayer(by delta: Int) {
+        guard let id = selectedLayerID else { return }
+        perform(delta > 0 ? "Move Layer Up" : "Move Layer Down") { $0.moveLayer(id, by: delta) }
+    }
+
+    func canMoveSelected(by delta: Int) -> Bool {
+        selectedLayerID.map { project.canMove($0, by: delta) } ?? false
+    }
+
+    /// For drag-and-drop in the layer list, which shows the stack top first.
+    func moveLayers(fromDisplayOffsets source: IndexSet, toDisplayOffset destination: Int) {
+        perform("Move Layer") { $0.moveLayers(fromTopDownOffsets: source, toTopDownOffset: destination) }
+    }
+
+    func toggleVisible(_ id: UUID) {
+        guard let i = project.index(of: id) else { return }
+        perform(project.layers[i].isVisible ? "Hide Layer" : "Show Layer") { $0.layers[i].isVisible.toggle() }
+    }
+
+    func toggleLocked(_ id: UUID) {
+        guard let i = project.index(of: id) else { return }
+        perform(project.layers[i].isLocked ? "Unlock Layer" : "Lock Layer") { $0.layers[i].isLocked.toggle() }
+    }
 
     func newSeed(for index: Int) {
-        project.layers[index].seed = UInt32.random(in: 1...UInt32.max)
+        perform("New Seed") { $0.layers[index].seed = UInt32.random(in: 1...UInt32.max) }
     }
+
+    private func keepSelectionValid() {
+        if selectedIndex == nil { selectedLayerID = project.layers.last?.id }
+    }
+
+    // MARK: Loop length
+
+    var isLengthLocked: Bool { project.loop.lockedDuration != nil }
+
+    func setLengthLocked(_ locked: Bool) {
+        perform(locked ? "Lock Length" : "Unlock Length") {
+            $0.loop.lockedDuration = locked ? plan.duration : nil
+        }
+    }
+
+    var adjustedLayers: [Layer] { project.layers.filter { plan.isAdjusted($0.id) } }
+
+    // MARK: Undo
+
+    func undo() { if undoManager.canUndo { undoManager.undo() } }
+    func redo() { if undoManager.canRedo { undoManager.redo() } }
 
     // MARK: Export
 
