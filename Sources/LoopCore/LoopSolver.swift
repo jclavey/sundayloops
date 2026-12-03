@@ -39,7 +39,8 @@ public struct LoopSettings: Codable, Equatable, Sendable {
 
 /// Finds a loop length, in whole frames, and a whole number of cycles per
 /// loop for each layer with cyclic motion (continuous or there-and-back).
-/// See PLAN.md, "Choosing the duration". No UI or GPU code, so it can be
+/// It aims for the variety's target, keeps speeds within 5% where it can, and
+/// never goes past 60s. No UI or GPU code, so it can be
 /// tested alone.
 public enum LoopSolver {
     /// Largest speed change, as a fraction, that counts as a fit.

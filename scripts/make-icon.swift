@@ -16,7 +16,7 @@ let source = root.appending(path: "branding/app-icon-mark.png")
 let outDir = root.appending(path: "branding/derived")
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
-// Mark colours from PLAN.md, and the icon background.
+// Mark colours sampled from the artwork, and the icon background.
 let gold = SIMD3<Double>(0xCE, 0xA7, 0x53) / 255
 let blue = SIMD3<Double>(0x33, 0x74, 0xB0) / 255
 let iconBackground = SIMD3<Double>(0x26, 0x29, 0x2E) / 255

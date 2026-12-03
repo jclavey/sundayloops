@@ -1,0 +1,53 @@
+<p align="center"><img src="branding/derived/logo-wordmark-trimmed.png" alt="SundayLoops" width="600"></p>
+
+SundayLoops is a Mac app for making short motion backgrounds that loop seamlessly, for playing behind song lyrics in presentation software such as ProPresenter. You build a design from layers, choose how it moves, and export an mp4 that loops with no visible join.
+
+> **Status: early development.** The core works: layered designs, seamless loops, project files and hardware H.264 export. Most layer types, palettes, presets and Randomise are still to come. It has only been tested on an Intel Mac so far.
+
+## What it does
+
+- **Layers:** a background (linear or radial gradient) with effects on top (morphing colour so far), each with opacity, blend mode (normal, screen, add, soft light, multiply), show/hide and lock. Add, duplicate, delete and reorder them.
+- **Seamless loops:** every frame is calculated from the design and its position in the loop, so the last frame flows into the first. Automated checks confirm the join is invisible and the motion keeps the same speed across it.
+- **Loop length is worked out for you.** Choose Shorter (about 10s), Balanced (about 20s) or Longer (about 30s), and the app finds a length that fits a whole number of turns of every moving layer, adjusting speeds by no more than 5% where it can. Or lock the length yourself.
+- **Export:** H.264 mp4 at up to 1920×1080 and 24 to 60 fps, using Apple's hardware encoder, with grain dither to stop dark gradients banding. Each export is checked afterwards for frame count, timing and the join.
+- **Projects** are saved as `.mbg` packages, which Finder shows as a single file. They save automatically and have undo and redo.
+
+### Planned
+
+More backgrounds (solid, mesh gradient, image), effects (blobs, light streaks, aurora, light rays, fog), particles (snow, embers, dust, bokeh, stars), custom images, palettes, presets, Randomise, a final colour grade, text-safe dimming, and control from an AI assistant such as Claude Code.
+
+## Requirements
+
+- macOS 15 or later, on Apple Silicon or Intel. The app is universal, but so far it has only been tested on an Intel Mac.
+- To build it: Xcode with Swift 6.1 or later and the Metal toolchain (tested with Xcode 26.5). The Command Line Tools alone aren't enough.
+
+## Building
+
+```sh
+swift build                 # build everything (shaders compile at build time)
+swift run SundayLoops       # run the app without bundling it
+swift test                  # run the tests (needs a Metal GPU and the hardware H.264 encoder)
+scripts/build-app.sh        # universal, ad-hoc signed app in build/ and a zip in dist/
+```
+
+The app is ad-hoc signed, not notarised. The first time you open it, macOS will block it: approve it in **System Settings → Privacy & Security**.
+
+### looptool
+
+A command-line tool for rendering, checking and exporting projects without the app:
+
+```sh
+swift build -c release --product looptool
+.build/release/looptool plan Examples/milestone2-stack.json        # loop length and cycles
+.build/release/looptool check Examples/milestone2-stack.json       # loop and continuity checks
+.build/release/looptool still Examples/milestone2-stack.json still.png
+.build/release/looptool export Examples/milestone2-stack.json out.mp4 --psnr
+```
+
+Run it with no arguments for the full list of commands.
+
+## Licence
+
+SundayLoops is free software under the [GNU General Public License v3.0](LICENSE). The artwork in `branding/` was generated with AI tools and is included under the same licence.
+
+SundayLoops isn't affiliated with Renewed Vision or ProPresenter.

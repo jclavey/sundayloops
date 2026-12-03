@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Colours sampled from the logo (see PLAN.md, Branding).
+/// Colours sampled from the logo artwork in `branding/`.
 /// Blue marks selection and controls; gold marks the main action.
 enum Theme {
     static let background = Color(hex: 0x26292E)
