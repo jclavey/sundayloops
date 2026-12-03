@@ -20,6 +20,12 @@ SundayLoops is a Mac app for making short motion backgrounds that loop seamlessl
 
 Custom image overlays, a motion intensity control, an export queue and batch variants, and a gallery to open on.
 
+## Guide
+
+<p align="center"><img src="docs/images/layer-build-up.gif" alt="Adding layers one at a time in the SundayLoops preview" width="800"></p>
+
+A design is built up from layers: a background, then effects, light and particles on top. The [layer guide](docs/layers.md) describes each layer type and what its settings change.
+
 ## Requirements
 
 - macOS 15 or later, on Apple Silicon or Intel. The app is universal, but so far it has only been tested on an Intel Mac.

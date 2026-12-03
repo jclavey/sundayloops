@@ -1,0 +1,216 @@
+# Layer guide
+
+A design is a stack of layers. The bottom one is the **background**, and each layer you add sits on top of the ones below it. Click **+ Add** under the layer list (or use Layer › Add) to add one. It goes above the selected layer, and its settings appear in the inspector on the right.
+
+<p align="center"><img src="images/layer-build-up.gif" alt="Adding layers one at a time: a mesh gradient background, then silk waves, light rays, bokeh and dust" width="800"></p>
+
+<p align="center"><em>A mesh gradient background, then silk waves, light rays, bokeh and dust, each added on top.</em></p>
+
+Every layer loops by itself, so a stack of them loops too. You never have to line up the motion yourself.
+
+## Every layer has
+
+- **Opacity**: how strongly the layer shows over the ones below it.
+- **Blend**: how it combines with the layers below.
+  - **Normal** covers them.
+  - **Screen** and **Add** only brighten, which suits light, glows and particles.
+  - **Soft light** adds contrast and colour.
+  - **Multiply** darkens.
+- **Seed**: changes the random layout (where the points, blobs or particles are) without changing the settings. Click **New seed** to try another.
+- **Show/hide** (the eye) and **Lock** (the padlock). Randomise and the AI assistant leave locked layers alone.
+- **Colours**: most layers take one to five colours. Turn on **Palette** and the layer follows the project palette instead, taking the colours that suit it: the darkest for backgrounds, the lightest for light and particles.
+- **Speed**: 0 holds most layers still. The loop solver may nudge a speed by up to 5% so that everything fits a whole number of cycles in the loop.
+
+Sizes are in **frame heights**: 1 is the full height of the frame, and 0.1 is a tenth of it.
+
+## Backgrounds
+
+Only these can be the bottom layer. Change a background's type with **Type** in the inspector.
+
+### Solid colour
+One flat colour. It can also go higher in the stack (see [Colour & texture](#solid-colour-as-an-overlay)).
+- **Colour**: the colour.
+
+### Gradient
+A smooth blend of 2 to 4 colours.
+- **Kind**: **Linear** (a straight blend across the frame) or **Radial** (a blend out from a centre).
+- **Colours**: the colours, in order.
+- **Angle** (linear): the direction of the blend.
+- **Centre across / up** (radial): where the centre sits.
+- **Radius** (radial): how far the blend spreads.
+- **Speed**: a linear gradient turns, and a radial one's centre moves in a circle. Choose anticlockwise or clockwise.
+
+### Mesh gradient
+Soft pools of colour around points that drift slowly.
+- **Colours**: 2 to 5 colours.
+- **Points**: how many pools of colour.
+- **Softness**: how widely each pool spreads into its neighbours.
+- **Drift**: how far the points wander.
+- **Speed**: how fast they wander.
+
+### Image
+A photo or artwork filling the frame.
+- **Image**: the picture. It's copied into the project.
+- **Blur**: softens the picture so it sits behind text.
+- **Darken**: darkens it so white lyrics stay readable.
+- **Colour**:
+  - **Original** keeps the picture's colours.
+  - **Tint** washes it in one colour.
+  - **Duotone** maps its shadows and highlights to two colours.
+- **Amount**: the strength of the tint or duotone.
+- **Pan**: how far the view travels in a slow circle.
+- **Zoom**: how far it pushes in at the furthest point.
+- **Speed**: pan-and-zoom cycles per minute.
+
+## Colour & texture
+
+### Morphing colour
+Flowing, marbled colour that slowly changes shape.
+- **Colours**: 2 to 4 colours.
+- **Scale**: the size of the shapes. Higher gives smaller, busier shapes.
+- **Warp**: how swirled and folded the shapes are.
+- **Contrast**: soft blends (low) or sharper bands of colour (high).
+- **Speed**: how fast it flows.
+
+### Blurry blobs
+Soft discs of colour that drift and swell.
+- **Colours**: 1 to 5 colours.
+- **Count**: how many blobs.
+- **Size**: how big they are.
+- **Softness**: a firm disc with a soft rim (low), or a glow that fades all the way out (high).
+- **Drift**: how far they wander.
+- **Speed**: how fast they wander.
+
+### Soft fog
+Low mist drifting sideways and changing shape.
+- **Colour**: the colour of the fog.
+- **Density**: how thick it is.
+- **Scale**: the size of the wisps. Higher gives smaller, finer wisps.
+- **Height**: how far up the frame it reaches. Above 1 it covers the whole frame.
+- **Speed**: how fast it drifts, to the right or the left.
+
+### Solid colour (as an overlay)
+One flat colour over everything below. With **Multiply** or **Soft light** it tints or deepens the whole design.
+- **Colour**: the tint colour.
+
+## Light
+
+### Light streaks
+Thin lines of light with fading tails, travelling in lanes.
+- **Colours**: 1 to 4 colours.
+- **Angle**: the direction they travel. 0° is left to right, 90° is upwards.
+- **Length**: how long each streak is.
+- **Thickness**: how thick the lines are.
+- **Density**: how many lanes there are.
+- **Speed**: how fast they travel. Each lane varies a little around this.
+
+### Aurora / silk waves
+Ribbons of light rippling across the frame.
+- **Look**:
+  - **Silk** is a smooth ribbon with a sheen.
+  - **Aurora** is a curtain of light with rays rising from a brighter lower edge.
+- **Colours**: 1 to 4 colours.
+- **Bands**: how many ribbons.
+- **Position**: moves the ribbons up or down the frame.
+- **Wave height**: how far they rise and fall.
+- **Waves**: how many crests there are across the frame.
+- **Thickness**: how thick each ribbon is.
+- **Softness**: crisp edges (low) or edges that fade all the way out (high).
+- **Speed**: how fast they ripple.
+
+### Light rays
+Shafts of light fanning out from a point, shimmering.
+- **Colour**: the colour of the light.
+- **Origin across / up**: where the rays come from. The point can be outside the frame.
+- **Angle**: which way the fan points. 270° points straight down.
+- **Spread**: how wide the fan is. 360° shines all round.
+- **Rays**: how many shafts.
+- **Reach**: how far the light travels before it fades.
+- **Intensity**: how bright the rays are.
+- **Speed**: how fast they shimmer.
+
+### Bokeh
+Large out-of-focus discs of light that drift and fade in and out. It also has the [particle settings](#particle-settings).
+- **Shape**: round discs or hexagons, like a camera lens's blades.
+- **Edge**: a brighter ring at the edge of each disc, as real bokeh often has.
+- **Softness**: how soft the edge of each disc is.
+- **Shimmer**: how much the discs flicker.
+
+### Lens flare / light leak
+- **Look**:
+  - **Lens flare** is a bright source with a soft streak and a chain of ghost discs.
+  - **Light leak** is a few large warm glows coming in from the sides.
+- **Colours**: for a flare, the source's colour first, then the ghosts'. For a leak, one colour per glow.
+- **Source across / up** (flare): where the light source sits.
+- **Ghosts** (flare): how many ghost discs.
+- **Streak** (flare): the strength of the horizontal streak through the source.
+- **Glows** (leak): how many glows.
+- **Size** (leak): how big each glow is.
+- **Intensity**: how bright it all is.
+- **Drift**: how far the source or glows wander.
+- **Speed**: how fast they wander.
+
+## Particles
+
+### Particle settings
+Snow, embers, dust, starfield, sprites and bokeh share these:
+- **Density**: how many particles.
+- **Size**: how big the nearest ones are.
+- **Size variety**: all the same size (0), or a wide mix of sizes (1).
+- **Depth**: flat (0), or far particles smaller, slower and dimmer for a sense of depth (1).
+- **Direction**: which way they travel. 0° is left to right, 90° is upwards.
+- **Sway**: how much they drift from side to side.
+- **Lifetime** (where shown): how long each particle lives before it fades out and appears somewhere else.
+- **Speed**: how fast they travel. 0 holds them in place, where the type allows it.
+
+### Snow
+Soft flakes falling on several depth planes, swaying as they go.
+- **Softness**: hard-edged flakes (0), or flakes that fade from the middle (1).
+
+### Embers
+Small glowing sparks that rise, flicker and burn out.
+- **Glow**: the strength of the glow around each spark.
+- **Flicker**: how much they flicker as they burn.
+
+### Dust
+Tiny motes drifting slowly and catching the light.
+- **Near blur**: how out of focus the nearest motes are: bigger, softer and fainter.
+- **Shimmer**: how much they sparkle.
+
+### Starfield
+Points of light that twinkle and drift with parallax.
+- **Glint**: a cross of light on the brightest stars.
+- **Twinkle**: how much they twinkle.
+
+### Sprites
+Particles drawn from your own image, such as a star, a holly sprig or a flake of gold foil.
+- **Image**: the picture each particle uses. Use one with a transparent background.
+- **Colour**: **Own colours** keeps the image as it is. **Tinted** colours it with the layer's colours (a white image takes them exactly).
+- **Random turn**: every sprite upright (0), or each turned any way (1).
+- **Spin**: how many turns a minute each sprite makes, some one way and some the other.
+- **Shimmer**: how much they flicker.
+
+## Images
+
+### Picture
+An image over the design, keeping its transparency: a logo, hand lettering, a sprig of holly, or a full-frame border.
+- **Image**: the picture. It's copied into the project.
+- **Fit**: **Placed** lets you position it yourself. **Fill frame** covers the whole frame, which suits 16:9 artwork such as a border.
+- **Across / Up** (placed): where its centre sits, from 0 to 1 across and up the frame.
+- **Size** (placed): its height, in frame heights.
+- **Rotation** (placed): turns it.
+- **Colour**: **Original**, or **One colour** to paint the whole image one colour (white lettering in gold, say).
+- **Movement**:
+  - **Bob** moves it gently up and down.
+  - **Drift** moves it in a small circle.
+  - **Pulse** makes it grow and shrink slightly.
+  - **Rock** tilts it either way.
+- **Amount**: how much it moves.
+- **Speed**: movement cycles per minute.
+
+## Tips
+
+- Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.
+- Light, glows and particles usually look best on **Screen** or **Add**.
+- Turn on **Lyrics** under the preview to see sample text over the design while you work (it's never exported).
+- **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.
