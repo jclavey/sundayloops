@@ -42,6 +42,8 @@ Each layer type is self-contained; adding one doesn't touch any other type or sh
 2. **Write its kernel** in `Sources/LoopRender/Shaders/layer-<id>.metal`, including `Layer.h`. Its `[[buffer(1)]]` struct has a member per setting, **named after the setting**: `float`/`int`/`uint` for numbers, `uint` for choices (index in the declared list) and toggles, `float4 <id>[n]` plus `uint <id>Count` for colours (Oklab). Continuous motion gets `float loopCycles` (whole cycles per loop, signed); wander gets `float wanderRadius`. The renderer fills the struct by name from Metal's reflection data, so there's no Swift copy to keep in step.
 3. **Test it:** `layerTypesMatchTheirShaders` checks every setting reaches the shader and every member is filled. Add loop and continuity tests across loop styles, durations, seeds and frame rates (see `LoopRenderTests`).
 
+**Images:** any type can have image settings (`ParamKind.image`). The value is a file name in the project's `assets/` folder (`ImageAssets` imports and scales them down). An image isn't a struct member: the kernel takes it as a `texture2d<float, access::sample>` argument **named after the setting**, at index 2 or above. The renderer loads, caches and mipmaps it and binds it by name (`ImageTextures`); a missing image gets a dark grey placeholder. The renderer's `assetFolder` must be set to the project's assets.
+
 The settings panel is generated from the declaration. Settings are stored by name, and missing ones take their defaults, so adding a setting to an existing type doesn't need a format upgrade. Renaming or removing one does.
 
 ## Rules that are easy to break

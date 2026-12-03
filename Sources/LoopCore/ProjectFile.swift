@@ -49,9 +49,11 @@ public enum ProjectFile {
 
     /// Writes a package (or bare JSON if `url` doesn't end in `.mbg`).
     /// The package is built beside the destination and then swapped in, so a
-    /// failed save never leaves a half-written project. Assets are carried over
-    /// from `assetsFrom`, the package the project was loaded from, which may be
-    /// `url` itself.
+    /// failed save never leaves a half-written project. Images are hard-linked
+    /// rather than copied where the disk allows, so saving costs no more with
+    /// large images (they never change once imported). Assets are carried over
+    /// from `assetsFrom`, the project the project was loaded from, which may be
+    /// `url` itself (for a bare JSON file, the `assets/` folder beside it).
     public static func save(_ project: Project, to url: URL, thumbnailPNG: Data? = nil, assetsFrom: URL? = nil) throws {
         let fm = FileManager.default
         let json = try project.jsonData()
@@ -65,10 +67,14 @@ public enum ProjectFile {
         try fm.createDirectory(at: staging, withIntermediateDirectories: false)
         try json.write(to: staging.appending(path: jsonName))
         let assets = staging.appending(path: assetsName)
-        if let src = assetsFrom?.appending(path: assetsName), fm.fileExists(atPath: src.path) {
-            try fm.copyItem(at: src, to: assets)
-        } else {
-            try fm.createDirectory(at: assets, withIntermediateDirectories: false)
+        try fm.createDirectory(at: assets, withIntermediateDirectories: false)
+        if let assetsFrom {
+            // From a package: all its images, since undo may bring back a layer
+            // that used one (unused ones are removed by `ImageAssets.removeUnused`
+            // when there's no undo history). From a bare JSON file: only the
+            // images it uses, since its assets folder may be shared.
+            let names = isPackage(assetsFrom) ? nil : Set(project.images)
+            try ImageAssets.share(names, from: ImageAssets.folder(forProjectAt: assetsFrom), to: assets)
         }
         if let thumbnailPNG { try thumbnailPNG.write(to: staging.appending(path: thumbnailName)) }
 

@@ -45,8 +45,12 @@ func option(_ name: String) -> String? {
     return v
 }
 
+/// The loaded project's images: in its package, or `assets/` beside a JSON file.
+var assetFolder: URL?
+
 func loadProject(_ path: String?) -> Project {
     guard let path else { fail(usage) }
+    assetFolder = ImageAssets.folder(forProjectAt: URL(fileURLWithPath: path))
     do { return try Project.load(from: URL(fileURLWithPath: path)) } catch { fail("Can't read \(path): \(error)") }
 }
 
@@ -81,7 +85,11 @@ func ditherOption() -> Dither {
 }
 
 func makeRenderer(_ format: MTLPixelFormatName = .half) -> Renderer {
-    do { return try Renderer(workingFormat: format == .half ? .rgba16Float : .rgba32Float) } catch { fail("\(error)") }
+    do {
+        let r = try Renderer(workingFormat: format == .half ? .rgba16Float : .rgba32Float)
+        r.assetFolder = assetFolder
+        return r
+    } catch { fail("\(error)") }
 }
 enum MTLPixelFormatName { case half, float }
 
@@ -116,7 +124,7 @@ case "save":
     let out = URL(fileURLWithPath: args[1])
     let thumb = ProjectFile.isPackage(out) ? makeRenderer().thumbnailPNG(p) : nil
     let src = URL(fileURLWithPath: args[0])
-    try ProjectFile.save(p, to: out, thumbnailPNG: thumb, assetsFrom: ProjectFile.isPackage(src) ? src : nil)
+    try ProjectFile.save(p, to: out, thumbnailPNG: thumb, assetsFrom: src)
     print("Wrote \(args[1]) (version \(Project.currentVersion))")
 
 case "plan":

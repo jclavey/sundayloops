@@ -74,6 +74,9 @@ public struct Project: Codable, Equatable, Sendable {
         self.name = name; self.loop = loop; self.layers = layers; self.export = export
     }
 
+    /// File names of every image the layers use, in the assets folder.
+    public var images: [String] { layers.flatMap(\.content.images) }
+
     /// Reads a `.mbg` package or a bare project JSON file, upgrading older versions.
     public static func load(from url: URL) throws -> Project {
         try ProjectFile.load(from: url)

@@ -25,16 +25,25 @@ extension AppModel {
         UTType(ProjectFile.typeIdentifier) ?? UTType(filenameExtension: ProjectFile.fileExtension, conformingTo: .package) ?? .package
     }
 
-    static func restoreSession() -> (project: Project, url: URL?, edited: Bool) {
+    /// `loaded` is false when nothing could be read and it's a new starter project.
+    static func restoreSession() -> (project: Project, url: URL?, edited: Bool, loaded: Bool) {
         let d = UserDefaults.standard
         if let path = d.string(forKey: Defaults.lastProject) {
             let url = URL(fileURLWithPath: path)
-            if let p = try? ProjectFile.load(from: url) { return (p, url, false) }
+            if let p = try? ProjectFile.load(from: url) { return (p, url, false, true) }
         }
         if let p = try? ProjectFile.load(from: untitledURL) {
-            return (p, nil, d.bool(forKey: Defaults.untitledEdited))
+            return (p, nil, d.bool(forKey: Defaults.untitledEdited), true)
         }
-        return (Project.starter(), nil, false)
+        return (Project.starter(), nil, false, false)
+    }
+
+    /// Deletes images in the project's assets that no layer uses. Only safe
+    /// with no undo history, which could bring back a layer that used one:
+    /// so it runs at launch and when a project is opened, never on save.
+    func removeUnusedImages() {
+        guard !undoManager.canUndo && !undoManager.canRedo else { return }
+        ImageAssets.removeUnused(in: assetFolder, keeping: project)
     }
 
     var displayName: String {
@@ -164,6 +173,10 @@ extension AppModel {
         do {
             let p = try ProjectFile.load(from: url)
             if ext == "json" {
+                // Its images are in an assets folder beside it: bring the ones
+                // it uses into the untitled package, before anything renders.
+                try ImageAssets.bringImages(of: p, from: ImageAssets.folder(forProjectAt: url),
+                                            to: ImageAssets.folder(forProjectAt: Self.untitledURL))
                 // Imported: becomes an untitled project, saved as a package when the user saves.
                 replace(with: p, url: nil)
                 isEdited = true
@@ -183,6 +196,7 @@ extension AppModel {
         fileURL = url
         isEdited = false
         undoManager.removeAllActions()
+        removeUnusedImages()
         selectedLayerID = p.layers.last?.id
         scrub(to: 0)
         togglePlay()

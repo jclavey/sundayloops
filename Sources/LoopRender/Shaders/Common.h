@@ -90,6 +90,24 @@ inline float3 oklab_to_srgb(float3 lab) {
     return linear_to_srgb(saturate(lin));
 }
 
+inline float3 srgb_to_linear(float3 x) {
+    float3 lo = x / 12.92f;
+    float3 hi = powr(max((x + 0.055f) / 1.055f, 0.0f), 2.4f);
+    return select(hi, lo, x <= 0.04045f);
+}
+
+inline float3 srgb_to_oklab(float3 c) {
+    float3 lin = srgb_to_linear(saturate(c));
+    float l = 0.4122214708f * lin.r + 0.5363325363f * lin.g + 0.0514459929f * lin.b;
+    float m = 0.2119034982f * lin.r + 0.6806995451f * lin.g + 0.1073969566f * lin.b;
+    float s = 0.0883024619f * lin.r + 0.2817188376f * lin.g + 0.6299787005f * lin.b;
+    l = powr(max(l, 0.0f), 1.0f / 3.0f); m = powr(max(m, 0.0f), 1.0f / 3.0f); s = powr(max(s, 0.0f), 1.0f / 3.0f);
+    return float3(
+        0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+        1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+        0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s);
+}
+
 /// Evenly spaced palette lookup, t in 0..1.
 inline float3 palette_oklab(constant float4 *colors, uint count, float t) {
     t = saturate(t) * float(count - 1);

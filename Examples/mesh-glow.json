@@ -1,0 +1,38 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : [
+            "#08111F",
+            "#355979",
+            "#1C2B44",
+            "#A3824C"
+          ],
+          "drift" : 0.25,
+          "points" : 7,
+          "softness" : 0.7,
+          "speed" : 0.05
+        },
+        "type" : "mesh"
+      },
+      "id" : "6E1B8A9C-3F42-4D0B-9A51-2C7E5D0F4B11",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Mesh glow",
+  "version" : 2
+}

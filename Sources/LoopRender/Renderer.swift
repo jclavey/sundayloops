@@ -32,6 +32,18 @@ public final class Renderer: @unchecked Sendable {
     private let hashPSO: MTLComputePipelineState
 
     private var targets: [MTLTexture] = []
+    private let images: ImageTextures
+    private var _assetFolder: URL?
+    /// The project's `assets/` folder, where layers' images are found by file
+    /// name (see `ImageAssets.folder(forProjectAt:)`). Without it, layers
+    /// that use images show a dark grey placeholder.
+    public var assetFolder: URL? {
+        get { lock.withLock { _assetFolder } }
+        set {
+            lock.withLock { _assetFolder = newValue }
+            images.forgetFailures()
+        }
+    }
     /// Tests only: scales the phase to simulate a broken loop.
     var testPhaseScale: Double = 1
     private let lock = NSLock()
@@ -43,6 +55,7 @@ public final class Renderer: @unchecked Sendable {
         self.workingFormat = workingFormat
         guard let queue = device.makeCommandQueue() else { throw RenderError.setup("No command queue") }
         self.queue = queue
+        images = ImageTextures(device: device, queue: queue)
         let lib = try device.makeLibrary(URL: url)
         library = lib
         func pso(_ name: String) throws -> MTLComputePipelineState {
@@ -98,6 +111,7 @@ public final class Renderer: @unchecked Sendable {
             let black = LayerContent(.gradient, ["colors": .colors([RGB(0, 0, 0), RGB(0, 0, 0)])])
             layers = [Layer(name: "Black", content: black)]
         }
+        let folder = assetFolder
         guard let enc = cb.makeComputeCommandEncoder() else { return dst }
         for (index, layer) in layers.enumerated() {
             var u = LayerUniforms(
@@ -115,6 +129,10 @@ public final class Renderer: @unchecked Sendable {
             enc.setBytes(&u, length: MemoryLayout<LayerUniforms>.stride, index: 0)
             enc.setTexture(src, index: 0)
             enc.setTexture(dst, index: 1)
+            for t in kernel.layout.textures {
+                let tex = layer.content.image(t.name).flatMap { images.texture($0, in: folder) }
+                enc.setTexture(tex ?? images.placeholder, index: t.index)
+            }
             dispatch(enc, width: width, height: height)
             swap(&src, &dst)
         }
@@ -127,6 +145,9 @@ public final class Renderer: @unchecked Sendable {
         let groups = MTLSize(width: (width + 15) / 16, height: (height + 15) / 16, depth: 1)
         enc.dispatchThreadgroups(groups, threadsPerThreadgroup: tg)
     }
+
+    /// True if the image is in the assets folder and loads. For the settings panel.
+    public func hasImage(_ name: String) -> Bool { images.texture(name, in: assetFolder) != nil }
 
     /// Mismatches between each layer type's declaration and its shader. Empty when all is well (a test checks).
     public func layerParamProblems() -> [String: [String]] {

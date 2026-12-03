@@ -53,6 +53,10 @@ public enum ParamKind: Equatable, Sendable {
     /// `float4 <id>[max]` (Oklab) and `uint <id>Count`.
     case colors(min: Int, max: Int)
     case toggle
+    /// An image in the project's `assets/` folder, stored as its file name
+    /// (a string; empty for none). The kernel takes it as a texture argument
+    /// named after the setting, at index 2 or above.
+    case image
 
     public static func == (a: ParamKind, b: ParamKind) -> Bool {
         switch (a, b) {
@@ -60,7 +64,7 @@ public enum ParamKind: Equatable, Sendable {
         case let (.signedSpeed(r1, f1, d1), .signedSpeed(r2, f2, d2)): r1 == r2 && f1 == f2 && d1 == d2
         case let (.choice(c1), .choice(c2)): c1 == c2
         case let (.colors(a1, b1), .colors(a2, b2)): a1 == a2 && b1 == b2
-        case (.toggle, .toggle): true
+        case (.toggle, .toggle), (.image, .image): true
         default: false
         }
     }
@@ -88,7 +92,7 @@ public struct ParamSpec: Sendable {
     /// their values even outside the ranges offered in the app.
     public func conform(_ v: ParamValue) -> ParamValue {
         switch (kind, v) {
-        case (.number, .number), (.signedSpeed, .number), (.toggle, .toggle): return v
+        case (.number, .number), (.signedSpeed, .number), (.toggle, .toggle), (.image, .choice): return v
         case (.choice, .choice), (.colors, .colors): return clamp(v)
         default: return defaultValue
         }
@@ -108,7 +112,7 @@ public struct ParamSpec: Sendable {
             var c = Array(cs.prefix(hi))
             while c.count < lo { c.append(c.last ?? RGB(0, 0, 0)) }
             return .colors(c)
-        case (.toggle, .toggle):
+        case (.toggle, .toggle), (.image, .choice):
             return v
         default:
             return defaultValue
@@ -190,7 +194,7 @@ public struct LayerType: Sendable, Identifiable {
 /// `LayerTypes/`, add its kernel under `LoopRender/Shaders/`, add it here,
 /// and give it loop and continuity tests.
 public enum LayerTypes {
-    public static let all: [LayerType] = [.gradient, .morph]
+    public static let all: [LayerType] = [.solid, .gradient, .mesh, .image, .morph]
 
     public static func find(_ id: String) -> LayerType? { all.first { $0.id == id } }
 }

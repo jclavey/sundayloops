@@ -24,7 +24,11 @@ final class AppModel {
 
     // Document
     /// The package being edited; nil while untitled (autosaved to Application Support).
-    var fileURL: URL?
+    var fileURL: URL? {
+        didSet { renderer?.assetFolder = assetFolder }
+    }
+    /// Where this project's images are: in its package, or in the untitled autosave's.
+    var assetFolder: URL { ImageAssets.folder(forProjectAt: fileURL ?? Self.untitledURL) }
     /// Changed since it was last saved by the user (untitled) or opened.
     var isEdited = false
     var fileError: String?
@@ -72,8 +76,11 @@ final class AppModel {
         project = start.project
         plan = start.project.loopPlan()
         fileURL = start.url
+        renderer?.assetFolder = assetFolder
         isEdited = start.edited
         selectedLayerID = project.layers.last?.id
+        // Not if the autosave couldn't be read: its images may still be wanted.
+        if start.loaded { removeUnusedImages() }
         history = SnapshotUndo(
             undoManager: undoManager,
             read: { [unowned self] in self.project },
@@ -192,6 +199,52 @@ final class AppModel {
         perform("New Seed") { $0.layers[index].seed = UInt32.random(in: 1...UInt32.max) }
     }
 
+    /// Changes the background's type, keeping the settings both types share (its colours, say).
+    func setBackgroundType(_ id: String) {
+        guard let type = LayerTypes.find(id), type.canBeBackground, let bg = project.layers.first,
+              bg.content.type.id != id else { return }
+        perform("Change Background") {
+            $0.layers[0].content = bg.content.converted(to: type)
+            if bg.name == bg.content.typeName { $0.layers[0].name = type.name }
+        }
+    }
+
+    // MARK: Images
+
+    /// Asks for an image and copies it into the project's assets. Returns its file name.
+    func chooseImage() -> String? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image, .svg]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose an image. A copy is kept in the project."
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        do {
+            let name = try ImageAssets.importImage(from: url, into: assetFolder, rasterized: Self.rasterize)
+            fileError = nil
+            return name
+        } catch {
+            fileError = "Couldn't add \(url.lastPathComponent): \(error)"
+            return nil
+        }
+    }
+
+    func hasImage(_ name: String) -> Bool { renderer?.hasImage(name) ?? false }
+
+    /// Draws formats ImageIO can't read (SVG) with AppKit, at most `maxPixels` on the longest side.
+    nonisolated static func rasterize(_ url: URL, maxPixels: Int) -> CGImage? {
+        guard let img = NSImage(contentsOf: url), img.size.width > 0, img.size.height > 0 else { return nil }
+        let scale = Double(maxPixels) / max(img.size.width, img.size.height)
+        let w = Int(img.size.width * scale), h = Int(img.size.height * scale)
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8,
+                                         samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        img.draw(in: NSRect(x: 0, y: 0, width: w, height: h))
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.cgImage
+    }
+
     private func keepSelectionValid() {
         if selectedIndex == nil { selectedLayerID = project.layers.last?.id }
     }
@@ -237,13 +290,16 @@ final class AppModel {
 
     func startExport(to url: URL) {
         let project = self.project
+        let folder = assetFolder
         let state = export
         state.begin(url: url)
         let cancel = state.cancel
         Task.detached(priority: .userInitiated) {
             do {
                 // A separate renderer, so the preview keeps running.
-                let exporter = try Exporter(renderer: try Renderer())
+                let r = try Renderer()
+                r.assetFolder = folder
+                let exporter = try Exporter(renderer: r)
                 var options = ExportOptions()
                 options.overwrite = true  // confirmed in the save panel
                 let result = try exporter.export(project, to: url, options: options) { fraction in

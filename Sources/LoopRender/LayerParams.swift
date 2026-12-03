@@ -12,6 +12,9 @@ import Metal
 /// - a colours setting: `float4 <id>[n]` in Oklab, and `uint <id>Count`;
 /// - `float loopCycles`: whole cycles per loop, signed (continuous motion);
 /// - `float wanderRadius`: the wander circle's radius (wander motion).
+///
+/// Image settings aren't in the struct: each is a texture argument of the
+/// kernel named after the setting, at index 2 or above (see `textures`).
 struct ParamLayout {
     enum Scalar { case float, int, uint }
 
@@ -28,10 +31,13 @@ struct ParamLayout {
 
     var size: Int
     var members: [Member]
+    /// Texture arguments at index 2 and above, by name: one per image setting.
+    var textures: [(name: String, index: Int)] = []
 
-    init(size: Int, members: [Member]) {
+    init(size: Int, members: [Member], textures: [(name: String, index: Int)] = []) {
         self.size = size
         self.members = members
+        self.textures = textures
     }
 
     /// Reads the struct bound at buffer index 1 from a pipeline's reflection.
@@ -39,6 +45,7 @@ struct ParamLayout {
         guard let binding = reflection.bindings.first(where: { $0.index == 1 && $0.type == .buffer }) as? MTLBufferBinding,
               let st = binding.bufferStructType else { return nil }
         size = binding.bufferDataSize
+        textures = reflection.bindings.filter { $0.type == .texture && $0.index >= 2 }.map { ($0.name, $0.index) }
         members = try st.members.map { m in
             let slot: Slot
             switch m.dataType {
@@ -84,6 +91,16 @@ struct ParamLayout {
             } else {
                 out.append("\(m.name): no setting of that name")
             }
+        }
+        for t in textures {
+            if let spec = type.param(t.name) {
+                if spec.kind == .image { used.insert(spec.id) } else { out.append("\(t.name): texture for a setting that isn't an image") }
+            } else {
+                out.append("\(t.name): texture with no image setting of that name")
+            }
+        }
+        for m in members where type.param(m.name)?.kind == .image {
+            out.append("\(m.name): images are texture arguments, not struct members")
         }
         let motionParam = type.motion.speedParamID
         for p in type.params where !used.contains(p.id) && p.id != motionParam {
@@ -133,7 +150,7 @@ struct ParamLayout {
                         let i = choices.firstIndex { $0.id == content.choice(m.name) } ?? 0
                         putScalar(Double(i), s, at: m.offset)
                     case .toggle: putScalar(content.toggle(m.name) ? 1 : 0, s, at: m.offset)
-                    case .colors: break
+                    case .colors, .image: break
                     }
                 } else if m.name.hasSuffix("Count") {
                     // As many as are written: at least two (see `oklab`).

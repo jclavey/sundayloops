@@ -48,6 +48,37 @@ public struct LayerContent: Equatable, Sendable {
         return []
     }
 
+    /// An image setting's file name in the assets folder, or nil if none is chosen.
+    public func image(_ id: String) -> String? {
+        guard case .image? = type.param(id)?.kind, case .choice(let s)? = params[id], !s.isEmpty else { return nil }
+        return s
+    }
+
+    /// File names of every image this layer uses.
+    public var images: [String] {
+        type.params.compactMap { $0.kind == .image ? image($0.id) : nil }
+    }
+
+    /// The same layer as another type, keeping each setting both types have
+    /// with the same id and kind (colours, for example), within the new
+    /// type's limits. Used to change the background's type.
+    public func converted(to newType: LayerType) -> LayerContent {
+        var c = LayerContent(newType)
+        for spec in newType.params {
+            guard let old = type.param(spec.id), old.kind == spec.kind || Self.sameShape(old.kind, spec.kind),
+                  let v = params[spec.id] else { continue }
+            c.params[spec.id] = spec.clamp(v)
+        }
+        return c
+    }
+
+    private static func sameShape(_ a: ParamKind, _ b: ParamKind) -> Bool {
+        switch (a, b) {
+        case (.colors, .colors), (.number, .number), (.signedSpeed, .signedSpeed): true
+        default: false
+        }
+    }
+
     public func toggle(_ id: String) -> Bool {
         if case .toggle(let b)? = params[id] { return b }
         return false

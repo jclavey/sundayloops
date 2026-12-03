@@ -23,6 +23,13 @@ struct Inspector: View {
                     }
 
                     Section("Layer") {
+                        if i == 0 {
+                            Picker("Type", selection: Binding(
+                                get: { model.project.layers[0].content.type.id },
+                                set: { model.setBackgroundType($0) })) {
+                                ForEach(LayerTypes.all.filter(\.canBeBackground)) { Text($0.name).tag($0.id) }
+                            }
+                        }
                         if i > 0 {
                             LabeledSlider("Opacity", value: $model.project.layers[i].opacity, range: 0...1)
                             Picker("Blend", selection: $model.project.layers[i].blendMode) {
@@ -157,6 +164,39 @@ struct LayerSettings: View {
     }
 }
 
+/// An image setting: the chosen file, and buttons to choose or clear it.
+/// Works for any layer type's image settings.
+struct ImagePicker: View {
+    @Environment(AppModel.self) private var model
+    let spec: ParamSpec
+    @Binding var content: LayerContent
+
+    var body: some View {
+        let name = content.image(spec.id)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(spec.label)
+                Spacer()
+                if name != nil {
+                    Button("Clear") { content.set(spec.id, "") }
+                }
+                Button(name == nil ? "Choose…" : "Replace…") {
+                    if let file = model.chooseImage() { content.set(spec.id, file) }
+                }
+            }
+            if let name {
+                Text(ImageAssets.displayName(name))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                if !model.hasImage(name) {
+                    Text("Missing from this project's assets.").font(.caption).foregroundStyle(.orange)
+                }
+            } else {
+                Text("No image chosen").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 /// The control for one setting, chosen by its kind.
 struct ParamControl: View {
     let spec: ParamSpec
@@ -204,6 +244,9 @@ struct ParamControl: View {
 
         case .toggle:
             Toggle(spec.label, isOn: Binding(get: { content.toggle(spec.id) }, set: { content.set(spec.id, $0) }))
+
+        case .image:
+            ImagePicker(spec: spec, content: $content)
         }
     }
 }
