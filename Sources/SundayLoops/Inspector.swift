@@ -38,12 +38,7 @@ struct Inspector: View {
                         }
                     }
 
-                    switch model.project.layers[i].content {
-                    case .gradient:
-                        GradientInspector(settings: gradientBinding(i), layerID: model.project.layers[i].id)
-                    case .morph:
-                        MorphInspector(settings: morphBinding(i))
-                    }
+                    LayerSettings(content: $model.project.layers[i].content, layerID: model.project.layers[i].id)
                 }
                 .disabled(model.project.layers[i].isLocked)
                 .padding(14)
@@ -53,24 +48,6 @@ struct Inspector: View {
                     .padding()
             }
         }
-    }
-
-    private func gradientBinding(_ i: Int) -> Binding<GradientSettings> {
-        Binding(
-            get: {
-                if case .gradient(let g) = model.project.layers[i].content { return g }
-                return GradientSettings()
-            },
-            set: { model.project.layers[i].content = .gradient($0) })
-    }
-
-    private func morphBinding(_ i: Int) -> Binding<MorphSettings> {
-        Binding(
-            get: {
-                if case .morph(let m) = model.project.layers[i].content { return m }
-                return MorphSettings()
-            },
-            set: { model.project.layers[i].content = .morph($0) })
     }
 }
 
@@ -118,6 +95,8 @@ struct LabeledSlider: View {
 
 struct PaletteEditor: View {
     @Binding var colors: [RGB]
+    var minCount = 2
+    var maxCount = 4
 
     var body: some View {
         HStack {
@@ -133,88 +112,98 @@ struct PaletteEditor: View {
             }
             Spacer()
             Button { colors.removeLast() } label: { Image(systemName: "minus") }
-                .disabled(colors.count <= 2)
+                .disabled(colors.count <= minCount)
             Button { colors.append(colors.last ?? RGB(0, 0, 0)) } label: { Image(systemName: "plus") }
-                .disabled(colors.count >= 4)
+                .disabled(colors.count >= maxCount)
         }
     }
 }
 
-struct GradientInspector: View {
+/// A layer type's settings panel, generated from its declaration: one section
+/// per settings group, one control per setting.
+struct LayerSettings: View {
     @Environment(AppModel.self) private var model
-    @Binding var settings: GradientSettings
+    @Binding var content: LayerContent
     let layerID: UUID
 
-    private enum Direction: Hashable { case still, anticlockwise, clockwise }
-
-    private var direction: Binding<Direction> {
-        Binding(
-            get: { settings.rotationSpeed == 0 ? .still : (settings.rotationSpeed > 0 ? .anticlockwise : .clockwise) },
-            set: { d in
-                let speed = abs(settings.rotationSpeed) > 0 ? abs(settings.rotationSpeed) : 12
-                settings.rotationSpeed = d == .still ? 0 : (d == .anticlockwise ? speed : -speed)
-            })
+    var body: some View {
+        let type = content.type
+        ForEach(type.groups, id: \.self) { group in
+            let specs = type.params.filter { $0.group == group && content.isVisible($0) }
+            if !specs.isEmpty {
+                Section(group) {
+                    ForEach(specs, id: \.id) { spec in
+                        ParamControl(spec: spec, content: $content)
+                    }
+                    if specs.contains(where: { $0.id == type.motion.speedParamID }) {
+                        motionCaption
+                    }
+                }
+            }
+        }
     }
 
-    private var speed: Binding<Double> {
-        Binding(
-            get: { abs(settings.rotationSpeed) },
-            set: { settings.rotationSpeed = settings.rotationSpeed < 0 ? -$0 : $0 })
+    @ViewBuilder private var motionCaption: some View {
+        let type = content.type
+        if case .continuous(_, _, let noun) = type.motion, content.motion != .still {
+            let n = model.plan.cycles(for: layerID)
+            let change = model.plan.speedChange(for: layerID) * 100
+            Text(String(format: "%d %@ per loop (speed %+.1f%% to fit). %@", n, n == 1 ? noun : noun + "s", change, type.motionNote))
+                .font(.caption)
+                .foregroundStyle(model.plan.isAdjusted(layerID) ? .orange : .secondary)
+        } else if !type.motionNote.isEmpty, content.motion != .still {
+            Text(type.motionNote).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The control for one setting, chosen by its kind.
+struct ParamControl: View {
+    let spec: ParamSpec
+    @Binding var content: LayerContent
+
+    private var number: Binding<Double> {
+        Binding(get: { content.number(spec.id) }, set: { content.set(spec.id, $0) })
     }
 
     var body: some View {
-        Section("Gradient") {
-            Picker("Kind", selection: $settings.kind) {
-                Text("Linear").tag(GradientSettings.Kind.linear)
-                Text("Radial").tag(GradientSettings.Kind.radial)
-            }
-            .pickerStyle(.segmented)
-            PaletteEditor(colors: $settings.colors)
-            if settings.kind == .linear {
-                LabeledSlider("Angle", value: $settings.angle, range: 0...360, format: "%.0f°")
-            } else {
-                LabeledSlider("Centre across", value: $settings.centerX, range: -0.9...0.9)
-                LabeledSlider("Centre up", value: $settings.centerY, range: -0.5...0.5)
-                LabeledSlider("Radius", value: $settings.radius, range: 0.2...2)
-            }
-        }
-        Section("Motion: continuous") {
-            Picker("Motion", selection: direction) {
-                Text("Still").tag(Direction.still)
-                Text("Anticlockwise").tag(Direction.anticlockwise)
-                Text("Clockwise").tag(Direction.clockwise)
+        switch spec.kind {
+        case .number(let range, let format):
+            LabeledSlider(spec.label, value: number, range: range, format: format)
+
+        case .signedSpeed(let range, let format, let directions):
+            let v = content.number(spec.id)
+            Picker(spec.label, selection: Binding(
+                get: { v == 0 ? 0 : (v > 0 ? 1 : -1) },
+                set: { (d: Int) in
+                    let magnitude = v != 0 ? abs(v) : range.lowerBound + (range.upperBound - range.lowerBound) / 5
+                    content.set(spec.id, Double(d) * magnitude)
+                })) {
+                Text("Still").tag(0)
+                Text(directions.0).tag(1)
+                Text(directions.1).tag(-1)
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            if settings.rotationSpeed != 0 {
-                LabeledSlider("Speed", value: speed, range: GradientSettings.speedRange, format: "%.1f°/s")
-                let turns = model.plan.cycles(for: layerID)
-                let change = model.plan.speedChange(for: layerID) * 100
-                Text(String(format: "%@ %d %@ per loop (speed %+.1f%% to fit).",
-                            settings.kind == .linear ? "Rotates" : "The centre circles", turns, turns == 1 ? "time" : "times", change))
-                    .font(.caption)
-                    .foregroundStyle(model.plan.isAdjusted(layerID) ? .orange : .secondary)
+            if v != 0 {
+                LabeledSlider(spec.label, value: Binding(
+                    get: { abs(content.number(spec.id)) },
+                    set: { content.set(spec.id, (content.number(spec.id) < 0 ? -1 : 1) * $0) }),
+                              range: range, format: format)
             }
-        }
-    }
-}
 
-struct MorphInspector: View {
-    @Binding var settings: MorphSettings
+        case .choice(let choices):
+            let picker = Picker(spec.label, selection: Binding(get: { content.choice(spec.id) }, set: { content.set(spec.id, $0) })) {
+                ForEach(choices, id: \.id) { Text($0.label).tag($0.id) }
+            }
+            if choices.count <= 3 { picker.pickerStyle(.segmented) } else { picker.pickerStyle(.menu) }
 
-    var body: some View {
-        Section("Colours") {
-            PaletteEditor(colors: $settings.colors)
-        }
-        Section("Shape") {
-            LabeledSlider("Scale", value: $settings.scale, range: MorphSettings.scaleRange)
-            LabeledSlider("Warp", value: $settings.warp, range: MorphSettings.warpRange)
-            LabeledSlider("Contrast", value: $settings.contrast, range: MorphSettings.contrastRange)
-        }
-        Section("Motion: wander") {
-            LabeledSlider("Speed", value: $settings.speed, range: MorphSettings.speedRange, format: "%.3f")
-            Text("Drifts and returns by another route. Fits any loop length.")
-                .font(.caption).foregroundStyle(.secondary)
+        case .colors(let lo, let hi):
+            PaletteEditor(colors: Binding(get: { content.colors(spec.id) }, set: { content.set(spec.id, $0) }),
+                          minCount: lo, maxCount: hi)
+
+        case .toggle:
+            Toggle(spec.label, isOn: Binding(get: { content.toggle(spec.id) }, set: { content.set(spec.id, $0) }))
         }
     }
 }

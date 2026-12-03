@@ -125,8 +125,8 @@ struct LayerList: View {
             Divider()
             HStack(spacing: 12) {
                 Menu {
-                    ForEach(NewLayerKind.allCases) { kind in
-                        Button(kind.title) { model.addLayer(kind) }
+                    ForEach(LayerTypes.all.filter(\.canBeOverlay)) { type in
+                        Button(type.name) { model.addLayer(type) }
                     }
                 } label: {
                     Label("Add", systemImage: "plus")

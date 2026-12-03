@@ -1,4 +1,7 @@
-// Structs shared with Swift. Keep in step with `ShaderTypes.swift`:
+// Structs shared with Swift. Keep in step with `ShaderTypes.swift`.
+// (Layer settings structs live in each layer's .metal file and are filled
+// by name from reflection, so they have no Swift copy.)
+//
 // float4 fields first, then 4-byte scalars, padded to 16 bytes.
 #pragma once
 #include <metal_stdlib>
@@ -11,29 +14,6 @@ struct LayerUniforms {
     uint blendMode;
     uint seed;
     uint isBackground;  // 1: composite over black, ignoring the input
-};
-
-struct GradientParams {
-    float4 colors[4];   // Oklab, w unused
-    uint count;
-    uint kind;          // 0 linear, 1 radial
-    float angle;        // radians
-    float turns;
-    float2 center;
-    float radius;
-    float pad;
-};
-
-struct MorphParams {
-    float4 colors[4];   // Oklab, w unused
-    uint count;
-    float scale;
-    float warp;
-    float contrast;
-    float radius;       // wander circle radius in noise units
-    float pad0;
-    float pad1;
-    float pad2;
 };
 
 struct OutputUniforms {

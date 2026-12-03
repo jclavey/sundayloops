@@ -16,10 +16,10 @@ func plan(_ p: Project, _ duration: Double) -> LoopPlan {
 func speed(turns: Int, duration: Double) -> Double { Double(turns) * 360 / duration }
 
 func project(_ content: LayerContent, seed: UInt32 = 1) -> Project {
-    var bg = GradientSettings()
-    bg.colors = [RGB(hex: "#101820")!, RGB(hex: "#000000")!]
-    var layers = [Layer(name: "Background", content: .gradient(bg))]
-    if case .gradient = content {
+    var bg = LayerContent(.gradient)
+    bg.set("colors", [RGB(hex: "#101820")!, RGB(hex: "#000000")!])
+    var layers = [Layer(name: "Background", content: bg)]
+    if content.canBeBackground {
         layers = [Layer(name: "Gradient", seed: seed, content: content)]
     } else {
         layers.append(Layer(name: "Layer", opacity: 0.8, blendMode: .screen, seed: seed, content: content))
@@ -39,6 +39,12 @@ func project(_ content: LayerContent, seed: UInt32 = 1) -> Project {
         }
     }
 
+    /// Every layer type's settings reach its shader by name, and every shader
+    /// member is filled.
+    @Test func layerTypesMatchTheirShaders() {
+        #expect(renderer.layerParamProblems().isEmpty, "\(renderer.layerParamProblems())")
+    }
+
     @Test func gpuHashMatchesCPU() {
         var inputs: [SIMD4<UInt32>] = []
         for i in 0..<4096 {
@@ -54,25 +60,25 @@ func project(_ content: LayerContent, seed: UInt32 = 1) -> Project {
 // MARK: - Gradient
 
 struct GradientCase: CustomTestStringConvertible, Sendable {
-    var kind: GradientSettings.Kind
+    var kind: String
     var turns: Int
     var testDescription: String { "\(kind) \(turns) turns" }
 }
 
 @Suite struct GradientLoopTests {
     static let cases = [
-        GradientCase(kind: .linear, turns: 0), GradientCase(kind: .linear, turns: 1), GradientCase(kind: .linear, turns: -2),
-        GradientCase(kind: .radial, turns: 0), GradientCase(kind: .radial, turns: 1), GradientCase(kind: .radial, turns: 3),
+        GradientCase(kind: "linear", turns: 0), GradientCase(kind: "linear", turns: 1), GradientCase(kind: "linear", turns: -2),
+        GradientCase(kind: "radial", turns: 0), GradientCase(kind: "radial", turns: 1), GradientCase(kind: "radial", turns: 3),
     ]
 
     @Test(arguments: cases, [(10.0, 24), (17.3, 60), (60.0, 30)])
     func loopsAndIsContinuous(c: GradientCase, timing: (Double, Int)) {
-        var g = GradientSettings()
+        var g = LayerContent(.gradient)
         let t = LoopTiming(duration: timing.0, fps: timing.1)
-        g.kind = c.kind
-        g.rotationSpeed = speed(turns: c.turns, duration: t.duration)
-        g.colors = [RGB(hex: "#CEA753")!, RGB(hex: "#3374B0")!, RGB(hex: "#000000")!]
-        let p = project(.gradient(g))
+        g.set("kind", c.kind)
+        g.set("rotationSpeed", speed(turns: c.turns, duration: t.duration))
+        g.set("colors", [RGB(hex: "#CEA753")!, RGB(hex: "#3374B0")!, RGB(hex: "#000000")!])
+        let p = project(g)
         #expect(p.loopPlan(timing: t).cycles(for: p.layers[0].id) == abs(c.turns))
         let r = LoopCheck.run(renderer: renderer, project: p, timing: t)
         #expect(r.loopPasses, "\(r)")
@@ -82,7 +88,7 @@ struct GradientCase: CustomTestStringConvertible, Sendable {
 
     @Test func darkGradientIsSmooth() {
         // Neighbouring pixels in a dark gradient change by far less than one 8-bit step.
-        let p = renderer.renderPixels(project(.gradient(GradientSettings())), phase: 0, plan: plan(project(.gradient(GradientSettings())), 20), width: 32, height: 1080)
+        let p = renderer.renderPixels(project(LayerContent(.gradient)), phase: 0, plan: plan(project(LayerContent(.gradient)), 20), width: 32, height: 1080)
         var maxStep: Float = 0
         for y in 1..<1080 { maxStep = max(maxStep, abs(p[y * 32].z - p[(y - 1) * 32].z)) }
         #expect(maxStep < 0.5 / 255)
@@ -107,24 +113,24 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
 
     @Test(arguments: cases, [(5.5, 24), (20.0, 60), (60.0, 25)])
     func loopsAndIsContinuous(c: MorphCase, timing: (Double, Int)) {
-        var m = MorphSettings()
-        m.speed = c.speed
-        m.warp = c.warp
-        let r = LoopCheck.run(renderer: renderer, project: project(.morph(m), seed: c.seed), timing: LoopTiming(duration: timing.0, fps: timing.1))
+        var m = LayerContent(.morph)
+        m.set("speed", c.speed)
+        m.set("warp", c.warp)
+        let r = LoopCheck.run(renderer: renderer, project: project(m, seed: c.seed), timing: LoopTiming(duration: timing.0, fps: timing.1))
         #expect(r.loopPasses, "\(r)")
         #expect(r.continuityPasses, "\(r)")
         #expect(!r.isStill, "should move: \(r)")
     }
 
     @Test func seedChangesTheResult() {
-        let p1 = project(.morph(MorphSettings()), seed: 1), p2 = project(.morph(MorphSettings()), seed: 2)
+        let p1 = project(LayerContent(.morph), seed: 1), p2 = project(LayerContent(.morph), seed: 2)
         let a = renderer.renderPixels(p1, phase: 0.3, plan: plan(p1, 20), width: 64, height: 36)
         let b = renderer.renderPixels(p2, phase: 0.3, plan: plan(p2, 20), width: 64, height: 36)
         #expect(LoopCheck.meanAbsDiff(a, b) > 0.01)
     }
 
     @Test func sameInputsGiveSameFrame() {
-        let p = project(.morph(MorphSettings()), seed: 9)
+        let p = project(LayerContent(.morph), seed: 9)
         let a = renderer.renderPixels(p, phase: 0.61, plan: plan(p, 20), width: 64, height: 36)
         let b = renderer.renderPixels(p, phase: 0.61, plan: plan(p, 20), width: 64, height: 36)
         #expect(a == b)
@@ -132,7 +138,7 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
 
     @Test func apparentSpeedDoesNotDependOnDuration() {
         // One frame step at 60 fps should look about the same in a 10s and a 40s loop.
-        let p = project(.morph(MorphSettings()), seed: 3)
+        let p = project(LayerContent(.morph), seed: 3)
         func step(_ d: Double) -> Double {
             let t = LoopTiming(duration: d, fps: 60)
             let pl = p.loopPlan(timing: t)
@@ -153,7 +159,7 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
 @Suite struct BlendTests {
     @Test(arguments: BlendMode.allCases)
     func everyBlendModeLoops(mode: BlendMode) {
-        var p = project(.morph(MorphSettings()))
+        var p = project(LayerContent(.morph))
         p.layers[1].blendMode = mode
         let r = LoopCheck.run(renderer: renderer, project: p, timing: LoopTiming(duration: 12, fps: 30), width: 96, height: 54)
         #expect(r.passes, "\(r)")
@@ -163,7 +169,7 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
 @Suite(.serialized) struct CheckerCatchesFaults {
     @Test func brokenLoopFails() throws {
         let r = try Renderer(workingFormat: .rgba32Float)
-        let p = project(.morph(MorphSettings()), seed: 5)
+        let p = project(LayerContent(.morph), seed: 5)
         let timing = LoopTiming(duration: 10, fps: 30)
         #expect(LoopCheck.run(renderer: r, project: p, timing: timing).passes)
         r.testPhaseScale = 0.98  // phase 1 no longer matches phase 0
@@ -176,10 +182,10 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         // A layer that stops at the join: steps elsewhere are normal but the
         // join step is zero. Simulated with a gradient rotation whose last
         // frame equals the first.
-        var g = GradientSettings()
-        g.rotationSpeed = speed(turns: 1, duration: 10)
-        g.colors = [RGB(hex: "#CEA753")!, RGB(hex: "#000000")!]
-        let p = project(.gradient(g))
+        var g = LayerContent(.gradient)
+        g.set("rotationSpeed", speed(turns: 1, duration: 10))
+        g.set("colors", [RGB(hex: "#CEA753")!, RGB(hex: "#000000")!])
+        let p = project(g)
         let timing = LoopTiming(fps: 30, frameCount: 300)
         var r = LoopCheck.run(renderer: renderer, project: p, timing: timing)
         #expect(r.passes, "\(r)")
@@ -201,9 +207,9 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         pass.colorAttachments[0].storeAction = .store
 
-        var g = GradientSettings()
-        g.colors = [RGB(1, 1, 1), RGB(1, 1, 1)]
-        let p = Project(name: "White", layers: [Layer(name: "BG", content: .gradient(g))])
+        var g = LayerContent(.gradient)
+        g.set("colors", [RGB(1, 1, 1), RGB(1, 1, 1)])
+        let p = Project(name: "White", layers: [Layer(name: "BG", content: g)])
         let cb = r.queue.makeCommandBuffer()!
         let tex = r.encode(p, phase: 0, plan: plan(p, 10), width: 160, height: 90, into: cb)
         r.encodePresent(tex, pass: pass, drawableSize: CGSize(width: 400, height: 400), pixelFormat: .bgra8Unorm, into: cb)
@@ -229,17 +235,17 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
     /// A stack of every kind of motion: a rotating background, several wander
     /// layers in different blend modes, a still one and a hidden one.
     static func stack(speedA: Double, variety: Variety = .balanced) -> Project {
-        var bg = GradientSettings()
-        bg.kind = .radial
-        bg.colors = [RGB(hex: "#355979")!, RGB(hex: "#101820")!, RGB(hex: "#000000")!]
-        bg.rotationSpeed = speedA
-        var p = Project(name: "Stack", loop: LoopSettings(variety: variety), layers: [Layer(name: "Background", content: .gradient(bg))])
+        var bg = LayerContent(.gradient)
+        bg.set("kind", "radial")
+        bg.set("colors", [RGB(hex: "#355979")!, RGB(hex: "#101820")!, RGB(hex: "#000000")!])
+        bg.set("rotationSpeed", speedA)
+        var p = Project(name: "Stack", loop: LoopSettings(variety: variety), layers: [Layer(name: "Background", content: bg)])
         let modes: [BlendMode] = [.screen, .softLight, .add, .multiply, .normal]
         for (i, mode) in modes.enumerated() {
-            var m = MorphSettings()
-            m.speed = i == 4 ? 0 : 0.03 + 0.02 * Double(i)
-            m.scale = 1 + Double(i) * 0.7
-            p.addLayer(Layer(name: "Morph \(i)", opacity: 0.5, blendMode: mode, seed: UInt32(100 + i), content: .morph(m)))
+            var m = LayerContent(.morph)
+            m.set("speed", i == 4 ? 0 : 0.03 + 0.02 * Double(i))
+            m.set("scale", 1 + Double(i) * 0.7)
+            p.addLayer(Layer(name: "Morph \(i)", opacity: 0.5, blendMode: mode, seed: UInt32(100 + i), content: m))
         }
         p.layers[3].isVisible = false
         return p
@@ -264,5 +270,44 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         let after = renderer.renderPixels(p, phase: 0.4, plan: p.loopPlan(), width: 64, height: 36)
         #expect(LoopCheck.meanAbsDiff(before, after) > 1e-3)
         #expect(LoopCheck.run(renderer: renderer, project: p, plan: p.loopPlan(), width: 96, height: 54).passes)
+    }
+}
+
+@Suite struct ParamLayoutChecks {
+    typealias M = ParamLayout.Member
+
+    @Test func catchesMismatches() {
+        // Morph's real struct, minus `warp`, plus a member nobody fills.
+        let layout = ParamLayout(size: 96, members: [
+            M(name: "colors", offset: 0, slot: .float4Array(4)),
+            M(name: "colorsCount", offset: 64, slot: .scalar(.uint)),
+            M(name: "scale", offset: 68, slot: .scalar(.float)),
+            M(name: "contrast", offset: 72, slot: .scalar(.float)),
+            M(name: "sparkle", offset: 76, slot: .scalar(.float)),
+            M(name: "loopCycles", offset: 80, slot: .scalar(.float)),
+        ])
+        let problems = layout.problems(for: .morph)
+        #expect(problems.contains { $0.hasPrefix("warp") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("sparkle") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("loopCycles") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("speed") }, "\(problems)")  // no wanderRadius
+    }
+
+    @Test func packsByName() {
+        let layout = ParamLayout(size: 32, members: [
+            M(name: "kind", offset: 0, slot: .scalar(.uint)),
+            M(name: "angle", offset: 4, slot: .scalar(.float)),
+            M(name: "loopCycles", offset: 8, slot: .scalar(.float)),
+        ])
+        var g = LayerContent(.gradient)
+        g.set("kind", "radial")
+        g.set("angle", 45)
+        g.set("rotationSpeed", -10)
+        let b = layout.pack(g, cycles: 3, duration: 20)
+        func u32(_ o: Int) -> UInt32 { b[o..<o + 4].withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } }
+        func f32(_ o: Int) -> Float { b[o..<o + 4].withUnsafeBytes { $0.loadUnaligned(as: Float.self) } }
+        #expect(u32(0) == 1)       // "radial" is the second choice
+        #expect(f32(4) == 45)
+        #expect(f32(8) == -3)      // signed like the speed
     }
 }

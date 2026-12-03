@@ -76,14 +76,14 @@ func smallProject(fps: Int = 30, duration: Double = 3) -> Project {
     @Test func multiLayerProjectSavesReopensAndExports() throws {
         var p = Project.milestoneSample()
         p.name = "Round trip"
-        var g = GradientSettings()
-        g.rotationSpeed = 36  // a 10s turn
-        g.colors = [RGB(hex: "#0E1A2B")!, RGB(hex: "#355979")!]
-        p.layers[0].content = .gradient(g)
-        var m = MorphSettings()
-        m.speed = 0.08
-        m.colors = [RGB(hex: "#000000")!, RGB(hex: "#CEA753")!]
-        p.addLayer(Layer(name: "Second", opacity: 0.4, blendMode: .softLight, seed: 42, content: .morph(m)))
+        var g = LayerContent(.gradient)
+        g.set("rotationSpeed", 36)  // a 10s turn
+        g.set("colors", [RGB(hex: "#0E1A2B")!, RGB(hex: "#355979")!])
+        p.layers[0].content = g
+        var m = LayerContent(.morph)
+        m.set("speed", 0.08)
+        m.set("colors", [RGB(hex: "#000000")!, RGB(hex: "#CEA753")!])
+        p.addLayer(Layer(name: "Second", opacity: 0.4, blendMode: .softLight, seed: 42, content: m))
         p.loop.variety = .shorter
         p.export.resolution = .p540
         p.export.fps = 30

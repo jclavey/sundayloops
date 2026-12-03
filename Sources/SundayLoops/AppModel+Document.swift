@@ -206,23 +206,3 @@ final class OpenFilter: NSObject, NSOpenSavePanelDelegate {
         }
     }
 }
-
-/// Layer types that can be added above the background. Milestone 3 adds the rest.
-enum NewLayerKind: CaseIterable, Identifiable {
-    case morph
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .morph: "Morphing colour"
-        }
-    }
-
-    func makeLayer(seed: UInt32) -> Layer {
-        switch self {
-        case .morph:
-            Layer(name: title, opacity: 0.6, blendMode: .screen, seed: seed, content: .morph(MorphSettings()))
-        }
-    }
-}

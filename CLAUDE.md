@@ -34,6 +34,16 @@ Examples/       example projects (JSON); they open in the app too
 - **Loop styles:** continuous (a whole number of cycles per loop), there-and-back (whole round trips) and wander (noise sampled around a circle in two extra dimensions, so it fits any length).
 - **Loop length** comes from `project.loopPlan()`, the loop solver in `LoopCore/LoopSolver.swift`. Cyclic motion uses the plan's whole cycles, never the layer's raw speed.
 
+## Adding a layer type
+
+Each layer type is self-contained; adding one doesn't touch any other type or shared code.
+
+1. **Declare it** in `Sources/LoopCore/LayerTypes/<Name>.swift` as `extension LayerType { public static let <name> = LayerType(...) }`: id (stored in project files: never change it), name, role (background, overlay or either), settings (`ParamSpec`: id, label, kind, default, group, optional `visibleWhen`), motion (`MotionSpec`), shader name, default opacity and blend mode. Add it to `LayerTypes.all` in `LayerType.swift`.
+2. **Write its kernel** in `Sources/LoopRender/Shaders/layer-<id>.metal`, including `Layer.h`. Its `[[buffer(1)]]` struct has a member per setting, **named after the setting**: `float`/`int`/`uint` for numbers, `uint` for choices (index in the declared list) and toggles, `float4 <id>[n]` plus `uint <id>Count` for colours (Oklab). Continuous motion gets `float loopCycles` (whole cycles per loop, signed); wander gets `float wanderRadius`. The renderer fills the struct by name from Metal's reflection data, so there's no Swift copy to keep in step.
+3. **Test it:** `layerTypesMatchTheirShaders` checks every setting reaches the shader and every member is filled. Add loop and continuity tests across loop styles, durations, seeds and frame rates (see `LoopRenderTests`).
+
+The settings panel is generated from the declaration. Settings are stored by name, and missing ones take their defaults, so adding a setting to an existing type doesn't need a format upgrade. Renaming or removing one does.
+
 ## Rules that are easy to break
 
 - **Use integer hashing for randomness, never `sin()`-based hashes.** These can differ between GPUs, so the same project could look different on two Macs. The CPU and GPU hashes must match (a test checks this).

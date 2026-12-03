@@ -25,8 +25,8 @@ public final class Renderer: @unchecked Sendable {
     public let workingFormat: MTLPixelFormat
 
     let library: MTLLibrary
-    private let gradientPSO: MTLComputePipelineState
-    private let morphPSO: MTLComputePipelineState
+    /// One pipeline per layer type, with its settings struct's layout.
+    private let layerKernels: [String: (pso: MTLComputePipelineState, layout: ParamLayout)]
     private let yuvPSO: MTLComputePipelineState
     private let toBufferPSO: MTLComputePipelineState
     private let hashPSO: MTLComputePipelineState
@@ -49,8 +49,19 @@ public final class Renderer: @unchecked Sendable {
             guard let f = lib.makeFunction(name: name) else { throw RenderError.setup("Missing shader \(name)") }
             return try device.makeComputePipelineState(function: f)
         }
-        gradientPSO = try pso("layer_gradient")
-        morphPSO = try pso("layer_morph")
+        var kernels: [String: (pso: MTLComputePipelineState, layout: ParamLayout)] = [:]
+        for type in LayerTypes.all {
+            guard let f = lib.makeFunction(name: type.shader) else {
+                throw RenderError.setup("Missing shader \(type.shader) for layer type \(type.id)")
+            }
+            var reflection: MTLComputePipelineReflection?
+            let pso = try device.makeComputePipelineState(function: f, options: [.bindingInfo, .bufferTypeInfo], reflection: &reflection)
+            guard let reflection, let layout = try ParamLayout(reflection: reflection) else {
+                throw RenderError.setup("Shader \(type.shader) has no settings struct at buffer 1")
+            }
+            kernels[type.id] = (pso, layout)
+        }
+        layerKernels = kernels
         yuvPSO = try pso("to_yuv420")
         toBufferPSO = try pso("to_buffer")
         hashPSO = try pso("hash_probe")
@@ -84,9 +95,8 @@ public final class Renderer: @unchecked Sendable {
         var src = b, dst = a
         var layers = project.layers.filter(\.isVisible)
         if layers.isEmpty {
-            var black = GradientSettings()
-            black.colors = [RGB(0, 0, 0), RGB(0, 0, 0)]
-            layers = [Layer(name: "Black", content: .gradient(black))]
+            let black = LayerContent(.gradient, ["colors": .colors([RGB(0, 0, 0), RGB(0, 0, 0)])])
+            layers = [Layer(name: "Black", content: black)]
         }
         guard let enc = cb.makeComputeCommandEncoder() else { return dst }
         for (index, layer) in layers.enumerated() {
@@ -98,16 +108,10 @@ public final class Renderer: @unchecked Sendable {
                 blendMode: layer.blendMode.shaderIndex,
                 seed: layer.seed,
                 isBackground: index == 0 ? 1 : 0)
-            switch layer.content {
-            case .gradient(let g):
-                var p = Self.params(g, turns: plan.cycles(for: layer.id))
-                enc.setComputePipelineState(gradientPSO)
-                enc.setBytes(&p, length: MemoryLayout<GradientParams>.stride, index: 1)
-            case .morph(let m):
-                var p = Self.params(m, duration: duration)
-                enc.setComputePipelineState(morphPSO)
-                enc.setBytes(&p, length: MemoryLayout<MorphParams>.stride, index: 1)
-            }
+            guard let kernel = layerKernels[layer.content.type.id] else { continue }
+            let p = kernel.layout.pack(layer.content, cycles: plan.cycles(for: layer.id), duration: duration)
+            enc.setComputePipelineState(kernel.pso)
+            p.withUnsafeBytes { enc.setBytes($0.baseAddress!, length: $0.count, index: 1) }
             enc.setBytes(&u, length: MemoryLayout<LayerUniforms>.stride, index: 0)
             enc.setTexture(src, index: 0)
             enc.setTexture(dst, index: 1)
@@ -124,36 +128,14 @@ public final class Renderer: @unchecked Sendable {
         enc.dispatchThreadgroups(groups, threadsPerThreadgroup: tg)
     }
 
-    static func oklabColors(_ colors: [RGB]) -> (ColorArray4, UInt32) {
-        var cs = colors.isEmpty ? [RGB(0, 0, 0)] : Array(colors.prefix(4))
-        if cs.count == 1 { cs.append(cs[0]) }
-        let v = cs.map { c -> SIMD4<Float> in
-            let l = Oklab.fromRGB(c)
-            return SIMD4(Float(l.x), Float(l.y), Float(l.z), 0)
+    /// Mismatches between each layer type's declaration and its shader. Empty when all is well (a test checks).
+    public func layerParamProblems() -> [String: [String]] {
+        var out: [String: [String]] = [:]
+        for type in LayerTypes.all {
+            let p = layerKernels[type.id]?.layout.problems(for: type) ?? ["no kernel"]
+            if !p.isEmpty { out[type.id] = p }
         }
-        let z = SIMD4<Float>(repeating: 0)
-        let arr = (v[0], v[1], v.count > 2 ? v[2] : z, v.count > 3 ? v[3] : z)
-        return (arr, UInt32(v.count))
-    }
-
-    static func params(_ g: GradientSettings, turns: Int) -> GradientParams {
-        let (cs, n) = oklabColors(g.colors)
-        let signedTurns = g.rotationSpeed == 0 ? 0 : (g.rotationSpeed > 0 ? turns : -turns)
-        return GradientParams(
-            colors: cs, count: n,
-            kind: g.kind == .linear ? 0 : 1,
-            angle: Float(g.angle * .pi / 180),
-            turns: Float(signedTurns),
-            center: SIMD2(Float(g.centerX), Float(g.centerY)),
-            radius: Float(g.radius))
-    }
-
-    static func params(_ m: MorphSettings, duration: Double) -> MorphParams {
-        let (cs, n) = oklabColors(m.colors)
-        return MorphParams(
-            colors: cs, count: n,
-            scale: Float(m.scale), warp: Float(m.warp), contrast: Float(m.contrast),
-            radius: Float(Wander.radius(speed: m.speed, duration: duration)))
+        return out
     }
 
     // MARK: - Output

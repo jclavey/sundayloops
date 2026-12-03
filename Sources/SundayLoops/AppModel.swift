@@ -144,8 +144,8 @@ final class AppModel {
         history?.breakMerge()
     }
 
-    func addLayer(_ kind: NewLayerKind) {
-        let layer = kind.makeLayer(seed: UInt32.random(in: 1...UInt32.max))
+    func addLayer(_ type: LayerType) {
+        let layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max))
         perform("Add Layer") { $0.addLayer(layer, above: selectedLayerID) }
         selectedLayerID = layer.id
     }

@@ -1,0 +1,33 @@
+extension LayerType {
+    /// Linear or radial gradient. A linear one can rotate; a radial one's
+    /// centre can circle. Shader: `layer_gradient` in `Shaders/layer-gradient.metal`.
+    public static let gradient = LayerType(
+        id: "gradient",
+        name: "Gradient",
+        role: .background,
+        params: [
+            ParamSpec("kind", "Kind", .choice([Choice("linear", "Linear"), Choice("radial", "Radial")]),
+                      default: .choice("linear"), group: "Gradient"),
+            ParamSpec("colors", "Colours", .colors(min: 2, max: 4),
+                      default: .colors([RGB(hex: "#0E1A2B")!, RGB(hex: "#020305")!]), group: "Gradient"),
+            // Degrees; 90 runs bottom to top.
+            ParamSpec("angle", "Angle", .number(range: 0...360, format: "%.0f°"),
+                      default: .number(90), group: "Gradient", visibleWhen: ("kind", ["linear"])),
+            // Relative to frame height, from the middle of the frame.
+            ParamSpec("centerX", "Centre across", .number(range: -0.9...0.9, format: "%.2f"),
+                      default: .number(0), group: "Gradient", visibleWhen: ("kind", ["radial"])),
+            ParamSpec("centerY", "Centre up", .number(range: -0.5...0.5, format: "%.2f"),
+                      default: .number(0), group: "Gradient", visibleWhen: ("kind", ["radial"])),
+            ParamSpec("radius", "Radius", .number(range: 0.2...2, format: "%.2f"),
+                      default: .number(0.9), group: "Gradient", visibleWhen: ("kind", ["radial"])),
+            // Degrees per second, anticlockwise when positive. 6°/s is one turn a
+            // minute, the slowest that fits a whole turn into a 60s loop.
+            ParamSpec("rotationSpeed", "Speed",
+                      .signedSpeed(range: 6...36, format: "%.1f°/s", directions: ("Anticlockwise", "Clockwise")),
+                      default: .number(0), group: "Motion: continuous"),
+        ],
+        motion: .continuous(speed: "rotationSpeed", perCycle: 360, noun: "turn"),
+        shader: "layer_gradient",
+        motionNote: "A linear gradient rotates; a radial one's centre circles."
+    )
+}

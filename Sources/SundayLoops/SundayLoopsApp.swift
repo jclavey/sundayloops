@@ -46,8 +46,8 @@ struct AppCommands: Commands {
         }
         CommandMenu("Layer") {
             Menu("Add") {
-                ForEach(NewLayerKind.allCases) { kind in
-                    Button(kind.title) { model.addLayer(kind) }
+                ForEach(LayerTypes.all.filter(\.canBeOverlay)) { type in
+                    Button(type.name) { model.addLayer(type) }
                 }
             }
             Button("Duplicate") { model.duplicateSelectedLayer() }

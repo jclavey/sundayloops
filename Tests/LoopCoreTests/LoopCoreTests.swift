@@ -188,9 +188,9 @@ import Testing
 
     @Test func planMarksAdjustedLayers() {
         var p = Project.milestoneSample()
-        var g = GradientSettings()
-        g.rotationSpeed = 1  // 360s per turn: far too slow for 60s
-        p.layers[0].content = .gradient(g)
+        var g = LayerContent(.gradient)
+        g.set("rotationSpeed", 1)  // 360s per turn: far too slow for 60s
+        p.layers[0].content = g
         let plan = p.loopPlan()
         #expect(plan.isAdjusted(p.layers[0].id))
         #expect(!plan.isAdjusted(p.layers[1].id))
@@ -199,9 +199,9 @@ import Testing
 
     @Test func hiddenLayersStillCount() {
         var p = Project.milestoneSample()
-        var g = GradientSettings()
-        g.rotationSpeed = 360.0 / 7
-        p.layers[0].content = .gradient(g)
+        var g = LayerContent(.gradient)
+        g.set("rotationSpeed", 360.0 / 7)
+        p.layers[0].content = g
         let before = p.loopPlan()
         p.layers[0].isVisible = false
         #expect(p.loopPlan() == before)
@@ -243,11 +243,10 @@ import Testing
         #expect(p.loop.lockedDuration == 10)
         #expect(p.layers.count == 2)
         #expect(p.layers.allSatisfy { !$0.isLocked })
-        guard case .gradient(let g) = p.layers[0].content, case .morph(let m) = p.layers[1].content else {
-            Issue.record("wrong layer types"); return
-        }
-        #expect(g.kind == .radial && g.rotationSpeed == -72)
-        #expect(m.speed == 0.05 && m.colors.count == 3)
+        let g = p.layers[0].content, m = p.layers[1].content
+        #expect(g.type.id == "gradient" && m.type.id == "morph")
+        #expect(g.choice("kind") == "radial" && g.number("rotationSpeed") == -72)
+        #expect(m.number("speed") == 0.05 && m.colors("colors").count == 3)
         #expect(p.layers[1].blendMode == .screen && p.layers[1].opacity == 0.55 && p.layers[1].seed == 7)
         // Same motion as before: exactly 2 turns in the 10s loop.
         let plan = p.loopPlan()
@@ -310,19 +309,19 @@ import Testing
 
 @Suite struct LayerStackTests {
     func stack(_ n: Int) -> Project {
-        var p = Project(name: "S", layers: [Layer(name: "BG", content: .gradient(GradientSettings()))])
-        for i in 1...n { p.layers.append(Layer(name: "L\(i)", content: .morph(MorphSettings()))) }
+        var p = Project(name: "S", layers: [Layer(name: "BG", content: LayerContent(.gradient))])
+        for i in 1...n { p.layers.append(Layer(name: "L\(i)", content: LayerContent(.morph))) }
         return p
     }
     func names(_ p: Project) -> [String] { p.layers.map(\.name) }
 
     @Test func addGoesAboveSelectionOrOnTop() {
         var p = stack(2)
-        p.addLayer(Layer(name: "A", content: .morph(MorphSettings())), above: p.layers[1].id)
+        p.addLayer(Layer(name: "A", content: LayerContent(.morph)), above: p.layers[1].id)
         #expect(names(p) == ["BG", "L1", "A", "L2"])
-        p.addLayer(Layer(name: "B", content: .morph(MorphSettings())))
+        p.addLayer(Layer(name: "B", content: LayerContent(.morph)))
         #expect(names(p) == ["BG", "L1", "A", "L2", "B"])
-        p.addLayer(Layer(name: "C", content: .morph(MorphSettings())), above: p.layers[0].id)
+        p.addLayer(Layer(name: "C", content: LayerContent(.morph)), above: p.layers[0].id)
         #expect(names(p) == ["BG", "C", "L1", "A", "L2", "B"])
     }
 
@@ -429,5 +428,100 @@ import Testing
         #expect(box.value == 1)
         um.undo()
         #expect(box.value == 0)
+    }
+}
+
+// MARK: - Layer type declarations
+
+@Suite struct LayerTypeTests {
+    @Test func idsAreUnique() {
+        let ids = LayerTypes.all.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        #expect(Set(LayerTypes.all.map(\.shader)).count == ids.count)
+    }
+
+    @Test(arguments: LayerTypes.all.map(\.id))
+    func declarationIsConsistent(id: String) throws {
+        let type = try #require(LayerTypes.find(id))
+        #expect(Set(type.params.map(\.id)).count == type.params.count, "duplicate setting ids")
+        for p in type.params {
+            #expect(p.conform(p.defaultValue) == p.defaultValue, "\(p.id): default has the wrong kind")
+            #expect(p.clamp(p.defaultValue) == p.defaultValue, "\(p.id): default is outside its range")
+            if let w = p.visibleWhen {
+                let dep = try #require(type.param(w.param), "\(p.id) depends on missing \(w.param)")
+                guard case .choice(let choices) = dep.kind else { Issue.record("\(w.param) isn't a choice"); continue }
+                #expect(w.values.allSatisfy { v in choices.contains { $0.id == v } }, "\(p.id): unknown choice value")
+            }
+        }
+        if let speed = type.motion.speedParamID {
+            let spec = try #require(type.param(speed), "motion speed \(speed) isn't a setting")
+            switch spec.kind {
+            case .number, .signedSpeed: break
+            default: Issue.record("motion speed \(speed) isn't a number")
+            }
+        }
+        #expect(type.canBeBackground || type.canBeOverlay)
+    }
+
+    @Test func atLeastOneBackgroundType() {
+        #expect(LayerTypes.all.contains { $0.canBeBackground })
+    }
+}
+
+@Suite struct LayerContentTests {
+    func decode(_ json: String) throws -> LayerContent {
+        try JSONDecoder().decode(LayerContent.self, from: Data(json.utf8))
+    }
+
+    @Test func missingSettingsTakeDefaultsAndUnknownOnesAreDropped() throws {
+        let c = try decode(#"{"type": "morph", "settings": {"scale": 2.5, "sparkle": 9}}"#)
+        #expect(c.number("scale") == 2.5)
+        #expect(c.number("warp") == LayerContent(.morph).number("warp"))
+        #expect(c["sparkle"] == nil)
+    }
+
+    @Test func wrongKindFallsBackToDefault() throws {
+        let c = try decode(##"{"type": "gradient", "settings": {"kind": "spiral", "angle": "steep", "colors": ["#FFFFFF"]}}"##)
+        #expect(c.choice("kind") == "linear")
+        #expect(c.number("angle") == 90)
+        #expect(c.colors("colors").count == 2)  // padded to the minimum
+    }
+
+    @Test func numbersFromFilesArentClamped() throws {
+        let c = try decode(#"{"type": "gradient", "settings": {"rotationSpeed": -72}}"#)
+        #expect(c.number("rotationSpeed") == -72)
+    }
+
+    @Test func unknownTypeIsAnError() {
+        #expect(throws: DecodingError.self) { try decode(#"{"type": "hologram"}"#) }
+    }
+
+    @Test func clampKeepsToRanges() throws {
+        let speed = try #require(LayerType.gradient.param("rotationSpeed"))
+        #expect(speed.clamp(.number(100)) == .number(36))
+        #expect(speed.clamp(.number(-2)) == .number(-6))
+        #expect(speed.clamp(.number(0)) == .number(0))
+        let colors = try #require(LayerType.morph.param("colors"))
+        #expect(colors.clamp(.colors(Array(repeating: RGB(1, 1, 1), count: 6))) == .colors(Array(repeating: RGB(1, 1, 1), count: 4)))
+    }
+
+    @Test func motionFollowsTheDeclaration() {
+        var g = LayerContent(.gradient)
+        #expect(g.motion == .still)
+        g.set("rotationSpeed", -18)
+        #expect(g.motion == .cyclic(period: 20))
+        #expect(g.signedCycles(3) == -3)
+        var m = LayerContent(.morph)
+        #expect(m.motion == .wander)
+        m.set("speed", 0)
+        #expect(m.motion == .still)
+    }
+
+    @Test func visibilityFollowsChoices() throws {
+        var g = LayerContent(.gradient)
+        let angle = try #require(LayerType.gradient.param("angle")), radius = try #require(LayerType.gradient.param("radius"))
+        #expect(g.isVisible(angle) && !g.isVisible(radius))
+        g.set("kind", "radial")
+        #expect(!g.isVisible(angle) && g.isVisible(radius))
     }
 }
