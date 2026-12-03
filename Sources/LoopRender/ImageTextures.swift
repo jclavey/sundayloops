@@ -9,8 +9,10 @@ import Metal
 /// bound to the kernel's texture argument of the same name.
 ///
 /// Textures are display-encoded RGBA8 (the working space is display-encoded
-/// sRGB), with transparency composited over black, and fully mipmapped so
-/// kernels can sample large images small, or blurred, without shimmer.
+/// sRGB) with premultiplied alpha, and fully mipmapped so kernels can sample
+/// large images small, or blurred, without shimmer. Premultiplied colour is
+/// the image over black, which is what a kernel that ignores alpha (the image
+/// background) shows; a kernel that keeps transparency divides by alpha.
 /// Assets never change once imported (each import gets a new name), so a
 /// texture is cached by its path for the renderer's lifetime.
 final class ImageTextures: @unchecked Sendable {
@@ -68,8 +70,6 @@ final class ImageTextures: @unchecked Sendable {
               let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
-        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
-        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.interpolationQuality = .high
         ctx.draw(oriented, in: CGRect(x: 0, y: 0, width: w, height: h))
         guard let data = ctx.data else { return nil }

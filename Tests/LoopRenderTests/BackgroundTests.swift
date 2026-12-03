@@ -38,6 +38,22 @@ enum TestImages {
             ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
             ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         }
+        // Transparent, with an opaque white disc on the left and a
+        // half-transparent red square on the right.
+        write(d, "logo.png", width: 400, height: 200, alpha: true) { ctx, w, h in
+            ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+            ctx.fillEllipse(in: CGRect(x: 20, y: 20, width: 160, height: 160))
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 0.5))
+            ctx.fill(CGRect(x: 220, y: 20, width: 160, height: 160))
+        }
+        // Opaque blue with a transparent 2-pixel edge: if an image filling
+        // the frame fell short, its clamped edge would show the layers below.
+        for (name, w, h) in [("edged-wide.png", 1000, 400), ("edged-tall.png", 300, 900)] {
+            write(d, name, width: w, height: h, alpha: true) { ctx, w, h in
+                ctx.setFillColor(CGColor(srgbRed: 0.2, green: 0.5, blue: 0.9, alpha: 1))
+                ctx.fill(CGRect(x: 2, y: 2, width: w - 4, height: h - 4))
+            }
+        }
         return d
     }()
 
@@ -49,10 +65,11 @@ enum TestImages {
         ctx.stroke(CGRect(x: 0, y: 0, width: w, height: h))
     }
 
-    private static func write(_ dir: URL, _ name: String, width: Int, height: Int, draw: (CGContext, Int, Int) -> Void) {
+    private static func write(_ dir: URL, _ name: String, width: Int, height: Int, alpha: Bool = false,
+                              draw: (CGContext, Int, Int) -> Void) {
         let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+                            bitmapInfo: (alpha ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue)!
         draw(ctx, width, height)
         let dest = CGImageDestinationCreateWithURL(dir.appending(path: name) as CFURL, UTType.png.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
