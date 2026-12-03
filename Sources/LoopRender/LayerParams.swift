@@ -13,6 +13,8 @@ import Metal
 /// - `float loopCycles`: whole cycles per loop, signed (continuous motion);
 /// - `float wanderRadius`: the wander circle's radius (wander motion).
 ///
+/// Lifetimes motion has no extra member: its speed is a setting like any other.
+///
 /// Image settings aren't in the struct: each is a texture argument of the
 /// kernel named after the setting, at index 2 or above (see `textures`).
 struct ParamLayout {
@@ -112,6 +114,7 @@ struct ParamLayout {
             case .none: nil
             case .continuous: "loopCycles"
             case .wander: "wanderRadius"
+            case .lifetimes(let speed): speed
             }
         }()
         if let s = motionParam, let needed, !members.contains(where: { $0.name == needed }) {

@@ -130,12 +130,19 @@ public enum MotionSpec: Sendable {
     /// Organic drift on a closed noise path; fits any length. The shader gets
     /// `float wanderRadius`, the circle's radius in noise units.
     case wander(speed: String)
+    /// Particles that drift while they live, then fade and come back
+    /// somewhere else. Each lives a whole number of lifetimes per loop, so it
+    /// fits any length. The speed reaches the shader as a member named after
+    /// the setting (frame heights per second), and the layer moves even at
+    /// speed 0, since lifetimes keep running.
+    case lifetimes(speed: String)
 
     public var loopStyle: LoopStyle? {
         switch self {
         case .none: nil
         case .continuous: .continuous
         case .wander: .wander
+        case .lifetimes: .lifetimes
         }
     }
 
@@ -143,7 +150,7 @@ public enum MotionSpec: Sendable {
     public var speedParamID: String? {
         switch self {
         case .none: nil
-        case .continuous(let s, _, _), .wander(let s): s
+        case .continuous(let s, _, _), .wander(let s), .lifetimes(let s): s
         }
     }
 }
@@ -197,6 +204,7 @@ public enum LayerTypes {
     public static let all: [LayerType] = [
         .solid, .gradient, .mesh, .image,
         .morph, .blobs, .streaks, .aurora, .rays, .fog,
+        .snow, .embers,
     ]
 
     public static func find(_ id: String) -> LayerType? { all.first { $0.id == id } }

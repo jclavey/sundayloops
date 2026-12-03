@@ -148,6 +148,8 @@ public enum LayerMotion: Equatable, Sendable {
     case cyclic(period: Double)
     /// Organic drift on a closed noise path. Fits any length.
     case wander
+    /// Particles with a whole number of lifetimes per loop. Fits any length.
+    case lifetimes
 }
 
 extension Project {

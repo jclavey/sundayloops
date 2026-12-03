@@ -104,6 +104,8 @@ public struct LayerContent: Equatable, Sendable {
             return v == 0 ? .still : .cyclic(period: perCycle / abs(v))
         case .wander(let speed):
             return number(speed) == 0 ? .still : .wander
+        case .lifetimes:
+            return .lifetimes
         }
     }
 

@@ -26,7 +26,7 @@ public enum BlendMode: String, Codable, CaseIterable, Sendable {
 }
 
 public enum LoopStyle: String, Codable, CaseIterable, Sendable {
-    case continuous, thereAndBack, wander
+    case continuous, thereAndBack, wander, lifetimes
 }
 
 public struct Layer: Codable, Equatable, Identifiable, Sendable {

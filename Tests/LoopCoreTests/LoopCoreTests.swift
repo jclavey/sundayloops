@@ -515,6 +515,36 @@ import Testing
         #expect(m.motion == .wander)
         m.set("speed", 0)
         #expect(m.motion == .still)
+        // Lifetimes keep running at speed 0, and fit any length.
+        var e = LayerContent(.embers)
+        #expect(e.motion == .lifetimes && LayerType.embers.motion.loopStyle == .lifetimes)
+        e.set("speed", 0)
+        #expect(e.motion == .lifetimes)
+        #expect(e.signedCycles(3) == 0)
+    }
+
+    @Test func lifetimeLayersDontSetTheLength() {
+        // Snow's speed sets whole frame heights per loop; embers don't count.
+        var p = Project(name: "P", layers: [Layer(name: "BG", content: LayerContent(.solid))])
+        p.layers.append(Layer(name: "Embers", content: LayerContent(.embers)))
+        #expect(p.loopPlan(fps: 30).cycles.isEmpty)
+        var snow = LayerContent(.snow)
+        snow.set("speed", 0.15)
+        p.layers.append(Layer(name: "Snow", content: snow))
+        let plan = p.loopPlan(fps: 30)
+        #expect(plan.cycles.count == 1)
+        #expect(Double(plan.cycles(for: p.layers[2].id)) == (0.15 * plan.duration).rounded())
+    }
+
+    @Test func particleSettingsSaveAndReload() throws {
+        var p = Project(name: "P", layers: [Layer(name: "BG", content: LayerContent(.solid))])
+        var e = LayerContent(.embers)
+        e.set("lifetime", 5.5)
+        e.set("twinkle", 0.9)
+        p.layers.append(Layer(name: "Embers", content: e))
+        p.layers.append(Layer(name: "Snow", content: LayerContent(.snow)))
+        let back = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p))
+        #expect(back == p)
     }
 
     @Test func visibilityFollowsChoices() throws {

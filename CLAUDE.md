@@ -31,7 +31,7 @@ Examples/       example projects (JSON); they open in the app too
 ## How looping works
 
 - **Every frame is a pure function of the project and a phase from 0 to 1.** Nothing accumulates between frames, and phase 1 must equal phase 0. Frame `i` of `N` renders phase `i / N`; frame `N` is never encoded.
-- **Loop styles:** continuous (a whole number of cycles per loop), there-and-back (whole round trips) and wander (noise sampled around a circle in two extra dimensions, so it fits any length).
+- **Loop styles:** continuous (a whole number of cycles per loop), there-and-back (whole round trips) wander (noise sampled around a circle in two extra dimensions, so it fits any length) and lifetimes (particles that live a whole number of lifetimes per loop, so they fit any length).
 - **Loop length** comes from `project.loopPlan()`, the loop solver in `LoopCore/LoopSolver.swift`. Cyclic motion uses the plan's whole cycles, never the layer's raw speed.
 
 ## Adding a layer type
@@ -39,8 +39,10 @@ Examples/       example projects (JSON); they open in the app too
 Each layer type is self-contained; adding one doesn't touch any other type or shared code.
 
 1. **Declare it** in `Sources/LoopCore/LayerTypes/<Name>.swift` as `extension LayerType { public static let <name> = LayerType(...) }`: id (stored in project files: never change it), name, role (background, overlay or either), settings (`ParamSpec`: id, label, kind, default, group, optional `visibleWhen`), motion (`MotionSpec`), shader name, default opacity and blend mode. Add it to `LayerTypes.all` in `LayerType.swift`.
-2. **Write its kernel** in `Sources/LoopRender/Shaders/layer-<id>.metal`, including `Layer.h`. Its `[[buffer(1)]]` struct has a member per setting, **named after the setting**: `float`/`int`/`uint` for numbers, `uint` for choices (index in the declared list) and toggles, `float4 <id>[n]` plus `uint <id>Count` for colours (Oklab). Continuous motion gets `float loopCycles` (whole cycles per loop, signed); wander gets `float wanderRadius`. The renderer fills the struct by name from Metal's reflection data, so there's no Swift copy to keep in step.
+2. **Write its kernel** in `Sources/LoopRender/Shaders/layer-<id>.metal`, including `Layer.h`. Its `[[buffer(1)]]` struct has a member per setting, **named after the setting**: `float`/`int`/`uint` for numbers, `uint` for choices (index in the declared list) and toggles, `float4 <id>[n]` plus `uint <id>Count` for colours (Oklab). Continuous motion gets `float loopCycles` (whole cycles per loop, signed); wander gets `float wanderRadius`; lifetimes motion gets its speed setting as an ordinary member. The renderer fills the struct by name from Metal's reflection data, so there's no Swift copy to keep in step.
 3. **Test it:** `layerTypesMatchTheirShaders` checks every setting reaches the shader and every member is filled. Add loop and continuity tests across loop styles, durations, seeds and frame rates (see `LoopRenderTests`).
+
+**Particles:** a particle type builds on the particle core in `Shaders/Particles.h` (stateless particles on depth planes, found through a grid; flow, lifetimes, drift, sway, twinkle) and the shared settings in `LoopCore/Particles.swift`. Its kernel fills a `ParticleField` and supplies the particle's shape. See `layer-snow.metal` (flow) and `layer-embers.metal` (lifetimes). In shaders, do whole-number arithmetic (life counts, wrap counts) with integers: fast maths can make `7.0 / 7.0` come out just under 1.
 
 **Images:** any type can have image settings (`ParamKind.image`). The value is a file name in the project's `assets/` folder (`ImageAssets` imports and scales them down). An image isn't a struct member: the kernel takes it as a `texture2d<float, access::sample>` argument **named after the setting**, at index 2 or above. The renderer loads, caches and mipmaps it and binds it by name (`ImageTextures`); a missing image gets a dark grey placeholder. The renderer's `assetFolder` must be set to the project's assets.
 
