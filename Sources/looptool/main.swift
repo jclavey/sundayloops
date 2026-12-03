@@ -13,6 +13,7 @@ usage:
   looptool plan <project> [--fps F]                  show the loop solver's result
   looptool still <project.json> <out.png> [--phase P] [--height H]
   looptool check <project.json> [--fps F]            loop and continuity checks, per layer
+  looptool limits <project> [--fps F]               setting limits, brightness and flash checks
   looptool export <project.json> <out.mp4> [options] export, then verify
       --fps F  --res 1080|900|720|540  --quality standard|high|maximum
       --duration S (locks the length)  --keyframes SECONDS|none  --force  --psnr  [dither options]
@@ -222,6 +223,18 @@ case "check":
     allPass = allPass && res.passes
     print("  whole project: \(res)")
     exit(allPass ? 0 : 2)
+
+case "limits":
+    let overrides = exportOverrides()
+    var p = loadProject(args.first)
+    overrides(&p)
+    let problems = Limits.problems(in: p)
+    for pr in problems { print("  limit: \(pr)") }
+    let start = Date()
+    let res = ComfortCheck.run(renderer: makeRenderer(), project: p, plan: p.loopPlan())
+    print(String(format: "Comfort: %@ (%.1fs)", res.description, Date().timeIntervalSince(start)))
+    for pr in res.problems { print("  \(pr)") }
+    exit(problems.isEmpty && res.passes ? 0 : 2)
 
 case "export":
     let overrides = exportOverrides()

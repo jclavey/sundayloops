@@ -30,6 +30,7 @@ public final class Renderer: @unchecked Sendable {
     private let yuvPSO: MTLComputePipelineState
     private let toBufferPSO: MTLComputePipelineState
     private let hashPSO: MTLComputePipelineState
+    private let comfortPSO: MTLComputePipelineState
 
     private var targets: [MTLTexture] = []
     private let images: ImageTextures
@@ -78,6 +79,7 @@ public final class Renderer: @unchecked Sendable {
         yuvPSO = try pso("to_yuv420")
         toBufferPSO = try pso("to_buffer")
         hashPSO = try pso("hash_probe")
+        comfortPSO = try pso("comfort_cells")
     }
 
     // MARK: - Compositing
@@ -193,6 +195,37 @@ public final class Renderer: @unchecked Sendable {
         cb.waitUntilCompleted()
         let p = buf.contents().bindMemory(to: SIMD4<Float>.self, capacity: count)
         return Array(UnsafeBufferPointer(start: p, count: count))
+    }
+
+    /// Renders every frame of the loop and reduces each to cells of `block` ×
+    /// `block` pixels: (mean relative luminance, red flash measure) per cell,
+    /// frame-major. For `ComfortCheck`.
+    func comfortCells(_ project: Project, plan: LoopPlan, width: Int, height: Int, block: Int) -> [SIMD2<Float>] {
+        let n = plan.timing.frameCount
+        let cells = (width / block) * (height / block)
+        let stride = cells * MemoryLayout<SIMD2<Float>>.stride
+        let buf = device.makeBuffer(length: n * stride, options: .storageModeShared)!
+        var b = UInt32(block)
+        var last: MTLCommandBuffer?
+        // A command buffer per second or so, so the GPU never waits on the CPU.
+        for start in Swift.stride(from: 0, to: n, by: 60) {
+            let cb = queue.makeCommandBuffer()!
+            for f in start..<min(start + 60, n) {
+                let tex = encode(project, phase: plan.timing.phase(ofFrame: f), plan: plan, width: width, height: height, into: cb)
+                let enc = cb.makeComputeCommandEncoder()!
+                enc.setComputePipelineState(comfortPSO)
+                enc.setTexture(tex, index: 0)
+                enc.setBuffer(buf, offset: f * stride, index: 0)
+                enc.setBytes(&b, length: 4, index: 1)
+                dispatch(enc, width: width / block, height: height / block)
+                enc.endEncoding()
+            }
+            cb.commit()
+            last = cb
+        }
+        last?.waitUntilCompleted()
+        let p = buf.contents().bindMemory(to: SIMD2<Float>.self, capacity: n * cells)
+        return Array(UnsafeBufferPointer(start: p, count: n * cells))
     }
 
     /// Runs the shader hash on the GPU, for the GPU/CPU agreement test.

@@ -72,6 +72,30 @@ kernel void to_buffer(texture2d<float, access::read> src [[texture(0)]],
     out[gid.y * src.get_width() + gid.x] = src.read(gid);
 }
 
+// ---------------------------------------------------------------------------
+// Comfort check (ComfortCheck.swift): per cell of `block` x `block` pixels,
+// the mean relative luminance (linear Rec. 709) and WCAG's red flash measure,
+// (R - G - B) x 320 for saturated red (R / (R + G + B) >= 0.8), else 0.
+
+kernel void comfort_cells(texture2d<float, access::read> src [[texture(0)]],
+                          device float2 *out [[buffer(0)]],
+                          constant uint &block [[buffer(1)]],
+                          uint2 gid [[thread_position_in_grid]]) {
+    uint cw = src.get_width() / block, ch = src.get_height() / block;
+    if (gid.x >= cw || gid.y >= ch) return;
+    float l = 0.0f, r = 0.0f;
+    for (uint y = 0; y < block; y++) {
+        for (uint x = 0; x < block; x++) {
+            float3 lin = srgb_to_linear(saturate(src.read(gid * block + uint2(x, y)).rgb));
+            l += dot(lin, float3(0.2126f, 0.7152f, 0.0722f));
+            float total = lin.r + lin.g + lin.b;
+            if (total > 0.0f && lin.r >= 0.8f * total) r += max(0.0f, lin.r - lin.g - lin.b) * 320.0f;
+        }
+    }
+    float k = 1.0f / float(block * block);
+    out[gid.y * cw + gid.x] = float2(l * k, r * k);
+}
+
 /// For the GPU/CPU hash agreement test.
 kernel void hash_probe(device const uint4 *in [[buffer(0)]],
                        device uint *out [[buffer(1)]],
