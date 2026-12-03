@@ -7,6 +7,7 @@ extension LayerType {
         name: "Bokeh",
         summary: "Bokeh: large out-of-focus discs of light that drift slowly and fade in and out.",
         role: .overlay,
+        category: .light,
         params: [
             ParticleSettings.colors(["#CEA753", "#6F9AC1", "#F7E3B1"], palette: .lightest(3)),
             ParticleSettings.density(12, range: 1...40),

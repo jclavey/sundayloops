@@ -6,6 +6,7 @@ extension LayerType {
         name: "Light streaks",
         summary: "Light streaks: thin lines of light with fading tails, travelling in lanes.",
         role: .overlay,
+        category: .light,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 1, max: 4),
                       default: .colors([RGB(hex: "#F7E3B1")!, RGB(hex: "#6F9AC1")!]),

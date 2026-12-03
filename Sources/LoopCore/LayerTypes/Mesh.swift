@@ -6,6 +6,7 @@ extension LayerType {
         name: "Mesh gradient",
         summary: "Mesh gradient: soft pools of colour around points that drift slowly.",
         role: .background,
+        category: .colour,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 2, max: 5),
                       default: .colors([RGB(hex: "#08111F")!, RGB(hex: "#355979")!, RGB(hex: "#1C2B44")!,

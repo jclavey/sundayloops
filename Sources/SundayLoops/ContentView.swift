@@ -240,14 +240,23 @@ struct LayerMenuItems: View {
     }
 }
 
-/// Layer types, then the user's layer presets: for the Add menus.
+/// Layer types in a section per category, then the user's layer presets:
+/// for the Add menus.
 struct AddLayerItems: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let _ = model.presetsChanged
-        ForEach(LayerTypes.all.filter(\.canBeOverlay)) { type in
-            Button(type.name) { model.addLayer(type) }
+        let overlays = LayerTypes.all.filter(\.canBeOverlay)
+        ForEach(LayerType.Category.allCases, id: \.self) { category in
+            let types = overlays.filter { $0.category == category }
+            if !types.isEmpty {
+                SwiftUI.Section(category.title) {
+                    ForEach(types) { type in
+                        Button(type.name) { model.addLayer(type) }
+                    }
+                }
+            }
         }
         let presets = model.userPresets.list().filter { $0.kind == .layer }
         if !presets.isEmpty {

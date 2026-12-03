@@ -118,6 +118,7 @@ extension LayerType {
     var info: JSON {
         [
             "id": .string(id), "name": .string(name), "summary": .string(summary), "role": .string(roleText),
+            "category": .string(category.title),
             "motion": motionInfo,
             "newLayer": ["opacity": .number(defaultOpacity), "blendMode": .string(defaultBlend.rawValue)],
             "settings": .array(params.map(\.info)),

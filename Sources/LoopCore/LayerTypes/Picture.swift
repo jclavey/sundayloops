@@ -9,6 +9,7 @@ extension LayerType {
         name: "Picture",
         summary: "An image over the background, keeping its transparency: a logo, hand lettering, a sprig of holly, or full-frame artwork such as a border. Placed by position, size and rotation, or filling the frame; can gently bob, drift, pulse or rock.",
         role: .overlay,
+        category: .images,
         params: [
             ParamSpec("image", "Image", .image, default: .choice(""), group: "Image"),
             // Placed: positioned by its centre. Fill frame: covers the frame,

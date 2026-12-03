@@ -6,6 +6,7 @@ extension LayerType {
         name: "Blurry blobs",
         summary: "Blurry blobs: soft discs of colour that drift and swell.",
         role: .overlay,
+        category: .colour,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 1, max: 5),
                       default: .colors([RGB(hex: "#CEA753")!, RGB(hex: "#3374B0")!, RGB(hex: "#6F9AC1")!]),

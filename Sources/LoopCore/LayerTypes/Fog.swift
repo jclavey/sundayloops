@@ -6,6 +6,7 @@ extension LayerType {
         name: "Soft fog",
         summary: "Soft fog: low-lying mist drifting sideways and slowly changing shape.",
         role: .overlay,
+        category: .colour,
         params: [
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#B8C4D0")!]),
                       group: "Colour", palette: .lightest(1)),

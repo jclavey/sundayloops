@@ -7,6 +7,7 @@ extension LayerType {
         name: "Embers",
         summary: "Embers: small glowing sparks that rise, flicker and burn out.",
         role: .overlay,
+        category: .particles,
         params: [
             ParticleSettings.colors(["#FFB347", "#FF6A1A", "#FFD27A"], palette: .lightest(3)),
             ParticleSettings.density(40, range: 2...150),

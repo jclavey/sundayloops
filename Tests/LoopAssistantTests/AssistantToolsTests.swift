@@ -241,6 +241,7 @@ extension AssistantTools {
         for (info, type) in zip(types, LayerTypes.all) {
             #expect(info["settings"]?.array?.compactMap { $0["id"]?.string } == type.params.map(\.id))
             #expect(info["summary"]?.string?.isEmpty == false, "\(type.id) has a summary")
+            #expect(info["category"]?.string == type.category.title)
         }
         let snow = try JSON.parse(String(t.call("list_layer_types", ["types": ["snow"]]).text.drop { $0 != "[" }))
         let speed = snow.array?.first?["settings"]?.array?.first { $0["id"] == "speed" }

@@ -166,12 +166,28 @@ public enum MotionSpec: Sendable {
 public struct LayerType: Sendable, Identifiable {
     public enum Role: Sendable { case background, overlay, either }
 
+    /// What it looks like, for grouping the Add Layer menu. Menu order is
+    /// the order of the cases.
+    public enum Category: String, CaseIterable, Sendable {
+        case colour, light, particles, images
+
+        public var title: String {
+            switch self {
+            case .colour: "Colour & texture"
+            case .light: "Light"
+            case .particles: "Particles"
+            case .images: "Images"
+            }
+        }
+    }
+
     /// Stored in project files as the layer's `type`. Never change it.
     public var id: String
     public var name: String
     /// One or two sentences on what it looks like, for the AI assistant's tools.
     public var summary: String
     public var role: Role
+    public var category: Category
     public var params: [ParamSpec]
     public var motion: MotionSpec
     /// Name of the Metal kernel. Its `[[buffer(1)]]` struct has a member for
@@ -183,9 +199,9 @@ public struct LayerType: Sendable, Identifiable {
     /// One line under the motion settings, e.g. how the loop closes.
     public var motionNote: String
 
-    public init(id: String, name: String, summary: String = "", role: Role, params: [ParamSpec], motion: MotionSpec, shader: String,
+    public init(id: String, name: String, summary: String = "", role: Role, category: Category, params: [ParamSpec], motion: MotionSpec, shader: String,
                 defaultOpacity: Double = 1, defaultBlend: BlendMode = .normal, motionNote: String = "") {
-        self.id = id; self.name = name; self.summary = summary; self.role = role; self.params = params; self.motion = motion
+        self.id = id; self.name = name; self.summary = summary; self.role = role; self.category = category; self.params = params; self.motion = motion
         self.shader = shader; self.defaultOpacity = defaultOpacity; self.defaultBlend = defaultBlend
         self.motionNote = motionNote
     }

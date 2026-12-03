@@ -6,6 +6,7 @@ extension LayerType {
         name: "Morphing colour",
         summary: "Morphing colour: domain-warped noise in a palette, drifting organically.",
         role: .overlay,
+        category: .colour,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 2, max: 4),
                       default: .colors([RGB(hex: "#08111F")!, RGB(hex: "#355979")!, RGB(hex: "#A3824C")!]),

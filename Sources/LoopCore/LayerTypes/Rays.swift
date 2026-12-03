@@ -6,6 +6,7 @@ extension LayerType {
         name: "Light rays",
         summary: "Light rays: shafts of light fanning out from a point, shimmering.",
         role: .overlay,
+        category: .light,
         params: [
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#F7E3B1")!]),
                       group: "Colour", palette: .lightest(1)),

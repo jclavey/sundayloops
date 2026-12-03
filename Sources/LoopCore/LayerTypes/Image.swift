@@ -7,6 +7,7 @@ extension LayerType {
         name: "Image",
         summary: "A still image filling the frame, with an optional slow pan and zoom, blur, darken, and tint or duotone.",
         role: .background,
+        category: .images,
         params: [
             ParamSpec("image", "Image", .image, default: .choice(""), group: "Image"),
             // Blur radius, as a fraction of 4% of the frame height.

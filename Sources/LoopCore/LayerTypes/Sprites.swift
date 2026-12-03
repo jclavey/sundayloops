@@ -9,6 +9,7 @@ extension LayerType {
         name: "Sprites",
         summary: "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin.",
         role: .overlay,
+        category: .particles,
         params: [
             ParamSpec("sprite", "Image", .image, default: .choice(""), group: "Image"),
             // Own colours keep foil and texture; tinted multiplies the image

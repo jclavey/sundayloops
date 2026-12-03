@@ -6,6 +6,7 @@ extension LayerType {
         name: "Gradient",
         summary: "Linear or radial gradient of 2 to 4 colours. A linear one can rotate; a radial one's centre can circle.",
         role: .background,
+        category: .colour,
         params: [
             ParamSpec("kind", "Kind", .choice([Choice("linear", "Linear"), Choice("radial", "Radial")]),
                       default: .choice("linear"), group: "Gradient"),

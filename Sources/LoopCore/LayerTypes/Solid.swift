@@ -7,6 +7,7 @@ extension LayerType {
         name: "Solid colour",
         summary: "One flat colour. As an overlay it tints what's below through its blend mode (multiply or soft light, say).",
         role: .either,
+        category: .colour,
         params: [
             // A one-colour palette, so changing the background's type keeps its first colour.
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1),

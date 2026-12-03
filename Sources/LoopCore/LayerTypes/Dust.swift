@@ -7,6 +7,7 @@ extension LayerType {
         name: "Dust",
         summary: "Dust: tiny motes drifting slowly and shimmering as they catch the light.",
         role: .overlay,
+        category: .particles,
         params: [
             ParticleSettings.colors(["#F3E6C8", "#FFFFFF"]),
             ParticleSettings.density(250, range: 20...800),

@@ -8,6 +8,7 @@ extension LayerType {
         name: "Starfield",
         summary: "Starfield: points of light on depth planes that twinkle and drift with parallax; the brightest can have a cross-shaped glint.",
         role: .overlay,
+        category: .particles,
         params: [
             ParticleSettings.colors(["#FFFFFF", "#CFE0FF", "#FFE7C2"]),
             ParticleSettings.density(300, range: 20...1000),

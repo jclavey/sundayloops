@@ -7,6 +7,7 @@ extension LayerType {
         name: "Snow",
         summary: "Snow: soft flakes falling on several depth planes, swaying as they go.",
         role: .overlay,
+        category: .particles,
         params: [
             ParticleSettings.colors(["#FFFFFF", "#DCE6F2"]),
             ParticleSettings.density(120),
