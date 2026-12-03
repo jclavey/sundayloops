@@ -194,7 +194,10 @@ public struct LayerType: Sendable, Identifiable {
 /// `LayerTypes/`, add its kernel under `LoopRender/Shaders/`, add it here,
 /// and give it loop and continuity tests.
 public enum LayerTypes {
-    public static let all: [LayerType] = [.solid, .gradient, .mesh, .image, .morph]
+    public static let all: [LayerType] = [
+        .solid, .gradient, .mesh, .image,
+        .morph, .blobs, .streaks, .aurora, .rays, .fog,
+    ]
 
     public static func find(_ id: String) -> LayerType? { all.first { $0.id == id } }
 }

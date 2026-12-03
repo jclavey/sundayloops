@@ -6,7 +6,7 @@ SundayLoops is a Mac app for making short motion backgrounds that loop seamlessl
 
 ## What it does
 
-- **Layers:** a background (solid colour, linear or radial gradient, mesh gradient, or an image with a looping pan and zoom, blur, darken, tint or duotone) with layers on top (morphing colour and solid colour so far), each with opacity, blend mode (normal, screen, add, soft light, multiply), show/hide and lock. Add, duplicate, delete and reorder them.
+- **Layers:** a background (solid colour, linear or radial gradient, mesh gradient, or an image with a looping pan and zoom, blur, darken, tint or duotone) with effects on top (morphing colour, blurry blobs, light streaks, aurora or silk waves, light rays, soft fog, and solid colour for tinting), each with opacity, blend mode (normal, screen, add, soft light, multiply), show/hide and lock. Add, duplicate, delete and reorder them.
 - **Seamless loops:** every frame is calculated from the design and its position in the loop, so the last frame flows into the first. Automated checks confirm the join is invisible and the motion keeps the same speed across it.
 - **Loop length is worked out for you.** Choose Shorter (about 10s), Balanced (about 20s) or Longer (about 30s), and the app finds a length that fits a whole number of turns of every moving layer, adjusting speeds by no more than 5% where it can. Or lock the length yourself.
 - **Export:** H.264 mp4 at up to 1920×1080 and 24 to 60 fps, using Apple's hardware encoder, with grain dither to stop dark gradients banding. Each export is checked afterwards for frame count, timing and the join.
@@ -14,7 +14,7 @@ SundayLoops is a Mac app for making short motion backgrounds that loop seamlessl
 
 ### Planned
 
-More effects (blobs, light streaks, aurora, light rays, fog), particles (snow, embers, dust, bokeh, stars), custom images, palettes, presets, Randomise, a final colour grade, text-safe dimming, and control from an AI assistant such as Claude Code.
+Particles (snow, embers, dust, bokeh, stars), custom images, palettes, presets, Randomise, a final colour grade, text-safe dimming, and control from an AI assistant such as Claude Code.
 
 ## Requirements
 
