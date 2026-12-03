@@ -5,6 +5,7 @@ extension LayerType {
     public static let snow = LayerType(
         id: "snow",
         name: "Snow",
+        summary: "Snow: soft flakes falling on several depth planes, swaying as they go.",
         role: .overlay,
         params: [
             ParticleSettings.colors(["#FFFFFF", "#DCE6F2"]),

@@ -8,6 +8,7 @@ extension LayerType {
     public static let flare = LayerType(
         id: "flare",
         name: "Lens flare / light leak",
+        summary: "Lens flare or light leak. A flare is a bright source with a soft streak and ghost discs; a light leak is a few large warm glows coming in from the sides.",
         role: .overlay,
         params: [
             ParamSpec("look", "Look", .choice([Choice("flare", "Lens flare"), Choice("leak", "Light leak")]),

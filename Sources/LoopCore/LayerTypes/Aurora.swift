@@ -6,6 +6,7 @@ extension LayerType {
     public static let aurora = LayerType(
         id: "aurora",
         name: "Aurora / silk waves",
+        summary: "Aurora or silk waves: ribbons of light rippling across the frame. Silk is a smooth ribbon with a sheen; aurora is a curtain with rays rising from a brighter lower edge.",
         role: .overlay,
         params: [
             ParamSpec("look", "Look", .choice([Choice("silk", "Silk"), Choice("aurora", "Aurora")]),

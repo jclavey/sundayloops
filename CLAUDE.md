@@ -13,8 +13,10 @@ Sources/
   LoopCore/     project model, loop solver, layer stack, file format, undo (no UI or GPU code)
   LoopRender/   Metal renderer, shaders, loop checks
   LoopExport/   hardware H.264 encoder, post-export checks
+  LoopAssistant/ the AI assistant's tools and a hand-written MCP server (JSON-RPC over stdio)
   SundayLoops/  SwiftUI app
   looptool/     command-line render, loop check and export, for testing
+  sundayloops-mcp/ MCP server executable, bundled beside the app's executable
 Tests/          Swift Testing suites for each library
 Examples/       example projects (JSON); they open in the app too
 ```
@@ -26,7 +28,8 @@ Examples/       example projects (JSON); they open in the app too
 - `scripts/build-app.sh` builds the universal app into `build/SundayLoops.app` and `dist/SundayLoops-<version>.zip`, ad-hoc signed. Don't use `swift build --arch arm64 --arch x86_64`: that build system can't run the shader plugin. Build each arch with `--triple` and `lipo` instead, as the script does.
 - `swift run SundayLoops` runs the app without bundling it.
 - `swift scripts/make-icon.swift` re-traces the icon from `branding/app-icon-mark.png` into `branding/derived/`.
-- `looptool` (`swift build -c release --product looptool`, then `.build/release/looptool`): `plan` (loop solver result), `check` (loop and continuity per layer), `still`, `export … --psnr` (export, then check frames, timing, the join and per-frame quality), `verify`, `save` (read any version, write `.json` or `.mbg`), `banding`, `bench`, `gpu`.
+- `sundayloops-mcp` (`swift build -c release --product sundayloops-mcp`): the MCP server. It reads one JSON-RPC message per line on stdin and writes replies to stdout; nothing else may go to stdout. Tools are in `LoopAssistant/AssistantTools.swift` and describe the layer types from their declarations, so new types and settings need no changes there. Every change is checked with `Limits` and `ComfortCheck` and refused with the reasons; locked layers are left alone.
+- `looptool` (`swift build -c release --product looptool`, then `.build/release/looptool`): `plan` (loop solver result), `check` (loop and continuity per layer), `still`, `limits` (setting limits, brightness and flashing), `export … --psnr` (export, then check frames, timing, the join and per-frame quality), `verify`, `save` (read any version, write `.json` or `.mbg`), `banding`, `bench`, `gpu`.
 
 ## How looping works
 
@@ -38,7 +41,7 @@ Examples/       example projects (JSON); they open in the app too
 
 Each layer type is self-contained; adding one doesn't touch any other type or shared code.
 
-1. **Declare it** in `Sources/LoopCore/LayerTypes/<Name>.swift` as `extension LayerType { public static let <name> = LayerType(...) }`: id (stored in project files: never change it), name, role (background, overlay or either), settings (`ParamSpec`: id, label, kind, default, group, optional `visibleWhen`), motion (`MotionSpec`), shader name, default opacity and blend mode. Add it to `LayerTypes.all` in `LayerType.swift`.
+1. **Declare it** in `Sources/LoopCore/LayerTypes/<Name>.swift` as `extension LayerType { public static let <name> = LayerType(...) }`: id (stored in project files: never change it), name, summary (what it looks like, for the AI assistant), role (background, overlay or either), settings (`ParamSpec`: id, label, kind, default, group, optional `visibleWhen`), motion (`MotionSpec`), shader name, default opacity and blend mode. Add it to `LayerTypes.all` in `LayerType.swift`.
 2. **Write its kernel** in `Sources/LoopRender/Shaders/layer-<id>.metal`, including `Layer.h`. Its `[[buffer(1)]]` struct has a member per setting, **named after the setting**: `float`/`int`/`uint` for numbers, `uint` for choices (index in the declared list) and toggles, `float4 <id>[n]` plus `uint <id>Count` for colours (Oklab). Continuous motion gets `float loopCycles` (whole cycles per loop, signed); wander gets `float wanderRadius`; lifetimes motion gets its speed setting as an ordinary member. The renderer fills the struct by name from Metal's reflection data, so there's no Swift copy to keep in step.
 3. **Test it:** `layerTypesMatchTheirShaders` checks every setting reaches the shader and every member is filled. Add loop and continuity tests across loop styles, durations, seeds and frame rates (see `LoopRenderTests`).
 

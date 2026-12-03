@@ -5,6 +5,7 @@ extension LayerType {
     public static let dust = LayerType(
         id: "dust",
         name: "Dust",
+        summary: "Dust: tiny motes drifting slowly and shimmering as they catch the light.",
         role: .overlay,
         params: [
             ParticleSettings.colors(["#F3E6C8", "#FFFFFF"]),

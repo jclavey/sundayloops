@@ -1,0 +1,310 @@
+import Foundation
+import ImageIO
+import Testing
+@testable import LoopAssistant
+import LoopCore
+import LoopRender
+
+// The AI assistant's tools on project files, and the MCP protocol around them.
+
+/// A temporary folder, removed when the test ends.
+final class TempDir {
+    let url: URL
+    init() {
+        url = FileManager.default.temporaryDirectory.appending(path: "sl-assistant-\(UUID().uuidString)")
+        try! FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+    deinit { try? FileManager.default.removeItem(at: url) }
+    func file(_ name: String) -> URL { url.appending(path: name) }
+}
+
+/// Tools working on a new project with a dark gradient background.
+func makeTools(_ dir: TempDir, comfort: Bool = false, background: String = "gradient") throws -> AssistantTools {
+    let t = AssistantTools()
+    t.checksComfort = comfort
+    let r = t.call("create_project", ["path": .string(dir.file("Test.mbg").path), "background": .string(background)], context: ToolContext())
+    #expect(!r.isError, "\(r.text)")
+    return t
+}
+
+extension AssistantTools {
+    func call(_ name: String, _ args: [String: JSON] = [:]) -> ToolResult {
+        call(name, args, context: ToolContext())
+    }
+
+    func project() throws -> Project { try #require(session).current() }
+}
+
+@Suite(.serialized) struct AssistantToolsTests {
+    // MARK: Protocol
+
+    @Test func initializeNegotiatesTheProtocolVersion() throws {
+        func initialize(_ v: String) throws -> JSON {
+            let server = MCPServer(provider: AssistantTools(), name: "sundayloops", version: "1", send: { _ in })
+            return try #require(server.reply(["jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                              "params": ["protocolVersion": .string(v), "capabilities": [:]]]))
+        }
+        let known = try initialize("2025-06-18")
+        #expect(known["result"]?["protocolVersion"] == "2025-06-18")
+        #expect(known["result"]?["capabilities"]?["tools"] != nil)
+        #expect(known["result"]?["serverInfo"]?["name"] == "sundayloops")
+        #expect(try initialize("1999-01-01")["result"]?["protocolVersion"] == .string(MCPServer.protocolVersions[0]))
+    }
+
+    @Test func linesInGetRepliesOut() throws {
+        let out = Lines()
+        let server = MCPServer(provider: AssistantTools(), name: "s", version: "1", send: out.append)
+        server.handle(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#)
+        #expect(out.all.isEmpty, "notifications get no reply")
+        server.handle(#"{"jsonrpc":"2.0","id":"a","method":"ping"}"#)
+        server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
+        server.handle(#"{"jsonrpc":"2.0","id":3,"method":"no/such"}"#)
+        server.handle("not json")
+        server.handle(#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_project"}}"#)
+        let replies = try out.all.map { try JSON.parse($0) }
+        #expect(out.all.allSatisfy { !$0.contains("\n") }, "one message per line")
+        #expect(replies.count == 5)
+        #expect(replies[0]["id"] == "a" && replies[0]["result"] == [:])
+        let names = replies[1]["result"]?["tools"]?.array?.compactMap { $0["name"]?.string } ?? []
+        #expect(Set(names).isSuperset(of: ["get_project", "list_layer_types", "add_layer", "update_layer", "remove_layer",
+                                           "move_layer", "set_loop", "render_still", "check", "export"]))
+        for tool in replies[1]["result"]?["tools"]?.array ?? [] {
+            #expect(tool["inputSchema"]?["type"] == "object", "\(tool)")
+            #expect((tool["description"]?.string?.count ?? 0) > 20)
+        }
+        #expect(replies[2]["error"]?["code"] == -32601)
+        #expect(replies[3]["error"]?["code"] == -32700)
+        // A tool that can't run is an error result the assistant reads, not a protocol error.
+        #expect(replies[4]["result"]?["isError"] == true)
+        #expect(replies[4]["result"]?["content"]?.array?.first?["text"]?.string?.contains("open_project") == true)
+    }
+
+    @Test func aCancelledRequestGetsNoReply() {
+        let out = Lines()
+        let server = MCPServer(provider: AssistantTools(), name: "s", version: "1", send: out.append)
+        #expect(server.noteCancellation(#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}"#))
+        #expect(!server.noteCancellation(#"{"jsonrpc":"2.0","id":8,"method":"ping"}"#))
+        server.handle(#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"get_project"}}"#)
+        #expect(out.all.isEmpty)
+    }
+
+    // MARK: Layers
+
+    @Test func layersAreAddedChangedMovedAndRemovedInTheFile() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        let url = dir.file("Test.mbg")
+        #expect(FileManager.default.fileExists(atPath: url.appending(path: "thumbnail.png").path))
+
+        var r = t.call("add_layer", ["type": "snow", "settings": ["density": 60, "colors": ["#FFFFFF"]], "opacity": 0.7, "blend_mode": "screen"])
+        #expect(!r.isError, "\(r.text)")
+        r = t.call("add_layer", ["type": "embers", "name": "Sparks", "seed": 42])
+        #expect(!r.isError, "\(r.text)")
+        var p = try Project.load(from: url)
+        #expect(p.layers.map(\.content.type.id) == ["gradient", "snow", "embers"])
+        #expect(p.layers[1].content.number("density") == 60)
+        #expect(p.layers[1].content.colors("colors") == [RGB(1, 1, 1)])
+        #expect(p.layers[1].opacity == 0.7 && p.layers[1].blendMode == .screen)
+        #expect(p.layers[2].name == "Sparks" && p.layers[2].seed == 42)
+
+        r = t.call("update_layer", ["layer": "Sparks", "settings": ["density": 30], "visible": false])
+        #expect(!r.isError, "\(r.text)")
+        r = t.call("move_layer", ["layer": .string(p.layers[2].id.uuidString), "position": 1])
+        #expect(!r.isError, "\(r.text)")
+        p = try Project.load(from: url)
+        #expect(p.layers.map(\.name) == ["Background", "Sparks", "Snow"])
+        #expect(p.layers[1].content.number("density") == 30 && !p.layers[1].isVisible)
+
+        r = t.call("update_layer", ["layer": 0, "type": "mesh"])
+        #expect(!r.isError, "\(r.text)")
+        r = t.call("remove_layer", ["layer": 2])
+        #expect(!r.isError, "\(r.text)")
+        p = try Project.load(from: url)
+        #expect(p.layers.map(\.content.type.id) == ["mesh", "embers"])
+
+        #expect(t.call("add_layer", ["type": "snow", "position": 1]).isError == false)
+        #expect(try Project.load(from: url).layers[1].content.type.id == "snow")
+    }
+
+    @Test func valuesOutsideTheLimitsAreRefusedWithTheReason() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        let before = try t.project()
+        let cases: [(String, [String: JSON], String)] = [
+            ("add_layer", ["type": "snow", "settings": ["speed": 2]], "0.02 to 0.50"),
+            ("add_layer", ["type": "snow", "settings": ["colors": []]], "1 to 4"),
+            ("add_layer", ["type": "snow", "settings": ["colors": ["white"]]], "hex"),
+            ("add_layer", ["type": "snow", "settings": ["sparkle": 1]], "density"), // lists the settings
+            ("add_layer", ["type": "snow", "opacity": 1.5], "opacity"),
+            ("add_layer", ["type": "snow", "blend_mode": "overlay"], "screen"),
+            ("add_layer", ["type": "gradient"], "only be the background"),
+            ("add_layer", ["type": "glitter"], "snow"), // lists the types
+            ("add_layer", ["type": "snow", "colour": "#FFFFFF"], "no argument colour"),
+            ("update_layer", ["layer": 0, "settings": ["kind": "conic"]], "\"radial\""),
+            ("update_layer", ["layer": 0, "type": "snow"], "can't be the background"),
+            ("update_layer", ["layer": 5], "no layer 5"),
+            ("remove_layer", ["layer": 0], "background"),
+            ("set_loop", ["locked_duration": 90], "1 to 60"),
+            ("set_export", ["fps": 29], "24, 25, 30, 50, 60"),
+        ]
+        for (tool, args, expected) in cases {
+            let r = t.call(tool, args)
+            #expect(r.isError, "\(tool) \(args)")
+            #expect(r.text.contains(expected), "\(tool) \(args): \(r.text)")
+        }
+        #expect(try t.project() == before, "nothing was written")
+    }
+
+    @Test func speedsTheLoopSolverWouldPushPastTheirLimitAreRefused() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "snow", "settings": ["speed": 0.5]]).isError)
+        // A 1s loop needs at least a whole frame height of fall per second.
+        let r = t.call("set_loop", ["locked_duration": 1])
+        #expect(r.isError)
+        #expect(r.text.contains("fastest allowed"), "\(r.text)")
+        #expect(try t.project().loop.lockedDuration == nil)
+        #expect(!t.call("set_loop", ["locked_duration": 12]).isError)
+        #expect(!t.call("set_loop", ["locked_duration": .null]).isError)
+        #expect(try t.project().loop.lockedDuration == nil)
+    }
+
+    @Test func lockedLayersAreLeftAlone() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "snow"]).isError)
+        #expect(!t.call("add_layer", ["type": "dust"]).isError)
+        var p = try t.project()
+        p.layers[1].isLocked = true
+        try t.session!.commit(p, action: "lock")
+        for (tool, args) in [("update_layer", ["layer": 1, "opacity": 0.2]), ("remove_layer", ["layer": 1]),
+                             ("move_layer", ["layer": 1, "position": 2])] as [(String, [String: JSON])] {
+            let r = t.call(tool, args)
+            #expect(r.isError && r.text.contains("locked"), "\(tool): \(r.text)")
+        }
+        #expect(try t.project() == p)
+        // Other layers can still change, and move past it.
+        #expect(!t.call("move_layer", ["layer": 2, "position": 1]).isError)
+        #expect(try t.project().layers.map(\.content.type.id) == ["gradient", "dust", "snow"])
+    }
+
+    // MARK: Brightness and flashing
+
+    @Test func tooBrightIsRefusedButAnAlreadyBrightProjectCanStillChange() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir, comfort: true, background: "solid")
+        // A background is opaque and normal, not the type's overlay defaults (soft light, half opacity).
+        #expect(try t.project().layers[0].opacity == 1 && t.project().layers[0].blendMode == .normal)
+        let r = t.call("update_layer", ["layer": 0, "settings": ["colors": ["#F0F0F0"]]])
+        #expect(r.isError)
+        #expect(r.text.contains("too bright"), "\(r.text)")
+        #expect(try t.project().layers[0].content.colors("colors") == [RGB(hex: "#0E1A2B")!])
+
+        // The user made it bright themselves: other changes are allowed, but not brighter ones.
+        var p = try t.project()
+        p.layers[0].content.set("colors", [RGB(hex: "#C0C0C0")!])
+        try t.session!.commit(p, action: "user")
+        let ok = t.call("add_layer", ["type": "dust", "opacity": 0.3])
+        #expect(!ok.isError, "\(ok.text)")
+        #expect(ok.text.contains("as it was before"), "\(ok.text)")
+        #expect(t.call("update_layer", ["layer": 0, "settings": ["colors": ["#FFFFFF"]]]).isError)
+    }
+
+    // MARK: Images
+
+    @Test func imagesMustBeImportedFirst() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        var r = t.call("update_layer", ["layer": 0, "type": "image", "settings": ["image": "church.png"]])
+        #expect(r.isError && r.text.contains("import_image"), "\(r.text)")
+
+        let px = [SIMD4<Float>](repeating: SIMD4(0.1, 0.15, 0.2, 1), count: 64 * 36)
+        try #require(PNG.data(px, width: 64, height: 36)).write(to: dir.file("church.png"))
+        r = t.call("import_image", ["path": .string(dir.file("church.png").path)])
+        #expect(!r.isError, "\(r.text)")
+        let name = try #require(r.text.split(separator: "\"").dropFirst().first.map(String.init))
+        r = t.call("update_layer", ["layer": 0, "type": "image", "settings": ["image": .string(name)]])
+        #expect(!r.isError, "\(r.text)")
+        #expect(try t.project().images == [name])
+        #expect(FileManager.default.fileExists(atPath: dir.file("Test.mbg").appending(path: "assets/\(name)").path))
+    }
+
+    // MARK: Reading, rendering and checks
+
+    @Test func layerTypesComeFromTheirDeclarations() throws {
+        let t = AssistantTools()
+        let r = t.call("list_layer_types")
+        #expect(!r.isError)
+        let json = try JSON.parse(String(r.text.drop { $0 != "[" }))
+        let types = try #require(json.array)
+        #expect(types.compactMap { $0["id"]?.string } == LayerTypes.all.map(\.id))
+        for (info, type) in zip(types, LayerTypes.all) {
+            #expect(info["settings"]?.array?.compactMap { $0["id"]?.string } == type.params.map(\.id))
+            #expect(info["summary"]?.string?.isEmpty == false, "\(type.id) has a summary")
+        }
+        let snow = try JSON.parse(String(t.call("list_layer_types", ["types": ["snow"]]).text.drop { $0 != "[" }))
+        let speed = snow.array?.first?["settings"]?.array?.first { $0["id"] == "speed" }
+        #expect(speed?["min"] == 0.02 && speed?["max"] == 0.5)
+    }
+
+    @Test func getProjectShowsLayersAndThePlan() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "snow", "settings": ["speed": 0.1]]).isError)
+        let info = try JSON.parse(t.call("get_project").text)
+        #expect(info["layers"]?.array?.count == 2)
+        #expect(info["layers"]?.array?[1]["settings"]?["speed"] == 0.1)
+        #expect(info["layers"]?.array?[1]["loop"]?.string?.contains("2 cycles") == true)
+        #expect(info["loop"]?["duration"] == 20)
+        #expect(info["file"]?.string == dir.file("Test.mbg").path)
+    }
+
+    @Test func stillsAreReturnedAsImages() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        let r = t.call("render_still", ["phases": [0, 0.5], "height": 180])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.images.count == 2)
+        for png in r.images {
+            let src = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+            let img = try #require(CGImageSourceCreateImageAtIndex(src, 0, nil))
+            #expect(img.width == 320 && img.height == 180)
+        }
+        #expect(t.call("render_still", ["phases": [1.5]]).isError)
+    }
+
+    @Test func checkRunsLoopLimitAndComfortChecks() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "snow"]).isError)
+        #expect(!t.call("set_export", ["fps": 30]).isError)
+        let r = t.call("check")
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.hasPrefix("All checks pass."), "\(r.text)")
+        #expect(r.text.contains("Layer 1 (Snow): loops"), "\(r.text)")
+        #expect(r.text.contains("Brightness:") && r.text.contains("Flashing:"))
+    }
+
+    @Test func exportWritesAndChecksTheFile() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "dust"]).isError)
+        #expect(!t.call("set_export", ["resolution": "540", "fps": 24]).isError)
+        #expect(!t.call("set_loop", ["locked_duration": 2]).isError)
+        let progress = Lines()
+        let r = t.call("export", [:], context: ToolContext(progress: { f, _ in progress.append("\(f)") }))
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.contains("The file checks pass."), "\(r.text)")
+        #expect(FileManager.default.fileExists(atPath: dir.file("Test 540p24 2s.mp4").path))
+        let again = t.call("export")
+        #expect(again.isError && again.text.contains("overwrite"))
+    }
+}
+
+/// Collects sent lines, from any thread.
+final class Lines: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lines: [String] = []
+    var all: [String] { lock.withLock { lines } }
+    func append(_ s: String) { lock.withLock { lines.append(s) } }
+}

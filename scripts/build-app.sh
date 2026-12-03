@@ -18,10 +18,12 @@ BUNDLE_ID=$(sed -n 's/.*static let bundleIdentifier = "\(.*\)"/\1/p' Sources/Loo
 VERSION=$(sed -n 's/.*static let version = "\(.*\)"/\1/p' Sources/LoopCore/AppInfo.swift)
 BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 PRODUCT=SundayLoops   # the SwiftPM executable product
+MCP=sundayloops-mcp   # the MCP server for AI assistant control, beside the app's executable
 
 for arch in arm64 x86_64; do
     echo "Building ${arch}..."
     swift build -c release --product "$PRODUCT" --triple "$arch-apple-macosx15.0"
+    swift build -c release --product "$MCP" --triple "$arch-apple-macosx15.0"
 done
 
 APP="build/$NAME.app"
@@ -32,6 +34,10 @@ lipo -create \
     ".build/arm64-apple-macosx/release/$PRODUCT" \
     ".build/x86_64-apple-macosx/release/$PRODUCT" \
     -output "$APP/Contents/MacOS/$NAME"
+lipo -create \
+    ".build/arm64-apple-macosx/release/$MCP" \
+    ".build/x86_64-apple-macosx/release/$MCP" \
+    -output "$APP/Contents/MacOS/$MCP"
 
 # Shaders: the metallib is GPU bytecode, the same for both architectures.
 cmp -s .build/arm64-apple-macosx/release/SundayLoops_LoopRender.bundle/LoopShaders.metallib \
@@ -82,6 +88,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# Nested code first, then the app.
+codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/$MCP"
 codesign --force --sign - --timestamp=none "$APP"
 codesign --verify --strict --verbose=1 "$APP"
 
@@ -92,4 +100,5 @@ ditto -c -k --keepParent "$APP" "$ZIP"
 
 echo
 lipo -info "$APP/Contents/MacOS/$NAME"
+lipo -info "$APP/Contents/MacOS/$MCP"
 echo "Built $APP and $ZIP"

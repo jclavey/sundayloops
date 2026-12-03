@@ -161,6 +161,8 @@ public struct LayerType: Sendable, Identifiable {
     /// Stored in project files as the layer's `type`. Never change it.
     public var id: String
     public var name: String
+    /// One or two sentences on what it looks like, for the AI assistant's tools.
+    public var summary: String
     public var role: Role
     public var params: [ParamSpec]
     public var motion: MotionSpec
@@ -173,9 +175,9 @@ public struct LayerType: Sendable, Identifiable {
     /// One line under the motion settings, e.g. how the loop closes.
     public var motionNote: String
 
-    public init(id: String, name: String, role: Role, params: [ParamSpec], motion: MotionSpec, shader: String,
+    public init(id: String, name: String, summary: String = "", role: Role, params: [ParamSpec], motion: MotionSpec, shader: String,
                 defaultOpacity: Double = 1, defaultBlend: BlendMode = .normal, motionNote: String = "") {
-        self.id = id; self.name = name; self.role = role; self.params = params; self.motion = motion
+        self.id = id; self.name = name; self.summary = summary; self.role = role; self.params = params; self.motion = motion
         self.shader = shader; self.defaultOpacity = defaultOpacity; self.defaultBlend = defaultBlend
         self.motionNote = motionNote
     }

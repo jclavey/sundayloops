@@ -4,6 +4,7 @@ extension LayerType {
     public static let blobs = LayerType(
         id: "blobs",
         name: "Blurry blobs",
+        summary: "Blurry blobs: soft discs of colour that drift and swell.",
         role: .overlay,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 1, max: 5),

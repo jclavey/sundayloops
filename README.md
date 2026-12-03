@@ -11,10 +11,11 @@ SundayLoops is a Mac app for making short motion backgrounds that loop seamlessl
 - **Loop length is worked out for you.** Choose Shorter (about 10s), Balanced (about 20s) or Longer (about 30s), and the app finds a length that fits a whole number of turns of every moving layer, adjusting speeds by no more than 5% where it can. Or lock the length yourself.
 - **Export:** H.264 mp4 at up to 1920×1080 and 24 to 60 fps, using Apple's hardware encoder, with grain dither to stop dark gradients banding. Each export is checked afterwards for frame count, timing and the join.
 - **Projects** are saved as `.mbg` packages, which Finder shows as a single file. They save automatically and have undo and redo.
+- **AI assistant control (early):** describe a look to Claude Code and it builds the layers, through an MCP server inside the app. It can read the project, list the layer types and their settings, add, change, move and remove layers, set the loop and export settings, render stills to see what it made, run the loop checks and export. Changes that put a setting out of range, make the background too bright for lyrics or make it flash are refused, with the reason. For now it edits project files with the app closed.
 
 ### Planned
 
-Custom images, palettes, presets, Randomise, a final colour grade, text-safe dimming, and control from an AI assistant such as Claude Code.
+Custom images, palettes, presets, Randomise, a final colour grade, text-safe dimming, and AI assistant control of the running app (changes shown live in the preview, each undoable as one step).
 
 ## Requirements
 
@@ -55,6 +56,16 @@ swift build -c release --product looptool
 ```
 
 Run it with no arguments for the full list of commands.
+
+### AI assistant control (MCP)
+
+`sundayloops-mcp`, inside the app, is a [Model Context Protocol](https://modelcontextprotocol.io) server. Register it with Claude Code once:
+
+```sh
+claude mcp add sundayloops -- /Applications/SundayLoops.app/Contents/MacOS/sundayloops-mcp
+```
+
+Then ask Claude Code for a look, for example "make ~/Backgrounds/Advent.mbg: a deep blue mesh gradient with slow gold bokeh". It works on project files, so close the project in the app first. Without installing the app, `swift build -c release --product sundayloops-mcp` builds it in `.build/release/`.
 
 ## Licence
 

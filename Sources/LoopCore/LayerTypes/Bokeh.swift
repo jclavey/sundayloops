@@ -5,6 +5,7 @@ extension LayerType {
     public static let bokeh = LayerType(
         id: "bokeh",
         name: "Bokeh",
+        summary: "Bokeh: large out-of-focus discs of light that drift slowly and fade in and out.",
         role: .overlay,
         params: [
             ParticleSettings.colors(["#CEA753", "#6F9AC1", "#F7E3B1"]),

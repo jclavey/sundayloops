@@ -5,6 +5,7 @@ extension LayerType {
     public static let solid = LayerType(
         id: "solid",
         name: "Solid colour",
+        summary: "One flat colour. As an overlay it tints what's below through its blend mode (multiply or soft light, say).",
         role: .either,
         params: [
             // A one-colour palette, so changing the background's type keeps its first colour.

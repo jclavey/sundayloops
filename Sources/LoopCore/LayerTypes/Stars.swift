@@ -6,6 +6,7 @@ extension LayerType {
     public static let stars = LayerType(
         id: "stars",
         name: "Starfield",
+        summary: "Starfield: points of light on depth planes that twinkle and drift with parallax; the brightest can have a cross-shaped glint.",
         role: .overlay,
         params: [
             ParticleSettings.colors(["#FFFFFF", "#CFE0FF", "#FFE7C2"]),

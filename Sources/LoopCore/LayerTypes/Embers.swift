@@ -5,6 +5,7 @@ extension LayerType {
     public static let embers = LayerType(
         id: "embers",
         name: "Embers",
+        summary: "Embers: small glowing sparks that rise, flicker and burn out.",
         role: .overlay,
         params: [
             ParticleSettings.colors(["#FFB347", "#FF6A1A", "#FFD27A"]),

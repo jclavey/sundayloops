@@ -5,6 +5,7 @@ extension LayerType {
     public static let image = LayerType(
         id: "image",
         name: "Image",
+        summary: "A still image filling the frame, with an optional slow pan and zoom, blur, darken, and tint or duotone.",
         role: .background,
         params: [
             ParamSpec("image", "Image", .image, default: .choice(""), group: "Image"),

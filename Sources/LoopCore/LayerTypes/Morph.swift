@@ -4,6 +4,7 @@ extension LayerType {
     public static let morph = LayerType(
         id: "morph",
         name: "Morphing colour",
+        summary: "Morphing colour: domain-warped noise in a palette, drifting organically.",
         role: .overlay,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 2, max: 4),

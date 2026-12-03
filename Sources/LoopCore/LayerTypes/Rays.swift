@@ -4,6 +4,7 @@ extension LayerType {
     public static let rays = LayerType(
         id: "rays",
         name: "Light rays",
+        summary: "Light rays: shafts of light fanning out from a point, shimmering.",
         role: .overlay,
         params: [
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#F7E3B1")!]),

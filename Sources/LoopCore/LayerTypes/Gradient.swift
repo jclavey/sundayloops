@@ -4,6 +4,7 @@ extension LayerType {
     public static let gradient = LayerType(
         id: "gradient",
         name: "Gradient",
+        summary: "Linear or radial gradient of 2 to 4 colours. A linear one can rotate; a radial one's centre can circle.",
         role: .background,
         params: [
             ParamSpec("kind", "Kind", .choice([Choice("linear", "Linear"), Choice("radial", "Radial")]),

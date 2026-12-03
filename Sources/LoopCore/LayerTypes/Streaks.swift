@@ -4,6 +4,7 @@ extension LayerType {
     public static let streaks = LayerType(
         id: "streaks",
         name: "Light streaks",
+        summary: "Light streaks: thin lines of light with fading tails, travelling in lanes.",
         role: .overlay,
         params: [
             ParamSpec("colors", "Colours", .colors(min: 1, max: 4),
