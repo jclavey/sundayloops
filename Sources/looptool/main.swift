@@ -23,6 +23,9 @@ usage:
                                                      low-frequency error vs ideal ("-": before encoding)
   looptool raw <project.json> <out.yuv> [--count N] [dither options]   NV12 frames, to compare encoders
   looptool gpu                                       show the GPUs and which one is used
+  looptool presets <out-folder> [--height H]         still, limits and comfort for every built-in preset
+  looptool randomise <project> <out-folder> [--strength subtle|balanced|bold] [--seed N] [--count N]
+                                                     checked variations, as stills and projects
 
 dither options: --no-dither  --dither CODES  --grain PIXELS  --frame-dither
 """
@@ -190,6 +193,46 @@ case "gpu":
         print("\(d.name)\(d.isLowPower ? " (low power)" : "")\(d.isHeadless ? " (headless)" : "")")
     }
     print("Using: \(GPU.preferredDevice()?.name ?? "none")")
+
+case "presets":
+    let height = Int(option("--height") ?? "270") ?? 270
+    guard args.count == 1 else { fail(usage) }
+    let out = URL(fileURLWithPath: args[0])
+    try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+    let r = makeRenderer()
+    var allPass = true
+    for preset in Presets.builtIn {
+        let p = preset.project
+        let plan = p.loopPlan()
+        let w = height * 16 / 9
+        try writePNG(r.renderPixels(p, phase: 0.3, plan: plan, width: w, height: height), width: w, height: height,
+                     to: out.appending(path: "\(preset.id).png"))
+        let problems = Limits.problems(in: p)
+        let c = ComfortCheck.run(renderer: r, project: p, plan: plan)
+        allPass = allPass && problems.isEmpty && c.passes
+        print(String(format: "%-20@ %5.1fs  brightest %.3f%@%@", preset.id as NSString, plan.duration, c.brightestMean,
+                     c.passes ? "" : "  COMFORT FAIL", problems.isEmpty ? "" : "  LIMITS: " + problems.map(\.description).joined(separator: "; ")))
+    }
+    exit(allPass ? 0 : 2)
+
+case "randomise":
+    let strength = RandomStrength(rawValue: option("--strength") ?? "subtle") ?? .subtle
+    let seed = UInt32(option("--seed") ?? "1") ?? 1
+    let count = Int(option("--count") ?? "6") ?? 6
+    guard args.count == 2 else { fail(usage) }
+    let p = loadProject(args[0])
+    let out = URL(fileURLWithPath: args[1])
+    try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+    let r = makeRenderer()
+    let start = Date()
+    let found = SafeRandomiser.variations(of: p, count: count, strength: strength, seed: seed, renderer: r)
+    for (i, v) in found.enumerated() {
+        try writePNG(r.renderPixels(v.project, phase: 0.3, plan: v.project.loopPlan(), width: 480, height: 270),
+                     width: 480, height: 270, to: out.appending(path: "\(i)-seed\(v.seed).png"))
+        try ProjectFile.save(v.project, to: out.appending(path: "\(i)-seed\(v.seed).json"))
+        print(String(format: "%d seed %u: brightest %.3f", i, v.seed, v.comfort.brightestMean))
+    }
+    print(String(format: "%d of %d found in %.1fs", found.count, count, Date().timeIntervalSince(start)))
 
 case "still":
     let phase = Double(option("--phase") ?? "0") ?? 0

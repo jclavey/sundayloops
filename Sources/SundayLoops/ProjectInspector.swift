@@ -44,8 +44,28 @@ struct ProjectInspector: View {
                     Spacer()
                     ColorWell(color: $model.project.grade.tint)
                 }
-                Button("Reset Grade") { model.perform("Reset Grade") { $0.grade = Grade() } }
-                    .disabled(model.project.grade.isNeutral)
+                Button("Reset Grade") {
+                    // Text-safe dimming has its own section, so it's kept.
+                    model.perform("Reset Grade") { p in
+                        var g = Grade()
+                        g.textSafe = p.grade.textSafe
+                        g.textSafeAmount = p.grade.textSafeAmount
+                        p.grade = g
+                    }
+                }
+                .disabled(Grade.settings.allSatisfy { model.project.grade[keyPath: $0.keyPath] == 0 })
+            }
+
+            Section("Text safe") {
+                Picker("Dim", selection: $model.project.grade.textSafe) {
+                    ForEach(TextSafeArea.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                if model.project.grade.textSafe != .off {
+                    LabeledSlider("Amount", value: $model.project.grade.textSafeAmount, range: Grade.textSafeAmountRange)
+                }
+                Text("Darkens where the lyrics go. Turn on Lyrics below the preview to see sample text there.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(14)

@@ -129,6 +129,8 @@ extension Grade {
     var json: JSON {
         var o: [String: JSON] = ["tint": .string(tint.hex)]
         for s in Grade.settings { o[s.id] = .number(self[keyPath: s.keyPath]) }
+        o["textSafe"] = .string(textSafe.rawValue)
+        o["textSafeAmount"] = .number(textSafeAmount)
         if isNeutral { o["note"] = "neutral: no change" }
         return .object(o)
     }

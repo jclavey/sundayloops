@@ -24,7 +24,9 @@ struct GradeUniforms {
     float saturation;   // chroma scale - 1
     float tintAmount;
     float vignette;
-    float pad;
+    float textSafeAmount;
+    uint textSafeArea;  // TEXT_SAFE_* in Output.metal
+    uint pad0, pad1, pad2;
 };
 
 struct OutputUniforms {

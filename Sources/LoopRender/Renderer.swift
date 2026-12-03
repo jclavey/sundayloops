@@ -147,7 +147,8 @@ public final class Renderer: @unchecked Sendable {
             var g = GradeUniforms(
                 tint: SIMD4(Float(t.x), Float(t.y), Float(t.z), 0), size: SIMD2(Float(width), Float(height)),
                 brightness: Float(grade.brightness), contrast: Float(grade.contrast),
-                saturation: Float(grade.saturation), tintAmount: Float(grade.tintAmount), vignette: Float(grade.vignette))
+                saturation: Float(grade.saturation), tintAmount: Float(grade.tintAmount), vignette: Float(grade.vignette),
+                textSafeAmount: grade.dimsText ? Float(grade.textSafeAmount) : 0, textSafeArea: grade.textSafe.shaderIndex)
             enc.setComputePipelineState(gradePSO)
             enc.setTexture(src, index: 0)
             enc.setTexture(dst, index: 1)

@@ -144,6 +144,10 @@ public enum Limits {
                 out.append(LimitProblem("grade › " + s.id, "must be from \(ParamSpec.show(s.range.lowerBound, "%g")) to \(ParamSpec.show(s.range.upperBound, "%g")); got \(ParamSpec.show(v, "%g"))"))
             }
         }
+        let dim = project.grade.textSafeAmount
+        if !(dim.isFinite && Grade.textSafeAmountRange.contains(dim)) {
+            out.append(LimitProblem("grade › textSafeAmount", "must be from 0 to 1; got \(ParamSpec.show(dim, "%g"))"))
+        }
         if let lock = project.loop.lockedDuration {
             let r = LoopSolver.minDuration...LoopSolver.maxDuration
             if !(lock.isFinite && r.contains(lock)) {

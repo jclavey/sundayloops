@@ -124,7 +124,7 @@ extension AppModel {
 
     /// Before replacing an untitled project with changes, offer to save it.
     /// Returns false if the user cancels.
-    private func confirmDiscardUntitled() -> Bool {
+    func confirmDiscardUntitled() -> Bool {
         guard fileURL == nil, isEdited else {
             autosave()
             return true
@@ -191,7 +191,7 @@ extension AppModel {
         }
     }
 
-    private func replace(with p: Project, url: URL?) {
+    func replace(with p: Project, url: URL?) {
         withoutRecording { project = p }
         fileURL = url
         isEdited = false

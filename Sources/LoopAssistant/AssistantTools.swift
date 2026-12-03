@@ -17,6 +17,8 @@ public final class AssistantTools: ToolProvider {
     /// Run the brightness and flash checks on every change. Tests turn this
     /// off where it isn't what they test, to save time.
     public var checksComfort = true
+    /// Where the user's own presets are (the app's, by default).
+    public var userPresets = UserPresets.standard
 
     private var previewRenderer: Renderer?
     private var checkRenderer: Renderer?
@@ -35,9 +37,10 @@ public final class AssistantTools: ToolProvider {
         particles composited on top in order. Every layer loops; the loop length is chosen by the loop solver \
         from the layers' speeds and the loop settings, so it changes as layers change.
 
-        Typical use: open_project or create_project; list_layer_types to see what's available and each \
+        Typical use: open_project, or create_project (from a preset in list_presets is a quick start); list_layer_types to see what's available and each \
         setting's range; add_layer and update_layer to build the look; render_still to see it (do look, at a \
-        few phases); check before export; export. Keep backgrounds dark and calm so white lyrics stay readable.
+        few phases); check before export; export. Keep backgrounds dark and calm so white lyrics stay readable. \
+        randomise gives checked variations of the design; set_text_safe dims where the lyrics go.
 
         If the SundayLoops app is running, the tools work on the project open in it: changes show live in its \
         preview and each can be undone there, and open_project and create_project open the file in the app. \
@@ -78,22 +81,24 @@ public final class AssistantTools: ToolProvider {
         [
             ToolSpec("open_project", "Open a SundayLoops project (.mbg package, or project .json) for the other tools to work on. Returns the project, as get_project.",
                      Self.schema(["path": ["type": "string", "description": "Path to the .mbg or .json file"]], required: ["path"])),
-            ToolSpec("create_project", "Create a new project file with just a background layer, and open it. Refuses to replace an existing file.",
+            ToolSpec("create_project", "Create a new project file, with just a background layer or from a preset, and open it. Refuses to replace an existing file.",
                      Self.schema([
                         "path": ["type": "string", "description": "Where to save it, ending .mbg (or .json for a bare project file)"],
                         "name": ["type": "string", "description": "Project name; used in export file names. Defaults to the file name"],
                         "background": ["type": "string", "description": "Layer type id for the background (see list_layer_types; default gradient)"],
                         "settings": Self.layerFields["settings"]!,
+                        "preset": ["type": "string", "description": "Start from this project preset (an id from list_presets) instead of a bare background"],
                      ], required: ["path"])),
             ToolSpec("get_project", "The open project: every layer with all its settings, the loop settings and the length the loop solver chose, export settings, and any limits the project already breaks.",
                      Self.schema([:])),
             ToolSpec("list_layer_types", "The layer types: what each looks like, whether it can be the background or go above it, how it moves and loops, and every setting with its range, choices, unit and default.",
                      Self.schema(["types": ["type": "array", "items": ["type": "string"], "description": "Only these type ids (default: all)"]])),
-            ToolSpec("add_layer", "Add a layer above the background. Returns its index and id.",
+            ToolSpec("add_layer", "Add a layer above the background, of a type or from one of the user's layer presets. Returns its index and id.",
                      Self.schema(Self.layerFields.merging([
                         "type": ["type": "string", "description": "Layer type id (see list_layer_types)"],
+                        "preset": ["type": "string", "description": "Instead of type: a layer preset id from list_presets"],
                         "position": ["type": "integer", "minimum": 1, "description": "Stack index to insert at: 1 is just above the background. Default: the top"],
-                     ]) { $1 }, required: ["type"])),
+                     ]) { $1 })),
             ToolSpec("update_layer", "Change a layer: its settings, name, opacity, blend mode, seed or visibility, or its type (settings both types share, such as colours, are kept). Locked layers can't be changed.",
                      Self.schema(Self.layerFields.merging([
                         "layer": Self.layerRef,
@@ -136,6 +141,26 @@ public final class AssistantTools: ToolProvider {
                         "vignette": ["type": "number", "minimum": 0, "maximum": 1],
                         "reset": ["type": "boolean", "description": "Start from no change before applying the others"],
                      ])),
+            ToolSpec("set_text_safe", "Text-safe dimming: darkens the area where the lyrics go, with soft edges, so they stay readable. Part of the final grade.",
+                     Self.schema([
+                        "area": ["type": "string", "enum": .array(TextSafeArea.allCases.map { .string($0.rawValue) }),
+                                 "description": "centre (a soft oval over the middle), lowerThird (a soft band across the bottom third) or off"],
+                        "amount": ["type": "number", "minimum": 0, "maximum": 1, "description": "How much to darken it: 1 takes off 70% of the light (default 0.5)"],
+                     ])),
+            ToolSpec("randomise", "Randomise the design: new seeds and settings moved from their current values, keeping the layer types. subtle (default) keeps the look; balanced also turns the palette's hues a little; bold moves settings further, may change choices, and takes a new random palette. Locked layers are left alone. Variations that break a limit, are too bright or flash are skipped. Returns the seed, which reproduces it from the same project.",
+                     Self.schema([
+                        "strength": ["type": "string", "enum": .array(RandomStrength.allCases.map { .string($0.rawValue) })],
+                        "layer": ["type": ["integer", "string"], "description": "Only this layer (index, id or name); the palette is kept"],
+                        "seed": ["type": "integer", "minimum": 1, "maximum": .number(Double(UInt32.max))],
+                     ])),
+            ToolSpec("list_presets", "Presets: built-in designs to start a project from (create_project's preset), and the user's own project and layer presets (a layer preset adds with add_layer's preset).",
+                     Self.schema([:])),
+            ToolSpec("save_preset", "Save the open project, or one of its layers (not the background), as one of the user's presets, which then appears in the app's preset gallery.",
+                     Self.schema([
+                        "name": ["type": "string"],
+                        "layer": ["type": ["integer", "string"], "description": "Save just this layer (index, id or name)"],
+                        "replace": ["type": "boolean", "description": "Replace a preset of the same name (default false)"],
+                     ], required: ["name"])),
             ToolSpec("render_still", "Render frames of the open project as PNG images, to see what it looks like. Phase 0 is the start of the loop and 1 the end (the same as 0). Look at a few phases to see the motion.",
                      Self.schema([
                         "phases": ["type": "array", "items": ["type": "number", "minimum": 0, "maximum": 1], "maxItems": 4,
@@ -179,6 +204,10 @@ public final class AssistantTools: ToolProvider {
             case "list_palettes": return listPalettes()
             case "set_palette": return try setPalette(a)
             case "set_grade": return try setGrade(a)
+            case "set_text_safe": return try setTextSafe(a)
+            case "randomise": return try randomise(a)
+            case "list_presets": return listPresets()
+            case "save_preset": return try savePreset(a)
             case "render_still": return try renderStill(a)
             case "check": return try check()
             case "export": return try export(a, context: context)
@@ -238,20 +267,36 @@ public final class AssistantTools: ToolProvider {
         guard FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path) else {
             throw ToolError("The folder \(url.deletingLastPathComponent().path) doesn't exist")
         }
-        let typeID = try a.string("background") ?? LayerType.gradient.id
-        let type = try layerType(typeID)
-        guard type.canBeBackground else {
-            throw ToolError("\(type.id) can't be the background; backgrounds are \(LayerTypes.all.filter(\.canBeBackground).map(\.id).joined(separator: ", "))")
-        }
-        // A background is opaque and normal, whatever the type's defaults as an overlay.
-        var bg = Layer(name: "Background", seed: UInt32.random(in: 1...UInt32.max), content: .linked(type))
-        if let settings = try a.object("settings") { try apply(settings, to: &bg.content) }
         let name = try a.string("name") ?? url.deletingPathExtension().lastPathComponent
-        let p = Project(name: name, layers: [bg])
-        let s = fileSession(url)
+        var p: Project
+        var assetsFrom: URL?
+        if let presetID = try a.string("preset") {
+            if a["background"] != nil || a["settings"] != nil { throw ToolError("Give a preset, or a background and settings, not both") }
+            let preset = try findPreset(presetID)
+            guard preset.kind == .project else { throw ToolError("\(presetID) is a layer preset: add it with add_layer's preset") }
+            p = preset.newProject()
+            p.name = name
+            assetsFrom = preset.url
+        } else {
+            let typeID = try a.string("background") ?? LayerType.gradient.id
+            let type = try layerType(typeID)
+            guard type.canBeBackground else {
+                throw ToolError("\(type.id) can't be the background; backgrounds are \(LayerTypes.all.filter(\.canBeBackground).map(\.id).joined(separator: ", "))")
+            }
+            // A background is opaque and normal, whatever the type's defaults as an overlay.
+            var bg = Layer(name: "Background", seed: UInt32.random(in: 1...UInt32.max), content: .linked(type))
+            if let settings = try a.object("settings") { try apply(settings, to: &bg.content) }
+            p = Project(name: name, layers: [bg])
+        }
         let problems = Limits.problems(in: p)
         if !problems.isEmpty { throw ToolError(refusal(problems.map(\.description))) }
-        try s.commit(p, replacing: nil, action: "Create Project")
+        if let assetsFrom {
+            // A user preset's images come with it.
+            let thumb = ProjectFile.isPackage(url) ? (try? renderer(for: assetsFrom))?.thumbnailPNG(p) : nil
+            try ProjectFile.save(p, to: url, thumbnailPNG: thumb, assetsFrom: assetsFrom)
+        } else {
+            try fileSession(url).commit(p, replacing: nil, action: "Create Project")
+        }
         session = try open(url)
         return .text("Created \(url.path).\n" + p.info(file: url).pretty())
     }
@@ -282,11 +327,25 @@ public final class AssistantTools: ToolProvider {
     // MARK: Layers
 
     func addLayer(_ a: Args) throws -> ToolResult {
-        let type = try layerType(try a.required("type"))
-        guard type.canBeOverlay else {
-            throw ToolError("\(type.id) can only be the background; change the background's type with update_layer (layer 0, type \"\(type.id)\") instead")
+        var layer: Layer
+        switch (try a.string("type"), try a.string("preset")) {
+        case (let typeID?, nil):
+            let type = try layerType(typeID)
+            guard type.canBeOverlay else {
+                throw ToolError("\(type.id) can only be the background; change the background's type with update_layer (layer 0, type \"\(type.id)\") instead")
+            }
+            layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max), followingPalette: true)
+        case (nil, let presetID?):
+            let preset = try findPreset(presetID)
+            guard let l = preset.newLayer() else { throw ToolError("\(presetID) is a project preset: start a project from it with create_project's preset") }
+            layer = l
+            layer.name = preset.name
+            if let from = preset.url, let to = try requireSession().assetFolder, !preset.project.images.isEmpty {
+                try ImageAssets.bringImages(of: preset.project, from: ImageAssets.folder(forProjectAt: from), to: to)
+            }
+        default:
+            throw ToolError("Give a layer type, or a layer preset, but not both")
         }
-        var layer = Layer(type, seed: UInt32.random(in: 1...UInt32.max), followingPalette: true)
         try applyFields(a, to: &layer)
         let position = try a.int("position")
         var index = 0
@@ -481,6 +540,116 @@ public final class AssistantTools: ToolProvider {
             if let tint { p.grade.tint = tint }
             return ("Grade: " + p.grade.json.compact(), "Change Grade")
         }
+    }
+
+    func setTextSafe(_ a: Args) throws -> ToolResult {
+        var area: TextSafeArea?
+        if let s = try a.string("area") {
+            guard let v = TextSafeArea(rawValue: s) else {
+                throw ToolError("area must be one of \(TextSafeArea.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            area = v
+        }
+        let amount = try a.number("amount")
+        if let amount, !Grade.textSafeAmountRange.contains(amount) { throw ToolError("amount must be from 0 to 1; got \(amount)") }
+        return try change { p in
+            if let area { p.grade.textSafe = area }
+            if let amount { p.grade.textSafeAmount = amount }
+            let g = p.grade
+            let what = g.dimsText
+                ? "Text-safe dimming: \(g.textSafe.label.lowercased()), amount \(String(format: "%.2f", g.textSafeAmount))."
+                : "Text-safe dimming is off."
+            return (what, "Change Text-Safe Dimming")
+        }
+    }
+
+    func randomise(_ a: Args) throws -> ToolResult {
+        let s = try requireSession()
+        let p = try s.current()
+        var strength = RandomStrength.subtle
+        if let st = try a.string("strength") {
+            guard let v = RandomStrength(rawValue: st) else {
+                throw ToolError("strength must be one of \(RandomStrength.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            strength = v
+        }
+        var scope = RandomScope.project
+        var what = "the design"
+        if a["layer"] != nil {
+            let i = try layerIndex(a["layer"], in: p)
+            try requireUnlocked(p.layers[i], i)
+            scope = .layer(p.layers[i].id)
+            what = "layer \(i) (\(p.layers[i].name))"
+        } else if p.layers.allSatisfy(\.isLocked) && strength == .subtle {
+            throw ToolError("Every layer is locked, so there's nothing to randomise")
+        }
+        let seed = try a.int("seed").map { UInt32(truncatingIfNeeded: $0) } ?? UInt32.random(in: 1...UInt32.max)
+        let r = try renderer(for: s.fileURL)
+        r.assetFolder = s.assetFolder
+        guard let v = SafeRandomiser.variations(of: p, count: 1, strength: strength, scope: scope, seed: seed, renderer: r).first else {
+            throw ToolError("No variation passed the limits from seed \(seed). Try another seed, a gentler strength, or one layer.")
+        }
+        // Already checked: don't render it again.
+        if checksComfort, var key = try? v.project.jsonData() {
+            key.append(Data((s.assetFolder?.path ?? "").utf8))
+            comfortCache[key] = v.comfort
+        }
+        let locked = p.layers.filter(\.isLocked).map(\.name)
+        return try change { project in
+            guard project == p else { throw ToolError.changedMeanwhile }
+            project = v.project
+            var summary = "Randomised \(what) (\(strength.rawValue), seed \(v.seed))."
+            if !locked.isEmpty && scope == .project { summary += " Left locked layers alone: \(locked.joined(separator: ", "))." }
+            if v.project.palette != p.palette { summary += " Palette: \(v.project.palette.map(\.hex).joined(separator: ", "))." }
+            return (summary + " Look at it with render_still.", "Randomise")
+        }
+    }
+
+    func findPreset(_ id: String) throws -> Preset {
+        if let p = Presets.find(id) ?? userPresets.find(id) { return p }
+        let ids = Presets.builtIn.map(\.id) + userPresets.list().map(\.id)
+        throw ToolError("No preset \"\(id)\"; they are \(ids.joined(separator: ", "))")
+    }
+
+    func listPresets() -> ToolResult {
+        func entry(_ p: Preset) -> JSON {
+            var o: [String: JSON] = ["id": .string(p.id), "name": .string(p.name), "kind": .string(p.kind.rawValue),
+                                     "group": .string(p.group),
+                                     "layers": .array(p.project.layers.map { .string($0.content.type.id) })]
+            if !p.summary.isEmpty { o["summary"] = .string(p.summary) }
+            if p.kind == .project { o["palette"] = .array(p.project.palette.map { .string($0.hex) }) }
+            return .object(o)
+        }
+        return .text(JSON.object([
+            "builtIn": .array(Presets.builtIn.map(entry)),
+            "yours": .array(userPresets.list().map(entry)),
+        ]).pretty())
+    }
+
+    func savePreset(_ a: Args) throws -> ToolResult {
+        let s = try requireSession()
+        let p = try s.current()
+        let name = try a.required("name")
+        let replace = try a.bool("replace") ?? false
+        let r = try renderer(for: s.fileURL)
+        r.assetFolder = s.assetFolder
+        let preset: Preset
+        do {
+            if a["layer"] != nil {
+                let i = try layerIndex(a["layer"], in: p)
+                guard i > 0 else { throw ToolError("The background can't be saved as a layer preset; save the whole project instead") }
+                var solo = p
+                solo.layers = [Layer(name: "Background", content: LayerContent(.solid, ["colors": .colors([RGB(hex: "#0B0F17")!])])), p.layers[i]]
+                preset = try userPresets.save(layer: p.layers[i], palette: p.palette, name: name, thumbnailPNG: r.thumbnailPNG(solo),
+                                              images: s.assetFolder, replace: replace)
+            } else {
+                preset = try userPresets.save(project: p, name: name, thumbnailPNG: r.thumbnailPNG(p), images: s.assetFolder,
+                                              replace: replace)
+            }
+        } catch let e as PresetError {
+            throw ToolError(e.description + (e.description.contains("already") ? "; set replace to true to replace it" : ""))
+        }
+        return .text("Saved the \(preset.kind == .layer ? "layer" : "project") preset \"\(preset.name)\" (id \(preset.id)). It's in the app's preset gallery.")
     }
 
     // MARK: Rendering, checks and export

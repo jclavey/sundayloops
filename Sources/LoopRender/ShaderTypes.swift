@@ -20,7 +20,9 @@ struct GradeUniforms {
     var saturation: Float
     var tintAmount: Float
     var vignette: Float
-    var pad: Float = 0
+    var textSafeAmount: Float
+    var textSafeArea: UInt32
+    var pad0: UInt32 = 0, pad1: UInt32 = 0, pad2: UInt32 = 0
 }
 
 struct OutputUniforms {
@@ -35,6 +37,6 @@ enum ShaderLayout {
     static let expected: [(String, Int, Int)] = [
         ("LayerUniforms", MemoryLayout<LayerUniforms>.stride, 32),
         ("OutputUniforms", MemoryLayout<OutputUniforms>.stride, 16),
-        ("GradeUniforms", MemoryLayout<GradeUniforms>.stride, 48),
+        ("GradeUniforms", MemoryLayout<GradeUniforms>.stride, 64),
     ]
 }

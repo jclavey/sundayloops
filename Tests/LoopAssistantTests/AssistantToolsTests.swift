@@ -364,3 +364,96 @@ final class Lines: @unchecked Sendable {
         #expect(t.call("list_palettes").text.contains("Pentecost"))
     }
 }
+
+@Suite(.serialized) struct PresetAndRandomiseToolTests {
+    func tools(_ dir: TempDir) -> AssistantTools {
+        let t = AssistantTools()
+        t.checksComfort = false
+        t.userPresets = UserPresets(folder: dir.file("Presets"))
+        return t
+    }
+
+    @Test func createFromAPresetAndSaveYourOwn() throws {
+        let dir = TempDir()
+        let t = tools(dir)
+        let list = try JSON.parse(t.call("list_presets").text)
+        #expect(list["builtIn"]?.array?.count == Presets.builtIn.count)
+        #expect(list["yours"]?.array?.isEmpty == true)
+
+        var r = t.call("create_project", ["path": .string(dir.file("A.mbg").path), "preset": "golden-bokeh"])
+        #expect(!r.isError, "\(r.text)")
+        var p = try t.project()
+        #expect(p.name == "A")
+        #expect(p.layers.map(\.content.type.id) == ["gradient", "bokeh", "dust"])
+        #expect(p.palette == Palettes.find("midnight-gold")!.colors)
+
+        r = t.call("create_project", ["path": .string(dir.file("B.mbg").path), "preset": "neon", ])
+        #expect(r.isError && r.text.contains("golden-bokeh"), "\(r.text)")
+        r = t.call("create_project", ["path": .string(dir.file("B.mbg").path), "preset": "golden-bokeh", "background": "mesh"])
+        #expect(r.isError && r.text.contains("not both"))
+
+        // Save the bokeh as a layer preset and the project as a project preset.
+        #expect(!t.call("save_preset", ["name": "Soft lights", "layer": "Bokeh"]).isError)
+        #expect(t.call("save_preset", ["name": "Soft lights", "layer": "Bokeh"]).text.contains("replace"))
+        #expect(t.call("save_preset", ["name": "x", "layer": 0]).isError)
+        #expect(!t.call("save_preset", ["name": "My bokeh"]).isError)
+        let yours = try JSON.parse(t.call("list_presets").text)["yours"]?.array ?? []
+        #expect(yours.compactMap { $0["id"]?.string } == ["user/project/My bokeh", "user/layer/Soft lights"])
+
+        // Use them.
+        r = t.call("create_project", ["path": .string(dir.file("C.mbg").path), "preset": "user/project/My bokeh"])
+        #expect(!r.isError, "\(r.text)")
+        #expect(try t.project().layers.map(\.content) == p.layers.map(\.content))
+        r = t.call("add_layer", ["preset": "user/layer/Soft lights", "opacity": 0.3])
+        #expect(!r.isError, "\(r.text)")
+        p = try t.project()
+        #expect(p.layers.last?.name == "Soft lights" && p.layers.last?.opacity == 0.3)
+        #expect(p.layers.last?.content == p.layers[1].content)
+        #expect(t.call("add_layer", ["preset": "golden-bokeh"]).text.contains("project preset"))
+        #expect(t.call("add_layer", ["preset": "user/layer/Soft lights", "type": "snow"]).isError)
+    }
+
+    @Test func randomiseIsReproducibleAndRespectsLocks() throws {
+        let dir = TempDir()
+        let t = tools(dir)
+        t.checksComfort = true
+        #expect(!t.call("create_project", ["path": .string(dir.file("R.mbg").path), "preset": "midnight-silk"]).isError)
+        #expect(!t.call("update_layer", ["layer": 1, "settings": [:]]).isError)
+        let before = try t.project()
+        var lockedP = before
+        lockedP.layers[1].isLocked = true
+        try t.session!.commit(lockedP, replacing: before, action: "Lock")
+
+        var r = t.call("randomise", ["strength": "balanced", "seed": 77])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.contains("seed") && r.text.contains("Left locked layers alone: Aurora"), "\(r.text)")
+        let after = try t.project()
+        #expect(after.layers[1] == lockedP.layers[1])
+        #expect(after.layers[0] != lockedP.layers[0])
+        // The seed reproduces it.
+        let seed = UInt32(r.text.components(separatedBy: "seed ")[1].prefix { $0.isNumber })!
+        #expect(after == Randomiser.variation(of: lockedP, seed: seed, strength: .balanced))
+
+        r = t.call("randomise", ["layer": 1])
+        #expect(r.isError && r.text.contains("locked"))
+        r = t.call("randomise", ["layer": 2, "strength": "bold"])
+        #expect(!r.isError, "\(r.text)")
+        let one = try t.project()
+        #expect(one.palette == after.palette && one.layers[0] == after.layers[0] && one.layers[2] != after.layers[2])
+        #expect(t.call("randomise", ["strength": "wild"]).isError)
+    }
+
+    @Test func textSafeDimming() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        var r = t.call("set_text_safe", ["area": "lowerThird", "amount": 0.6])
+        #expect(!r.isError && r.text.contains("lower third"), "\(r.text)")
+        #expect(try t.project().grade.textSafe == .lowerThird)
+        #expect(try t.project().grade.textSafeAmount == 0.6)
+        #expect(t.call("set_text_safe", ["amount": 2]).isError)
+        #expect(t.call("set_text_safe", ["area": "top"]).isError)
+        r = t.call("set_text_safe", ["area": "off"])
+        #expect(r.text.contains("off"))
+        #expect(try JSON.parse(t.call("get_project").text)["grade"]?["textSafe"] == "off")
+    }
+}

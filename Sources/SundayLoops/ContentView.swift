@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("showSampleLyrics") private var showLyrics = false
 
     var body: some View {
         @Bindable var model = model
@@ -19,6 +20,7 @@ struct ContentView: View {
                     .background(Theme.panel)
                 PreviewView(model: model)
                     .background(Color.black)
+                    .overlay { if showLyrics { SampleLyrics(area: model.project.grade.textSafe) } }
                 Inspector()
                     .frame(width: 290)
                     .background(Theme.panel)
@@ -32,6 +34,10 @@ struct ContentView: View {
         .background(Theme.background)
         .toolbar {
             ToolbarItem(placement: .navigation) {
+                Button { model.showPresets = true } label: { Label("Presets", systemImage: "square.grid.2x2") }
+                    .help("Start a new project from a preset")
+            }
+            ToolbarItem(placement: .navigation) {
                 TextField("Project name", text: $model.project.name)
                     .textFieldStyle(.plain)
                     .font(.headline)
@@ -41,6 +47,13 @@ struct ContentView: View {
             }
             if #available(macOS 26, *) {
                 ToolbarSpacer(.flexible)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { model.showRandomise.toggle() } label: { Label("Randomise", systemImage: "dice") }
+                    .help("Variations of the design that keep to the brightness and flash limits")
+                    .popover(isPresented: $model.showRandomise, arrowEdge: .bottom) {
+                        RandomisePopover().environment(model)
+                    }
             }
             ToolbarItem(placement: .primaryAction) {
                 // Text only: the share icon's arrow rises above the text and
@@ -57,6 +70,9 @@ struct ContentView: View {
         .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .sheet(isPresented: $model.showExport) {
             ExportSheet()
+        }
+        .sheet(isPresented: $model.showPresets) {
+            PresetGallery()
         }
         // The title stays for the Window menu, but the toolbar shows the editable
         // project name instead, so the name doesn't appear twice.
@@ -139,9 +155,7 @@ struct LayerList: View {
             Divider()
             HStack(spacing: 12) {
                 Menu {
-                    ForEach(LayerTypes.all.filter(\.canBeOverlay)) { type in
-                        Button(type.name) { model.addLayer(type) }
-                    }
+                    AddLayerItems()
                 } label: {
                     Label("Add", systemImage: "plus")
                 }
@@ -226,10 +240,30 @@ struct LayerMenuItems: View {
     }
 }
 
+/// Layer types, then the user's layer presets: for the Add menus.
+struct AddLayerItems: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let _ = model.presetsChanged
+        ForEach(LayerTypes.all.filter(\.canBeOverlay)) { type in
+            Button(type.name) { model.addLayer(type) }
+        }
+        let presets = model.userPresets.list().filter { $0.kind == .layer }
+        if !presets.isEmpty {
+            Divider()
+            SwiftUI.Section("Your layer presets") {
+                ForEach(presets) { p in Button(p.name) { model.addLayer(from: p) } }
+            }
+        }
+    }
+}
+
 // MARK: - Transport
 
 struct TransportBar: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("showSampleLyrics") private var showLyrics = false
 
     var body: some View {
         @Bindable var model = model
@@ -251,6 +285,10 @@ struct TransportBar: View {
             Toggle("Check seam", isOn: Binding(get: { model.checkSeam }, set: { model.setCheckSeam($0) }))
                 .toggleStyle(.button)
                 .help("Plays the last second and the first second, repeatedly")
+
+            Toggle("Lyrics", isOn: $showLyrics)
+                .toggleStyle(.button)
+                .help("Sample lyrics over the preview, where the text-safe area is. Never exported.")
 
             Picker("Preview", selection: $model.previewHeight) {
                 Text("360p").tag(360)

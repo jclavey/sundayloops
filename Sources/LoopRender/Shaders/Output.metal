@@ -77,6 +77,9 @@ kernel void to_buffer(texture2d<float, access::read> src [[texture(0)]],
 // can't affect the loop. Brightness and contrast work on light (linear), so
 // black stays black; saturation and tint in Oklab; the vignette last.
 
+#define TEXT_SAFE_CENTRE 1u
+#define TEXT_SAFE_LOWER_THIRD 2u
+
 kernel void grade(texture2d<float, access::read> src [[texture(0)]],
                   texture2d<float, access::write> dst [[texture(1)]],
                   constant GradeUniforms &g [[buffer(0)]],
@@ -95,6 +98,18 @@ kernel void grade(texture2d<float, access::read> src [[texture(0)]],
     float2 p = (float2(gid) + 0.5f - g.size * 0.5f) / g.size.y;
     float r = length(p) / length(float2(0.5f * g.size.x / g.size.y, 0.5f));
     float v = 1.0f - g.vignette * 0.85f * smoothstep(0.35f, 1.05f, r);
+    // Text-safe dimming, in frame heights from the centre (y up): a soft
+    // ellipse over the middle, or a soft band across the lower third.
+    float2 q = float2(p.x, -p.y);
+    float area = 0.0f;
+    if (g.textSafeArea == TEXT_SAFE_CENTRE) {
+        float2 e = q / float2(0.62f * g.size.x / g.size.y, 0.30f);
+        area = 1.0f - smoothstep(0.55f, 1.0f, length(e));
+    } else if (g.textSafeArea == TEXT_SAFE_LOWER_THIRD) {
+        float d = abs(q.y + 0.27f);
+        area = 1.0f - smoothstep(0.09f, 0.21f, d);
+    }
+    v *= 1.0f - 0.7f * g.textSafeAmount * area;
     c = linear_to_srgb(srgb_to_linear(c) * v);
     dst.write(float4(c, px.a), gid);
 }

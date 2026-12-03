@@ -83,3 +83,110 @@ import LoopCore
         #expect(render(gold, linked: true) == pixels(Project(name: "P", layers: [Layer(name: "BG", content: own)])))
     }
 }
+
+@Suite struct TextSafeRenderTests {
+    func flat(_ area: TextSafeArea, _ amount: Double = 1) -> Project {
+        var p = Project(name: "T", layers: [Layer(name: "BG", content: LayerContent(.solid, ["colors": .colors([RGB(hex: "#808080")!])]))])
+        p.grade.textSafe = area
+        p.grade.textSafeAmount = amount
+        return p
+    }
+    func at(_ px: [SIMD4<Float>], _ x: Int, _ y: Int) -> Float { px[y * 192 + x].x }
+
+    @Test func centreDimsTheMiddleOnly() {
+        let plain = pixels(flat(.off)), dim = pixels(flat(.centre))
+        #expect(at(dim, 96, 54) < at(plain, 96, 54) * 0.75)
+        #expect(abs(at(dim, 3, 3) - at(plain, 3, 3)) < 0.002)
+        #expect(abs(at(dim, 96, 3) - at(plain, 96, 3)) < 0.002)
+    }
+
+    @Test func lowerThirdDimsABandAcrossTheBottom() {
+        let plain = pixels(flat(.off)), dim = pixels(flat(.lowerThird))
+        let y = 54 + Int(0.27 * 108) // 0.27 frame heights below the centre
+        #expect(at(dim, 10, y) < at(plain, 10, y) * 0.75)
+        #expect(at(dim, 180, y) < at(plain, 180, y) * 0.75)
+        #expect(abs(at(dim, 96, 20) - at(plain, 96, 20)) < 0.002)
+        // Half the amount dims less.
+        #expect(at(pixels(flat(.lowerThird, 0.5)), 10, y) > at(dim, 10, y))
+        // Off, or no amount, changes nothing.
+        #expect(pixels(flat(.lowerThird, 0)) == plain)
+    }
+}
+
+@Suite struct SafeRandomiseTests {
+    /// Short loops at 24 fps, so the brightness and flash checks are quick.
+    func short(_ p: Project) -> Project {
+        var p = p
+        p.loop.lockedDuration = 6
+        p.export.fps = 24
+        return p
+    }
+
+    @Test func variationsKeepToTheLimits() {
+        for preset in Presets.builtIn.prefix(3) {
+            let p = short(preset.project)
+            for s in RandomStrength.allCases {
+                let found = SafeRandomiser.variations(of: p, count: 3, strength: s, seed: 5, renderer: renderer)
+                #expect(found.count == 3, "\(preset.id) \(s)")
+                for v in found {
+                    #expect(Limits.newProblems(from: p, to: v.project).isEmpty)
+                    #expect(v.comfort.passes, "\(preset.id) \(s): \(v.comfort)")
+                    #expect(v.project == Randomiser.variation(of: p, seed: v.seed, strength: s))
+                }
+            }
+        }
+    }
+
+    @Test func variationsThatWouldBeTooBrightAreDropped() {
+        // Just under the limit, so many variations of the blobs go over it.
+        var p = Project(name: "B", layers: [Layer(name: "BG", content: LayerContent(.solid, ["colors": .colors([RGB(hex: "#8E8E8E")!])]))])
+        p.layers.append(Layer(.blobs, seed: 2))
+        p.layers[1].opacity = 0.3
+        p = short(p)
+        let before = ComfortCheck.run(renderer: renderer, project: p, plan: p.loopPlan())
+        #expect(before.brightnessPasses, "\(before)")
+        var tried = 0
+        var tooBright = 0
+        for seed in UInt32(1)...12 {
+            let v = Randomiser.variation(of: p, seed: seed, strength: .bold)
+            tried += 1
+            if !ComfortCheck.run(renderer: renderer, project: v, plan: v.loopPlan()).brightnessPasses { tooBright += 1 }
+        }
+        #expect(tooBright > 0, "the test needs some variations to be too bright")
+        let found = SafeRandomiser.variations(of: p, count: 6, strength: .bold, seed: 1, renderer: renderer)
+        #expect(!found.isEmpty)
+        for v in found { #expect(v.comfort.brightnessPasses, "\(v.comfort)") }
+    }
+
+    @Test func anAlreadyTooBrightProjectMayNotGetBrighter() {
+        var p = Project(name: "B", layers: [Layer(name: "BG", content: LayerContent(.solid, ["colors": .colors([RGB(hex: "#A0A0A0")!])]))])
+        p.layers.append(Layer(.blobs, seed: 2))
+        p = short(p)
+        let before = ComfortCheck.run(renderer: renderer, project: p, plan: p.loopPlan())
+        #expect(!before.brightnessPasses)
+        for v in SafeRandomiser.variations(of: p, count: 4, strength: .bold, seed: 1, renderer: renderer) {
+            #expect(v.comfort.brightestMean <= before.brightestMean + 0.005)
+        }
+    }
+
+    @Test func randomisedPresetsStillLoop() {
+        let p = Presets.builtIn[0].project
+        let v = Randomiser.variation(of: p, seed: 3, strength: .bold)
+        for (duration, fps) in [(7.0, 30), (20.0, 60)] {
+            let r = LoopCheck.run(renderer: renderer, project: v, timing: LoopTiming(duration: duration, fps: fps))
+            #expect(r.passes, "\(duration)s at \(fps): \(r)")
+        }
+    }
+}
+
+@Suite struct PresetRenderTests {
+    @Test(arguments: Presets.builtIn.map(\.id))
+    func presetLoopsAndIsComfortable(_ id: String) throws {
+        let p = try #require(Presets.find(id)).project
+        let c = ComfortCheck.run(renderer: renderer, project: p, plan: p.loopPlan())
+        #expect(c.passes, "\(c)")
+        let r = LoopCheck.run(renderer: renderer, project: p, plan: p.loopPlan())
+        #expect(r.passes, "\(r)")
+        #expect(!r.isStill)
+    }
+}

@@ -28,6 +28,8 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("New") { model.newProject() }
                 .keyboardShortcut("n")
+            Button("New from Preset…") { model.showPresets = true }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
             Button("Open…") { model.openProject() }
                 .keyboardShortcut("o")
         }
@@ -36,6 +38,8 @@ struct AppCommands: Commands {
                 .keyboardShortcut("s")
             Button("Save As…") { model.saveAs() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+            Button("Save Project as Preset…") { model.saveProjectAsPreset() }
         }
         // Undo covers the whole project, including names typed into fields.
         CommandGroup(replacing: .undoRedo) {
@@ -46,9 +50,7 @@ struct AppCommands: Commands {
         }
         CommandMenu("Layer") {
             Menu("Add") {
-                ForEach(LayerTypes.all.filter(\.canBeOverlay)) { type in
-                    Button(type.name) { model.addLayer(type) }
-                }
+                AddLayerItems().environment(model)
             }
             Button("Duplicate") { model.duplicateSelectedLayer() }
                 .keyboardShortcut("d")
@@ -72,6 +74,11 @@ struct AppCommands: Commands {
                 if let id = model.selectedLayerID { model.toggleLocked(id) }
             }
                 .keyboardShortcut("l")
+            Divider()
+            Button("Save Layer as Preset…") { model.saveSelectedLayerAsPreset() }
+                .disabled((model.selectedIndex ?? 0) == 0)
+            Button("Randomise…") { model.showRandomise = true }
+                .keyboardShortcut("r", modifiers: [.command, .option])
         }
     }
 }

@@ -59,6 +59,13 @@ final class AppModel {
     @ObservationIgnored private var playStartPhase = 0.0
     var previewHeight = 540
 
+    // Presets and Randomise
+    var showPresets = false
+    var showRandomise = false
+    let randomise = RandomiseState()
+    /// Bumped when the user's presets change, so lists of them refresh.
+    var presetsChanged = 0
+
     // Export
     var showExport = false
     var export = ExportState()

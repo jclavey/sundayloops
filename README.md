@@ -2,7 +2,7 @@
 
 SundayLoops is a Mac app for making short motion backgrounds that loop seamlessly, for playing behind song lyrics in presentation software such as ProPresenter. You build a design from layers, choose how it moves, and export an mp4 that loops with no visible join.
 
-> **Status: early development.** The core works: layered designs, seamless loops, project files and hardware H.264 export. Most layer types, palettes, presets and Randomise are still to come. It has only been tested on an Intel Mac so far.
+> **Status: early development.** The core works: layered designs, seamless loops, project files and hardware H.264 export. All the planned layer types, palettes, presets and Randomise are in; custom image overlays and the export queue are still to come. It has only been tested on an Intel Mac so far.
 
 ## What it does
 
@@ -11,12 +11,14 @@ SundayLoops is a Mac app for making short motion backgrounds that loop seamlessl
 - **Loop length is worked out for you.** Choose Shorter (about 10s), Balanced (about 20s) or Longer (about 30s), and the app finds a length that fits a whole number of turns of every moving layer, adjusting speeds by no more than 5% where it can. Or lock the length yourself.
 - **Export:** H.264 mp4 at up to 1920×1080 and 24 to 60 fps, using Apple's hardware encoder, with grain dither to stop dark gradients banding. Each export is checked afterwards for frame count, timing and the join.
 - **Palette and grade:** a project palette of 3 to 5 colours that layers follow (each takes the colours that suit it: the darkest for a background, the lightest for particles and light), so changing it recolours the design. Built-in palettes, including church seasons, random harmonious palettes and palettes taken from an image. A final grade over everything: brightness, contrast, saturation, tint and vignette.
+- **Presets and Randomise:** start from one of 15 built-in looks (general and church seasons), or save your own project or layer as a preset. Randomise shows a grid of 6 variations of your design, Subtle, Balanced or Bold, for the whole project or one layer; locked layers are left alone, and only variations that stay dark enough for lyrics and don't flash are offered.
+- **Text-safe tools:** dim the centre or the lower third, where the lyrics go, and show sample lyrics over the preview (never exported) to judge readability.
 - **Projects** are saved as `.mbg` packages, which Finder shows as a single file. They save automatically and have undo and redo.
-- **AI assistant control (early):** describe a look to Claude Code and it builds the layers, through an MCP server inside the app. It can read the project, list the layer types and their settings, add, change, move and remove layers, set the loop and export settings, render stills to see what it made, run the loop checks and export. Changes that put a setting out of range, make the background too bright for lyrics or make it flash are refused, with the reason. With the app open, changes show live in the preview and each one can be undone; with it closed, it edits project files.
+- **AI assistant control (early):** describe a look to Claude Code and it builds the layers, through an MCP server inside the app. It can read the project, list the layer types and their settings, add, change, move and remove layers, set the palette, grade and text-safe dimming, start from presets, save presets, randomise, set the loop and export settings, render stills to see what it made, run the loop checks and export. Changes that put a setting out of range, make the background too bright for lyrics or make it flash are refused, with the reason. With the app open, changes show live in the preview and each one can be undone; with it closed, it edits project files.
 
 ### Planned
 
-Custom images, presets, Randomise and text-safe dimming.
+Custom image overlays, a motion intensity control, an export queue and batch variants, and a gallery to open on.
 
 ## Requirements
 
