@@ -11,9 +11,11 @@ public protocol ProjectSession: AnyObject {
     var assetFolder: URL? { get }
     /// The project as it is now.
     func current() throws -> Project
-    /// Replaces the project with a checked change. `action` names it, for undo
-    /// ("add Snow").
-    func commit(_ project: Project, action: String) throws
+    /// Replaces `before` (as `current()` gave it) with a checked change, as
+    /// one step named `action` for undo ("Add Snow"). Refused if the project
+    /// has changed since `before` was read, so an edit made meanwhile, in the
+    /// app or by hand, is never lost.
+    func commit(_ project: Project, replacing before: Project?, action: String) throws
     /// Copies an image into the project's assets and returns its file name.
     func importImage(_ url: URL) throws -> String
 }
@@ -35,7 +37,8 @@ public final class FileSession: ProjectSession {
 
     public func current() throws -> Project { try Project.load(from: url) }
 
-    public func commit(_ project: Project, action: String) throws {
+    public func commit(_ project: Project, replacing before: Project?, action: String) throws {
+        if let before, (try? current()) != before { throw ToolError.changedMeanwhile }
         let thumb = ProjectFile.isPackage(url) ? thumbnail(project) : nil
         let exists = FileManager.default.fileExists(atPath: url.path)
         try ProjectFile.save(project, to: url, thumbnailPNG: thumb, assetsFrom: exists ? url : nil)
@@ -52,4 +55,6 @@ public struct ToolError: Error, CustomStringConvertible {
     public var message: String
     public init(_ message: String) { self.message = message }
     public var description: String { message }
+
+    public static let changedMeanwhile = ToolError("Not changed: the project changed while this was being checked (edited in the app, or the file by something else). Use get_project to see it as it is now, then try again.")
 }

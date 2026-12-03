@@ -88,6 +88,9 @@ public final class MCPServer: @unchecked Sendable {
 
     private let lock = NSLock()
     private var cancelled: Set<String> = []
+    /// MCP says a cancelled request gets no reply. Over the app's socket it
+    /// does, so the MCP server relaying it isn't left waiting.
+    public var repliesWhenCancelled = false
 
     public init(provider: ToolProvider, name: String, version: String, send: @escaping @Sendable (String) -> Void) {
         self.provider = provider; self.name = name; self.version = version; self.send = send
@@ -101,6 +104,11 @@ public final class MCPServer: @unchecked Sendable {
               msg["method"]?.string == "notifications/cancelled", let id = msg["params"]?["requestId"] else { return false }
         lock.withLock { _ = cancelled.insert(id.compact()) }
         return true
+    }
+
+    /// True (once) if the request with this id was cancelled; forgets it.
+    public func takeCancelled(_ id: JSON) -> Bool {
+        lock.withLock { cancelled.remove(id.compact()) != nil }
     }
 
     /// Handles one line from the client, sending any replies.
@@ -121,7 +129,7 @@ public final class MCPServer: @unchecked Sendable {
 
     /// The reply to one request, or nil for a notification (or a response
     /// to us, which this server never asks for).
-    func reply(_ msg: JSON) -> JSON? {
+    public func reply(_ msg: JSON) -> JSON? {
         guard let method = msg["method"]?.string else {
             return msg["id"] == nil ? nil : (msg["result"] != nil || msg["error"] != nil ? nil
                 : Self.error(id: msg["id"]!, code: -32600, "Invalid request"))
@@ -165,7 +173,7 @@ public final class MCPServer: @unchecked Sendable {
             let result = provider.call(name, args, context: context)
             let wasCancelled = lock.withLock { cancelled.remove(key) != nil }
             // A cancelled request gets no reply.
-            return wasCancelled ? nil : Self.result(id: id, result.json)
+            return wasCancelled && !repliesWhenCancelled ? nil : Self.result(id: id, result.json)
         default:
             return Self.error(id: id, code: -32601, "Method not found: \(method)")
         }
@@ -182,12 +190,18 @@ public final class MCPServer: @unchecked Sendable {
     /// Runs the server on stdin and stdout until stdin closes. Requests are
     /// handled one at a time, in order; a cancellation is seen at once.
     public func runStdio() {
+        Self.runStdio(noteCancellation: noteCancellation, handle: handle)
+    }
+
+    /// Reads stdin until it closes: each line goes to `noteCancellation` at
+    /// once, and unless it was a cancellation, to `handle` in order on a queue.
+    public static func runStdio(noteCancellation: (String) -> Bool, handle: @escaping (String) -> Void) {
         let queue = DispatchQueue(label: "mcp.requests")
         let group = DispatchGroup()
         while let line = readLine(strippingNewline: true) {
             if noteCancellation(line) { continue }
             group.enter()
-            queue.async { self.handle(line); group.leave() }
+            queue.async { handle(line); group.leave() }
         }
         group.wait()
     }

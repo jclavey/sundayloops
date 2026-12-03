@@ -176,7 +176,7 @@ extension AssistantTools {
         #expect(!t.call("add_layer", ["type": "dust"]).isError)
         var p = try t.project()
         p.layers[1].isLocked = true
-        try t.session!.commit(p, action: "lock")
+        try t.session!.commit(p, replacing: nil, action: "lock")
         for (tool, args) in [("update_layer", ["layer": 1, "opacity": 0.2]), ("remove_layer", ["layer": 1]),
                              ("move_layer", ["layer": 1, "position": 2])] as [(String, [String: JSON])] {
             let r = t.call(tool, args)
@@ -203,7 +203,7 @@ extension AssistantTools {
         // The user made it bright themselves: other changes are allowed, but not brighter ones.
         var p = try t.project()
         p.layers[0].content.set("colors", [RGB(hex: "#C0C0C0")!])
-        try t.session!.commit(p, action: "user")
+        try t.session!.commit(p, replacing: nil, action: "user")
         let ok = t.call("add_layer", ["type": "dust", "opacity": 0.3])
         #expect(!ok.isError, "\(ok.text)")
         #expect(ok.text.contains("as it was before"), "\(ok.text)")

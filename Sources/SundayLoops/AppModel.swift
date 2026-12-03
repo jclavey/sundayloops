@@ -33,6 +33,8 @@ final class AppModel {
     var isEdited = false
     var fileError: String?
     let undoManager = UndoManager()
+    private(set) var undoTitle = "Undo"
+    private(set) var redoTitle = "Redo"
     @ObservationIgnored private var history: SnapshotUndo<Project>?
     @ObservationIgnored private var pendingActionName: String?
     @ObservationIgnored private var autosaveTask: Task<Void, Never>?
@@ -63,6 +65,8 @@ final class AppModel {
 
     let renderer: Renderer?
     let setupError: String?
+    /// AI assistant control over the local socket.
+    @ObservationIgnored private(set) var assistant: AppAssistant?
 
     init() {
         do {
@@ -88,6 +92,15 @@ final class AppModel {
                 self.project = $0
                 self.keepSelectionValid()
             })
+        // Undo groups close after the event that made them, so the titles are refreshed then.
+        for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange,
+                     .NSUndoManagerDidRedoChange] {
+            NotificationCenter.default.addObserver(forName: name, object: undoManager, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshUndoTitles() }
+            }
+        }
+        assistant = AppAssistant(model: self)
+        assistant?.start()
     }
 
     var timing: LoopTiming { plan.timing }
@@ -245,7 +258,7 @@ final class AppModel {
         return rep.cgImage
     }
 
-    private func keepSelectionValid() {
+    func keepSelectionValid() {
         if selectedIndex == nil { selectedLayerID = project.layers.last?.id }
     }
 
@@ -263,8 +276,14 @@ final class AppModel {
 
     // MARK: Undo
 
-    func undo() { if undoManager.canUndo { undoManager.undo() } }
-    func redo() { if undoManager.canRedo { undoManager.redo() } }
+    func undo() { if undoManager.canUndo { undoManager.undo() }; refreshUndoTitles() }
+    func redo() { if undoManager.canRedo { undoManager.redo() }; refreshUndoTitles() }
+
+    /// "Undo Add Layer", "Redo Claude: Add Snow": for the Edit menu.
+    func refreshUndoTitles() {
+        undoTitle = undoManager.canUndo ? undoManager.undoMenuItemTitle : "Undo"
+        redoTitle = undoManager.canRedo ? undoManager.redoMenuItemTitle : "Redo"
+    }
 
     // MARK: Export
 

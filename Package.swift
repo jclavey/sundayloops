@@ -18,9 +18,9 @@ let package = Package(
             plugins: ["MetalLibPlugin"]
         ),
         .target(name: "LoopExport", dependencies: ["LoopCore", "LoopRender"]),
-        .executableTarget(name: "SundayLoops", dependencies: ["LoopCore", "LoopRender", "LoopExport"]),
+        .executableTarget(name: "SundayLoops", dependencies: ["LoopCore", "LoopRender", "LoopExport", "LoopAssistant"]),
         .executableTarget(name: "looptool", dependencies: ["LoopCore", "LoopRender", "LoopExport"]),
-        // The AI assistant's tools, shared by the MCP server and (next) the app.
+        // The AI assistant's tools, shared by the MCP server and the app.
         .target(name: "LoopAssistant", dependencies: ["LoopCore", "LoopRender", "LoopExport"]),
         .executableTarget(name: "sundayloops-mcp", dependencies: ["LoopAssistant", "LoopCore"]),
         .plugin(name: "MetalLibPlugin", capability: .buildTool()),

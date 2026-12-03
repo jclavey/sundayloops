@@ -39,9 +39,9 @@ struct AppCommands: Commands {
         }
         // Undo covers the whole project, including names typed into fields.
         CommandGroup(replacing: .undoRedo) {
-            Button("Undo") { model.undo() }
+            Button(model.undoTitle) { model.undo() }
                 .keyboardShortcut("z")
-            Button("Redo") { model.redo() }
+            Button(model.redoTitle) { model.redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandMenu("Layer") {
@@ -97,5 +97,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // Write any change still waiting for autosave.
         model?.autosave()
+        model?.assistant?.stop()
     }
 }

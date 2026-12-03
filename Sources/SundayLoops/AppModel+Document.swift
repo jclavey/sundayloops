@@ -196,6 +196,7 @@ extension AppModel {
         fileURL = url
         isEdited = false
         undoManager.removeAllActions()
+        refreshUndoTitles()
         removeUnusedImages()
         selectedLayerID = p.layers.last?.id
         scrub(to: 0)

@@ -7,17 +7,18 @@ import LoopCore
 //
 //   claude mcp add sundayloops -- /Applications/SundayLoops.app/Contents/MacOS/sundayloops-mcp
 //
-// For now it edits project files directly (the app should be closed, or not
-// have the same project open). Talking to the running app comes next.
+// Each tool call goes to the running app if it's listening on its socket
+// (changes show in the preview and undo there), and otherwise works on
+// project files here.
 //
 // stdout carries only protocol messages; anything else goes to stderr.
 
-setvbuf(stdout, nil, _IOFBF, 1 << 16)
 let tools = AssistantTools()
 if CommandLine.arguments.count > 1 {
-    // A project to start with: sundayloops-mcp <project.mbg>
+    // A project to start with when the app isn't running: sundayloops-mcp <project.mbg>
     let url = URL(fileURLWithPath: (CommandLine.arguments[1] as NSString).expandingTildeInPath)
     tools.session = FileSession(url: url)
 }
-let server = MCPServer(provider: tools, name: "sundayloops", version: AppInfo.version, send: MCPServer.stdoutWriter())
-server.runStdio()
+let router = AssistantRouter(tools: tools, name: "sundayloops", version: AppInfo.version,
+                             send: MCPServer.stdoutWriter())
+MCPServer.runStdio(noteCancellation: router.noteCancellation, handle: router.handle)

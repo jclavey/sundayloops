@@ -11,6 +11,9 @@ import LoopRender
 /// left alone.
 public final class AssistantTools: ToolProvider {
     public var session: ProjectSession?
+    /// Opens a project file for the tools to work on. By default a
+    /// `FileSession`; in the app, it opens the file in the app's window.
+    public var openFile: ((URL) throws -> ProjectSession)?
     /// Run the brightness and flash checks on every change. Tests turn this
     /// off where it isn't what they test, to save time.
     public var checksComfort = true
@@ -35,6 +38,10 @@ public final class AssistantTools: ToolProvider {
         Typical use: open_project or create_project; list_layer_types to see what's available and each \
         setting's range; add_layer and update_layer to build the look; render_still to see it (do look, at a \
         few phases); check before export; export. Keep backgrounds dark and calm so white lyrics stay readable.
+
+        If the SundayLoops app is running, the tools work on the project open in it: changes show live in its \
+        preview and each can be undone there, and open_project and create_project open the file in the app. \
+        Otherwise they work on project files directly.
 
         Changes are refused, with the reasons, if a value is outside its range, a layer is in the wrong place, \
         the loop solver would push a speed past its limit, the result is too bright for lyrics on top, or it \
@@ -174,6 +181,10 @@ public final class AssistantTools: ToolProvider {
         URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL
     }
 
+    func open(_ url: URL) throws -> ProjectSession {
+        try openFile?(url) ?? fileSession(url)
+    }
+
     func fileSession(_ url: URL) -> FileSession {
         FileSession(url: url) { [weak self] p in
             guard let self, let r = try? self.renderer(for: url) else { return nil }
@@ -186,11 +197,11 @@ public final class AssistantTools: ToolProvider {
     func openProject(_ a: Args) throws -> ToolResult {
         let url = Self.url(try a.required("path"))
         guard FileManager.default.fileExists(atPath: url.path) else { throw ToolError("No file at \(url.path)") }
-        let s = fileSession(url)
-        let p: Project
-        do { p = try s.current() } catch { throw ToolError("Can't read \(url.path): \(error)") }
+        do { _ = try Project.load(from: url) } catch { throw ToolError("Can't read \(url.path): \(error)") }
+        let s = try open(url)
+        let p = try s.current()
         session = s
-        return .text("Opened \(url.lastPathComponent).\n" + p.info(file: url).pretty())
+        return .text("Opened \(url.lastPathComponent).\n" + p.info(file: s.fileURL).pretty())
     }
 
     func createProject(_ a: Args) throws -> ToolResult {
@@ -217,8 +228,8 @@ public final class AssistantTools: ToolProvider {
         let s = fileSession(url)
         let problems = Limits.problems(in: p)
         if !problems.isEmpty { throw ToolError(refusal(problems.map(\.description))) }
-        try s.commit(p, action: "create project")
-        session = s
+        try s.commit(p, replacing: nil, action: "Create Project")
+        session = try open(url)
         return .text("Created \(url.path).\n" + p.info(file: url).pretty())
     }
 
@@ -256,7 +267,7 @@ public final class AssistantTools: ToolProvider {
         try applyFields(a, to: &layer)
         let position = try a.int("position")
         var index = 0
-        return try change("add \(layer.name)") { p in
+        return try change { p in
             if let position {
                 guard (1...p.layers.count).contains(position) else {
                     throw ToolError("position must be from 1 (just above the background) to \(p.layers.count) (the top)")
@@ -266,12 +277,12 @@ public final class AssistantTools: ToolProvider {
             } else {
                 index = p.addLayer(layer)
             }
-            return "Added \(layer.name) as layer \(index) (id \(layer.id.uuidString))."
+            return ("Added \(layer.name) as layer \(index) (id \(layer.id.uuidString)).", "Add \(layer.name)")
         }
     }
 
     func updateLayer(_ a: Args) throws -> ToolResult {
-        try change(nil) { p in
+        try change { p in
             let i = try self.layerIndex(a["layer"], in: p)
             try self.requireUnlocked(p.layers[i], i)
             var layer = p.layers[i]
@@ -290,24 +301,24 @@ public final class AssistantTools: ToolProvider {
             }
             try self.applyFields(a, to: &layer)
             p.layers[i] = layer
-            return "Changed layer \(i) (\(layer.name))."
+            return ("Changed layer \(i) (\(layer.name)).", "Change \(layer.name)")
         }
     }
 
     func removeLayer(_ a: Args) throws -> ToolResult {
-        try change(nil) { p in
+        try change { p in
             let i = try self.layerIndex(a["layer"], in: p)
             guard i > 0 else { throw ToolError("The background can't be removed; change its type with update_layer instead") }
             try self.requireUnlocked(p.layers[i], i)
             let name = p.layers[i].name
             p.removeLayer(p.layers[i].id)
-            return "Removed layer \(i) (\(name))."
+            return ("Removed layer \(i) (\(name)).", "Remove \(name)")
         }
     }
 
     func moveLayer(_ a: Args) throws -> ToolResult {
         let to = try a.requiredInt("position")
-        return try change(nil) { p in
+        return try change { p in
             let i = try self.layerIndex(a["layer"], in: p)
             guard i > 0 else { throw ToolError("The background stays at the bottom") }
             try self.requireUnlocked(p.layers[i], i)
@@ -316,14 +327,14 @@ public final class AssistantTools: ToolProvider {
             }
             let l = p.layers.remove(at: i)
             p.layers.insert(l, at: to)
-            return "Moved \(l.name) from \(i) to \(to)."
+            return ("Moved \(l.name) from \(i) to \(to).", "Move \(l.name)")
         }
     }
 
     // MARK: Loop and export
 
     func setLoop(_ a: Args) throws -> ToolResult {
-        try change("change loop") { p in
+        try change { p in
             if let v = try a.string("variety") {
                 guard let variety = Variety(rawValue: v) else {
                     throw ToolError("variety must be one of \(Variety.allCases.map(\.rawValue).joined(separator: ", "))")
@@ -335,12 +346,12 @@ public final class AssistantTools: ToolProvider {
                 else if let d = lock.number { p.loop.lockedDuration = d }
                 else { throw ToolError("locked_duration is a number of seconds, or null to unlock") }
             }
-            return "Loop settings changed."
+            return ("Loop settings changed.", "Change Loop")
         }
     }
 
     func setExport(_ a: Args) throws -> ToolResult {
-        try change("change export settings") { p in
+        try change { p in
             if let r = a["resolution"] {
                 let s = (r.string ?? r.int.map(String.init) ?? "").lowercased().replacingOccurrences(of: "p", with: "")
                 guard let res = ExportSettings.Resolution(rawValue: "p" + s) else {
@@ -360,7 +371,7 @@ public final class AssistantTools: ToolProvider {
                 }
                 p.export.quality = quality
             }
-            return "Export settings changed: \(p.export.resolution.label)\(p.export.fps), \(p.export.quality.rawValue) quality."
+            return ("Export settings changed: \(p.export.resolution.label)\(p.export.fps), \(p.export.quality.rawValue) quality.", "Change Export Settings")
         }
     }
 
@@ -478,15 +489,15 @@ public final class AssistantTools: ToolProvider {
 
     /// Makes a change to the project: checks it against the limits and the
     /// brightness and flash checks, then commits it as one step. `action`
-    /// names the step for undo; nil uses the summary.
-    func change(_ action: String?, _ body: (inout Project) throws -> String) throws -> ToolResult {
+    /// names the step for undo, in the app's style ("Add Snow").
+    func change(_ body: (inout Project) throws -> (summary: String, action: String)) throws -> ToolResult {
         let s = try requireSession()
         let before = try s.current()
         var after = before
-        let summary = try body(&after)
+        let (summary, action) = try body(&after)
         if after == before { return .text("Nothing changed: the project already had those values.") }
         let notes = try validate(before, after, session: s)
-        try s.commit(after, action: action ?? summary)
+        try s.commit(after, replacing: before, action: action)
         return .text(([summary] + notes).joined(separator: "\n"))
     }
 
