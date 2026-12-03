@@ -7,7 +7,9 @@ import LoopCore
 // Loop, continuity and behaviour tests for the particle core
 // (`Shaders/Particles.h`), through its first two types: snow (flow, with
 // lifetimes to hide the repeat), embers (lifetimes with drift), dust and
-// bokeh (both lifetimes).
+// bokeh (both lifetimes) and the starfield (flow with lifetimes); and for
+// lens flare / light leak, which is listed with the particles but has its
+// own kernel (wander).
 
 /// Mean absolute difference between `a` and `b` shifted by (dx, dy) pixels,
 /// over the part of the frame both cover.
@@ -286,10 +288,145 @@ struct BokehCase: CustomTestStringConvertible, Sendable {
     }
 }
 
+// MARK: - Starfield (flow)
+
+struct StarsCase: CustomTestStringConvertible, Sendable {
+    var cycles: Int, angle: Double, density: Double, glint: Double, twinkle: Double, seed: UInt32
+    var testDescription: String { "\(cycles) cycles angle \(angle) density \(density) glint \(glint) twinkle \(twinkle) seed \(seed)" }
+}
+
+@Suite struct StarsTests {
+    static let cases = [
+        StarsCase(cycles: 1, angle: 180, density: 300, glint: 0.4, twinkle: 0.5, seed: 1),
+        StarsCase(cycles: 3, angle: 30, density: 1000, glint: 1, twinkle: 1, seed: 31_337),
+        StarsCase(cycles: 2, angle: 270, density: 20, glint: 0, twinkle: 0, seed: .max),
+    ]
+
+    @Test(arguments: cases, continuousTimings)
+    func loopsAndIsContinuous(c: StarsCase, timing: (Double, Int)) {
+        let st = LayerContent(.stars, [
+            "speed": .number(continuousSpeed(.stars, cycles: c.cycles, duration: timing.0)),
+            "angle": .number(c.angle), "density": .number(c.density), "glint": .number(c.glint),
+            "twinkle": .number(c.twinkle), "size": .number(0.006),
+        ])
+        let p = project(st, seed: c.seed)
+        #expect(p.loopPlan(timing: LoopTiming(duration: timing.0, fps: timing.1)).cycles(for: p.layers[1].id) == c.cycles)
+        expectLoops(st, seed: c.seed, timing: timing)
+    }
+
+    @Test func stillStarsStillTwinkle() {
+        // At speed 0 the field doesn't travel and doesn't set the length,
+        // but twinkling and lifetimes keep it alive, and it still loops.
+        let st = LayerContent(.stars, ["speed": .number(0), "size": .number(0.006), "twinkle": .number(1)])
+        #expect(project(st).loopPlan(fps: 30).cycles.isEmpty)
+        expectLoops(st, seed: 3, timing: (10, 30), moves: true)
+    }
+
+    @Test func glintAddsArms() {
+        func lit(_ glint: Double) -> Int {
+            pixels(onBlack(LayerContent(.stars, ["glint": .number(glint), "size": .number(0.006), "twinkle": .number(0)]),
+                           seed: 2)).filter { $0.x > 0.02 }.count
+        }
+        #expect(lit(1) > lit(0) * 6 / 5)
+    }
+
+    @Test func twinkleChangesBrightnessOverTime() {
+        func change(_ twinkle: Double) -> Double {
+            let p = onBlack(LayerContent(.stars, ["twinkle": .number(twinkle), "speed": .number(0), "size": .number(0.006)]),
+                            seed: 2)
+            return LoopCheck.meanAbsDiff(pixels(p, phase: 0.3), pixels(p, phase: 0.33))
+        }
+        #expect(change(1) > change(0) * 2)
+    }
+}
+
+// MARK: - Lens flare / light leak (wander)
+
+struct FlareCase: CustomTestStringConvertible, Sendable {
+    var look: String, speed: Double, drift: Double, seed: UInt32
+    var testDescription: String { "\(look) speed \(speed) drift \(drift) seed \(seed)" }
+}
+
+@Suite struct FlareTests {
+    static let cases = [
+        FlareCase(look: "flare", speed: 0.04, drift: 0.12, seed: 1),
+        FlareCase(look: "flare", speed: 0.3, drift: 0.5, seed: 4_242),
+        FlareCase(look: "leak", speed: 0.04, drift: 0.12, seed: 1),
+        FlareCase(look: "leak", speed: 0.3, drift: 0.5, seed: .max),
+    ]
+
+    @Test(arguments: cases, wanderTimings)
+    func loopsAndIsContinuous(c: FlareCase, timing: (Double, Int)) {
+        let f = LayerContent(.flare, ["look": .choice(c.look), "speed": .number(c.speed), "drift": .number(c.drift),
+                                      "count": .number(4)])
+        expectLoops(f, seed: c.seed, timing: timing)
+    }
+
+    @Test(arguments: ["flare", "leak"])
+    func stillWithoutSpeed(look: String) {
+        expectLoops(LayerContent(.flare, ["look": .choice(look), "speed": .number(0)]), seed: 2, timing: (10, 30), moves: false)
+    }
+
+    /// Brightest pixel, as (x, y) in a 192 × 108 frame.
+    func brightest(_ px: [SIMD4<Float>]) -> (Int, Int) {
+        let i = px.indices.max { px[$0].x + px[$0].y + px[$0].z < px[$1].x + px[$1].y + px[$1].z }!
+        return (i % 192, i / 192)
+    }
+
+    @Test func sourceSitsAtItsOrigin() {
+        // Source 0.5 frame heights right of the middle and 0.25 up: pixel
+        // (96 + 54, 54 - 27), give or take the drift.
+        let f = LayerContent(.flare, ["originX": .number(0.5), "originY": .number(0.25), "drift": .number(0),
+                                      "ghosts": .number(0)])
+        let (x, y) = brightest(pixels(onBlack(f), phase: 0.4))
+        #expect(abs(x - 150) <= 2 && abs(y - 27) <= 2, "brightest at \(x), \(y)")
+    }
+
+    @Test func ghostsLieOnTheLineThroughTheMiddle() {
+        // Source top left at (-0.6, 0.3): the light the ghosts add lies along
+        // the line from the source through the middle, within a ghost's
+        // radius (0.11) of it.
+        func px(_ ghosts: Double) -> [SIMD4<Float>] {
+            pixels(onBlack(LayerContent(.flare, ["originX": .number(-0.6), "originY": .number(0.3), "drift": .number(0),
+                                                 "ghosts": .number(ghosts), "streak": .number(0)]), seed: 3))
+        }
+        let with = px(10), without = px(0)
+        var near: Float = 0, all: Float = 0
+        for y in 0..<108 {
+            for x in 0..<192 {
+                let added = max(0, with[y * 192 + x].x - without[y * 192 + x].x)
+                let fx = (Float(x) + 0.5 - 96) / 108, fy = -(Float(y) + 0.5 - 54) / 108
+                let offLine = abs(0.3 * fx + 0.6 * fy) / (0.6 * 0.6 + 0.3 * 0.3).squareRoot()
+                all += added
+                if offLine < 0.13 { near += added }
+            }
+        }
+        #expect(all > 5)
+        #expect(near > all * 0.9, "\(near) of \(all) near the line")
+    }
+
+    @Test func leakComesFromTheSides() {
+        let px = pixels(onBlack(LayerContent(.flare, ["look": .choice("leak"), "drift": .number(0)]), seed: 5))
+        func colMean(_ xs: Range<Int>) -> Float {
+            var s: Float = 0
+            for y in 0..<108 { for x in xs { s += px[y * 192 + x].x } }
+            return s / Float(108 * xs.count)
+        }
+        #expect(colMean(0..<20) > colMean(86..<106) * 2)
+        #expect(colMean(172..<192) > colMean(86..<106) * 2)
+    }
+
+    @Test(arguments: ["flare", "leak"])
+    func intensityZeroLeavesTheBackground(look: String) {
+        let px = pixels(onBlack(LayerContent(.flare, ["look": .choice(look), "intensity": .number(0)])))
+        #expect(px.allSatisfy { $0.x < 1e-4 && $0.y < 1e-4 && $0.z < 1e-4 })
+    }
+}
+
 // MARK: - All particle types
 
 @Suite struct ParticleTypeTests {
-    static let types: [LayerType] = [.snow, .embers, .dust, .bokeh]
+    static let types: [LayerType] = [.snow, .embers, .dust, .bokeh, .stars, .flare]
 
     @Test(arguments: types.map(\.id))
     func defaultsLoopInEveryBlendMode(id: String) throws {
