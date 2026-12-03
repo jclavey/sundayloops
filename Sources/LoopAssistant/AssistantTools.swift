@@ -42,6 +42,14 @@ public final class AssistantTools: ToolProvider {
         few phases); check before export; export. Keep backgrounds dark and calm so white lyrics stay readable. \
         randomise gives checked variations of the design; set_text_safe dims where the lyrics go.
 
+        Practical tips:
+        - File size: a slow layer (fog, for example) can make the solver pick a long loop. To keep files small, \
+        lock the length with set_loop locked_duration (20 is a good default); the solver then adjusts each \
+        layer's speed to fit, and refuses if a speed would go too far past its limit.
+        - Frame rate: 30 fps is fine for ProPresenter and about half the size of 60 (set_export fps).
+        - Colour: screen and add blends lighten towards the colour underneath, so gold over green can turn \
+        olive. Use normal blend when a layer's colour must stay true.
+
         If the SundayLoops app is running, the tools work on the project open in it: changes show live in its \
         preview and each can be undone there, and open_project and create_project open the file in the app. \
         Otherwise they work on project files directly.
