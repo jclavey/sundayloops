@@ -3,6 +3,19 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.hasSession {
+            EditorView()
+        } else {
+            StartView()
+        }
+    }
+}
+
+/// The window with a project open.
+struct EditorView: View {
+    @Environment(AppModel.self) private var model
     @AppStorage("showSampleLyrics") private var showLyrics = false
     @AppStorage("sampleLyricsFont") private var lyricsFont = ""
 

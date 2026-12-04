@@ -23,6 +23,11 @@ final class AppModel {
     var selectedLayerID: UUID?
 
     // Document
+    /// False at launch, until a project is opened or started: the window shows
+    /// the start screen, and `project` is a placeholder that's never saved.
+    private(set) var hasSession = false
+    /// Saved projects opened or saved lately, most recent first (only ones that still exist).
+    var recentProjects: [URL] = []
     /// The package being edited; nil while untitled (autosaved to Application Support).
     var fileURL: URL? {
         didSet { renderer?.assetFolder = assetFolder }
@@ -83,15 +88,13 @@ final class AppModel {
             renderer = nil
             setupError = "\(error)"
         }
-        let start = Self.restoreSession()
-        project = start.project
-        plan = start.project.loopPlan()
-        fileURL = start.url
+        // No project until the user picks one on the start screen (or Finder opens one).
+        let placeholder = Project.starter()
+        project = placeholder
+        plan = placeholder.loopPlan()
+        fileURL = nil
         renderer?.assetFolder = assetFolder
-        isEdited = start.edited
-        selectedLayerID = project.layers.last?.id
-        // Not if the autosave couldn't be read: its images may still be wanted.
-        if start.loaded { removeUnusedImages() }
+        recentProjects = Self.loadRecentProjects()
         history = SnapshotUndo(
             undoManager: undoManager,
             read: { [unowned self] in self.project },
@@ -108,7 +111,20 @@ final class AppModel {
         }
         assistant = AppAssistant(model: self)
         assistant?.start()
+        if CommandLine.arguments.contains(Self.newSessionArgument) {
+            // After launch, so a save prompt (for an untitled project with changes) can show.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.hasSession else { return }
+                self.newProject()
+            }
+        }
     }
+
+    /// `--new` at launch starts a new untitled project instead of showing the start screen.
+    static let newSessionArgument = "--new"
+
+    /// Called by `replace(with:url:)`, the one way a project becomes the open one.
+    func beginSession() { hasSession = true }
 
     var timing: LoopTiming { plan.timing }
 

@@ -55,12 +55,20 @@ final class AppSession: ProjectSession, @unchecked Sendable {
     }
 
     var fileURL: URL? { (try? onMain { model.fileURL }) ?? nil }
-    var assetFolder: URL? { try? onMain { model.assetFolder } }
+    var assetFolder: URL? { (try? onMain { model.hasSession ? model.assetFolder : nil }) ?? nil }
 
-    func current() throws -> Project { try onMain { model.project } }
+    func current() throws -> Project {
+        try onMain {
+            guard model.hasSession else { throw Self.noProject }
+            return model.project
+        }
+    }
+
+    static let noProject = ToolError("No project is open in the app: it's showing its start screen. Use open_project or create_project, or ask the user to open one.")
 
     func commit(_ project: Project, replacing before: Project?, action: String) throws {
         try onMain {
+            guard model.hasSession else { throw Self.noProject }
             // The user may have changed something while the change was checked.
             if let before, model.project != before { throw ToolError.changedMeanwhile }
             model.applyAssistantChange(project, action: "Claude: " + action)
@@ -68,7 +76,7 @@ final class AppSession: ProjectSession, @unchecked Sendable {
     }
 
     func importImage(_ url: URL) throws -> String {
-        guard let folder = assetFolder else { throw ToolError("The project has no assets folder") }
+        guard let folder = assetFolder else { throw try onMain { model.hasSession } ? ToolError("The project has no assets folder") : Self.noProject }
         return try ImageAssets.importImage(from: url, into: folder, rasterized: AppModel.rasterize)
     }
 
@@ -82,7 +90,7 @@ final class AppSession: ProjectSession, @unchecked Sendable {
             if model.fileURL == nil && model.isEdited && original != nil && model.project == original {
                 model.isEdited = false
             }
-            if model.fileURL == nil && model.isEdited {
+            if model.wouldAskToSave(opening: url) {
                 // Opening would ask the user whether to save it; don't put that dialog up for them.
                 throw ToolError("The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project.")
             }

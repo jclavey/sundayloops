@@ -14,7 +14,7 @@ extension AppModel {
     /// Starts a new untitled project from a preset, offering to save an
     /// untitled project with changes first.
     func newProject(from preset: Preset) {
-        guard preset.kind == .project, confirmDiscardUntitled() else { return }
+        guard preset.kind == .project, confirmDiscardUntitled(replacingAutosave: true) else { return }
         let p = preset.newProject()
         do {
             if let url = preset.url {

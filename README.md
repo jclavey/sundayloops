@@ -36,7 +36,7 @@ A design is built up from layers: a background, then effects, light and particle
 
 ```sh
 swift build                 # build everything (shaders compile at build time)
-swift run SundayLoops       # run the app without bundling it
+swift run SundayLoops       # run the app without bundling it (add --new to skip the start screen)
 swift test                  # run the tests (needs a Metal GPU and the hardware H.264 encoder)
 scripts/build-app.sh        # universal, ad-hoc signed app in build/ and a zip in dist/
 ```

@@ -5,15 +5,22 @@ import UniformTypeIdentifiers
 
 /// Project files. There is one window and one project at a time.
 ///
+/// - At launch no project is open: the start screen offers New, Open and the
+///   recent projects (`--new` skips it and starts a new project).
 /// - A saved project autosaves to its `.mbg` package a moment after each change.
-/// - An untitled project autosaves to Application Support, so nothing is lost on quit.
-/// - On launch the last project (saved or untitled) comes back.
+/// - An untitled project autosaves to Application Support, so nothing is lost
+///   on quit; if it has changes it's offered on the start screen, and
+///   replacing it (New, a preset, importing JSON) first offers to save it.
 extension AppModel {
     private enum Defaults {
+        static let recentProjects = "recentProjects"
+        /// Before the start screen, only the last project was kept, to reopen at launch.
         static let lastProject = "lastProjectPath"
         static let untitledEdited = "untitledEdited"
         static let projectFolder = "projectFolder"
     }
+
+    static let maxRecentProjects = 10
 
     static var untitledURL: URL {
         let dir = URL.applicationSupportDirectory.appending(path: AppInfo.name)
@@ -25,17 +32,59 @@ extension AppModel {
         UTType(ProjectFile.typeIdentifier) ?? UTType(filenameExtension: ProjectFile.fileExtension, conformingTo: .package) ?? .package
     }
 
-    /// `loaded` is false when nothing could be read and it's a new starter project.
-    static func restoreSession() -> (project: Project, url: URL?, edited: Bool, loaded: Bool) {
+    // MARK: Recent projects
+
+    static func loadRecentProjects() -> [URL] {
         let d = UserDefaults.standard
-        if let path = d.string(forKey: Defaults.lastProject) {
-            let url = URL(fileURLWithPath: path)
-            if let p = try? ProjectFile.load(from: url) { return (p, url, false, true) }
+        var paths = d.stringArray(forKey: Defaults.recentProjects) ?? []
+        if let last = d.string(forKey: Defaults.lastProject) {
+            if paths.isEmpty { paths = [last]; d.set(paths, forKey: Defaults.recentProjects) }
+            d.removeObject(forKey: Defaults.lastProject)
         }
-        if let p = try? ProjectFile.load(from: untitledURL) {
-            return (p, nil, d.bool(forKey: Defaults.untitledEdited), true)
+        return paths.map { URL(fileURLWithPath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    func noteRecent(_ url: URL) {
+        let url = url.standardizedFileURL
+        recentProjects.removeAll { $0.standardizedFileURL == url }
+        recentProjects.insert(url, at: 0)
+        recentProjects = Array(recentProjects.prefix(Self.maxRecentProjects))
+        saveRecentProjects()
+    }
+
+    func clearRecentProjects() {
+        recentProjects = []
+        saveRecentProjects()
+    }
+
+    /// Drops recent projects that have been moved or deleted.
+    func refreshRecentProjects() {
+        let existing = recentProjects.filter { FileManager.default.fileExists(atPath: $0.path) }
+        if existing != recentProjects { recentProjects = existing; saveRecentProjects() }
+    }
+
+    private func saveRecentProjects() {
+        UserDefaults.standard.set(recentProjects.map(\.path), forKey: Defaults.recentProjects)
+    }
+
+    // MARK: The untitled autosave
+
+    /// The untitled project in Application Support has changes not saved by the user.
+    var untitledHasChanges: Bool {
+        UserDefaults.standard.bool(forKey: Defaults.untitledEdited)
+            && FileManager.default.fileExists(atPath: Self.untitledURL.path)
+    }
+
+    /// Opens the untitled project kept in Application Support.
+    func resumeUntitled() {
+        do {
+            let p = try ProjectFile.load(from: Self.untitledURL)
+            replace(with: p, url: nil)
+            isEdited = UserDefaults.standard.bool(forKey: Defaults.untitledEdited)
+        } catch {
+            fileError = "Couldn't open the untitled project: \(error)"
         }
-        return (Project.starter(), nil, false, false)
     }
 
     /// Deletes images in the project's assets that no layer uses. Only safe
@@ -64,12 +113,13 @@ extension AppModel {
     /// Writes the project now: to its package, or to the untitled autosave.
     func autosave() {
         autosaveTaskCancel()
+        // The start screen's placeholder is never written.
+        guard hasSession else { return }
         if let url = fileURL {
             if write(to: url, assetsFrom: url) { markSaved() }
         } else {
             _ = write(to: Self.untitledURL, assetsFrom: Self.untitledURL)
             UserDefaults.standard.set(isEdited, forKey: Defaults.untitledEdited)
-            UserDefaults.standard.removeObject(forKey: Defaults.lastProject)
         }
     }
 
@@ -88,11 +138,13 @@ extension AppModel {
 
     /// Save: an untitled project asks where to save; a saved one writes now.
     func save() {
+        guard hasSession else { return }
         if fileURL == nil { saveAs() } else { autosave() }
     }
 
     @discardableResult
     func saveAs() -> Bool {
+        guard hasSession else { return false }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [Self.projectType]
         panel.nameFieldStringValue = project.name
@@ -111,24 +163,48 @@ extension AppModel {
         fileURL = url
         UserDefaults.standard.set(url.deletingLastPathComponent(), forKey: Defaults.projectFolder)
         markSaved()
-        if wasUntitled { try? FileManager.default.removeItem(at: Self.untitledURL) }
+        noteRecent(url)
+        if wasUntitled {
+            try? FileManager.default.removeItem(at: Self.untitledURL)
+            UserDefaults.standard.set(false, forKey: Defaults.untitledEdited)
+        }
         return true
     }
 
     private func markSaved() {
         isEdited = false
-        if let url = fileURL { UserDefaults.standard.set(url.path, forKey: Defaults.lastProject) }
     }
 
     // MARK: New and open
 
-    /// Before replacing an untitled project with changes, offer to save it.
+    /// Before replacing the open project, offers to save an untitled one with
+    /// changes. `replacingAutosave`: the next project will be untitled too, so
+    /// it takes the place of the untitled project kept in Application Support;
+    /// if that has changes (from before the start screen, say), it's opened
+    /// first, so the user can see what they're deciding about.
     /// Returns false if the user cancels.
-    func confirmDiscardUntitled() -> Bool {
-        guard fileURL == nil, isEdited else {
-            autosave()
-            return true
+    func confirmDiscardUntitled(replacingAutosave: Bool) -> Bool {
+        if hasSession && fileURL == nil {
+            guard isEdited else {
+                autosave()
+                return true
+            }
+            return askToSaveUntitled()
         }
+        if hasSession { autosave() }
+        guard replacingAutosave, untitledHasChanges else { return true }
+        resumeUntitled()
+        guard hasSession, fileURL == nil else { return true }  // couldn't be read: nothing to save
+        return askToSaveUntitled()
+    }
+
+    /// Whether opening `url` would put up the save prompt (which the assistant mustn't do).
+    func wouldAskToSave(opening url: URL) -> Bool {
+        if hasSession && fileURL == nil { return isEdited }
+        return url.pathExtension.lowercased() == "json" && untitledHasChanges
+    }
+
+    private func askToSaveUntitled() -> Bool {
         let alert = NSAlert()
         alert.messageText = "Do you want to save the changes to “\(project.name)”?"
         alert.informativeText = "Your changes will be lost if you don't save them."
@@ -143,7 +219,7 @@ extension AppModel {
     }
 
     func newProject() {
-        guard confirmDiscardUntitled() else { return }
+        guard confirmDiscardUntitled(replacingAutosave: true) else { return }
         replace(with: Project.starter(palette: userPalettes.newProjectPalette?.colors), url: nil)
         autosave()
     }
@@ -169,7 +245,7 @@ extension AppModel {
             fileError = "\(url.lastPathComponent) isn't a \(AppInfo.name) project."
             return
         }
-        guard url != fileURL, confirmDiscardUntitled() else { return }
+        guard url != fileURL, confirmDiscardUntitled(replacingAutosave: ext == "json") else { return }
         do {
             let p = try ProjectFile.load(from: url)
             if ext == "json" {
@@ -184,6 +260,7 @@ extension AppModel {
             } else {
                 replace(with: p, url: url)
                 markSaved()
+                noteRecent(url)
             }
             UserDefaults.standard.set(url.deletingLastPathComponent(), forKey: Defaults.projectFolder)
         } catch {
@@ -192,6 +269,7 @@ extension AppModel {
     }
 
     func replace(with p: Project, url: URL?) {
+        beginSession()
         withoutRecording { project = p }
         fileURL = url
         isEdited = false

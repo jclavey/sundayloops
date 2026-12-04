@@ -32,14 +32,25 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             Button("Open…") { model.openProject() }
                 .keyboardShortcut("o")
+            Menu("Open Recent") {
+                ForEach(model.recentProjects, id: \.self) { url in
+                    Button(url.deletingPathExtension().lastPathComponent) { model.open(url) }
+                }
+                Divider()
+                Button("Clear Menu") { model.clearRecentProjects() }
+                    .disabled(model.recentProjects.isEmpty)
+            }
         }
         CommandGroup(replacing: .saveItem) {
-            Button("Save") { model.save() }
-                .keyboardShortcut("s")
-            Button("Save As…") { model.saveAs() }
-                .keyboardShortcut("s", modifiers: [.command, .shift])
-            Divider()
-            Button("Save Project as Preset…") { model.saveProjectAsPreset() }
+            Group {
+                Button("Save") { model.save() }
+                    .keyboardShortcut("s")
+                Button("Save As…") { model.saveAs() }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                Divider()
+                Button("Save Project as Preset…") { model.saveProjectAsPreset() }
+            }
+            .disabled(!model.hasSession)
         }
         // Undo covers the whole project, including names typed into fields.
         CommandGroup(replacing: .undoRedo) {
@@ -49,6 +60,11 @@ struct AppCommands: Commands {
                 .keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandMenu("Layer") {
+            Group { layerItems }.disabled(!model.hasSession)
+        }
+    }
+
+    @ViewBuilder private var layerItems: some View {
             Menu("Add") {
                 AddLayerItems().environment(model)
             }
@@ -79,7 +95,6 @@ struct AppCommands: Commands {
                 .disabled((model.selectedIndex ?? 0) == 0)
             Button("Randomise…") { model.showRandomise = true }
                 .keyboardShortcut("r", modifiers: [.command, .option])
-        }
     }
 }
 

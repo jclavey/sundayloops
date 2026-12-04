@@ -30,6 +30,11 @@ public enum ProjectFile {
 
     public static func isPackage(_ url: URL) -> Bool { url.pathExtension.lowercased() == fileExtension }
 
+    /// Where a package keeps its thumbnail (written on save; may be missing).
+    public static func thumbnailURL(forProjectAt url: URL) -> URL? {
+        isPackage(url) ? url.appending(path: thumbnailName) : nil
+    }
+
     public static func load(from url: URL) throws -> Project {
         let jsonURL = isPackage(url) ? url.appending(path: jsonName) : url
         return try decode(Data(contentsOf: jsonURL))
