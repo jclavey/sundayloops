@@ -4,5 +4,5 @@ public enum AppInfo {
     public static let bundleIdentifier = "uk.clavey.sundayloops"
     /// The version people see. `scripts/build-app.sh` copies it into the app's
     /// Info.plist; tag each release `v<version>`.
-    public static let version = "0.1.0"
+    public static let version = "1.0.0"
 }
