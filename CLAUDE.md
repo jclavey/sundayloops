@@ -49,6 +49,8 @@ Each layer type is self-contained; adding one doesn't touch any other type or sh
 
 **Images:** any type can have image settings (`ParamKind.image`). The value is a file name in the project's `assets/` folder (`ImageAssets` imports and scales them down). An image isn't a struct member: the kernel takes it as a `texture2d<float, access::sample>` argument **named after the setting**, at index 2 or above. The renderer loads, caches and mipmaps it and binds it by name (`ImageTextures`); a missing image gets a dark grey placeholder. The renderer's `assetFolder` must be set to the project's assets.
 
+**Positions** are the same in every type: settings `x` (0 to 1 across from the left) and `y` (0 to 1 up from the bottom), with ranges past 0 to 1 where a point can sit off the frame. In the kernel, `setting_pos(m.x, m.y, u.size)` (in `Common.h`) turns them into `frame_pos` coordinates. Sizes and distances stay in frame heights.
+
 Colours settings can follow the project palette (stored as `"palette"`): give each one a `palette:` pick (`PalettePick`: darkest, lightest, all, dark and light, accent) for the colours that suit it. The renderer fills them in before packing, so kernels never see the difference.
 
 Randomise (`LoopCore/Randomiser.swift`) also works from the declaration: numbers move within their range (a `%.0f` format marks a count, kept whole), the motion speed scales rather than shifts (so 0 stays still), and bold may change choices. `SafeRandomiser` (LoopRender) keeps only variations that pass `Limits` and `ComfortCheck`. Built-in presets are in `LoopCore/Presets.swift`, made from layer types and palettes; each must pass the limits, comfort and loop checks (`PresetRenderTests`, or `looptool presets`).

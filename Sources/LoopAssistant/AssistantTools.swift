@@ -62,7 +62,8 @@ public final class AssistantTools: ToolProvider {
         particles keep fading in and out), rather than changing each layer.
         - Frame rate: 30 fps is fine for ProPresenter and about half the size of 60 (set_export fps).
         - Colour: screen and add blends lighten towards the colour underneath, so gold over green can turn \
-        olive. Use normal blend when a layer's colour must stay true.
+        olive. Lighten blend keeps a light's own colour while still never darkening (gold glows over green); \
+        normal blend keeps it too, and can darken.
 
         If the SundayLoops app is running, the tools work on the project open in it: changes show live in its \
         preview and each can be undone there, and open_project and create_project open the file in the app. \
@@ -88,7 +89,7 @@ public final class AssistantTools: ToolProvider {
         ],
         "opacity": ["type": "number", "minimum": 0, "maximum": 1],
         "blend_mode": ["type": "string", "enum": .array(BlendMode.allCases.map { .string($0.rawValue) }),
-                       "description": "How the layer combines with those below. screen and add brighten (good for light, particles and glows); multiply darkens; softLight adds contrast"],
+                       "description": "How the layer combines with those below. screen and add brighten (good for light, particles and glows) but tint towards the colour underneath; lighten brightens and keeps the layer's own colour (gold glows over green); multiply darkens; softLight adds contrast"],
         "seed": ["type": "integer", "minimum": 0, "maximum": .number(Double(UInt32.max)),
                  "description": "Random seed for the layer's pattern. A different seed gives a different arrangement of the same look"],
         "visible": ["type": "boolean"],
@@ -406,7 +407,9 @@ public final class AssistantTools: ToolProvider {
             }
         }
         let intro = """
-        Sizes are in frame heights (1 is the height of the frame) and directions in degrees (0 points right, 90 up) unless a unit says otherwise. \
+        Positions are the same in every layer type: x is 0 to 1 across the frame from the left and y 0 to 1 up from the bottom \
+        (0.5, 0.5 is the centre; outside 0 to 1 is off the frame), so a picture's x and y can be given to rays or a flare to put \
+        them at the same place. Sizes are in frame heights (1 is the height of the frame) and directions in degrees (0 points right, 90 up) unless a unit says otherwise. \
         Colours are mixed in Oklab. Particle density is particles per square frame height.
         """
         return .text(intro + "\n" + JSON.array(types.map(\.info)).compact())
@@ -963,7 +966,11 @@ public final class AssistantTools: ToolProvider {
     static func describe(_ r: LoopCheck.Result) -> String {
         if !r.loopPasses { return String(format: "FAILS: the end doesn't match the start (difference %.2e)", r.seamError) }
         if !r.continuityPasses { return String(format: "FAILS: the motion jumps at the join (step %.2f× the usual)", r.stepRatio) }
-        return r.isStill ? "loops (still)" : String(format: "loops, smooth at the join (step %.2f× the usual)", r.stepRatio)
+        if r.isStillOverLoop { return "loops (still)" }
+        if r.isStill {
+            return String(format: "loops; moves very slowly (too little from frame to frame to measure, but the picture changes by %.2f%% of full brightness on average over a quarter or half of the loop)", r.loopChange * 100)
+        }
+        return String(format: "loops, smooth at the join (step %.2f× the usual)", r.stepRatio)
     }
 
     func export(_ a: Args, context: ToolContext) throws -> ToolResult {
@@ -1051,7 +1058,16 @@ public final class AssistantTools: ToolProvider {
         let plan = after.loopPlan()
         var notes = [String(format: "Loop: %.1fs (%@).", plan.duration,
                             after.loop.lockedDuration == nil ? "chosen by the loop solver" : "length locked")]
-        let adjusted = after.layers.filter { plan.isAdjusted($0.id) }
+        let large = after.layers.filter { plan.isLargelyAdjusted($0.id) }
+        if !large.isEmpty {
+            notes.append("WARNING: the loop changes how fast these look, noticeably: " + large.map {
+                let r = 1 + plan.speedChange(for: $0.id)
+                return String(format: "%@ moves %@ as set (%+.0f%%)", $0.name,
+                              r >= 1 ? String(format: "%.2g× as fast", r) : String(format: "at %.0f%% of the speed", r * 100),
+                              (r - 1) * 100)
+            }.joined(separator: "; ") + ". Each cyclic layer makes a whole number of cycles per loop, so a speed far from a whole number of cycles in this length moves a lot. A longer maximum (or no maximum, or a different locked length), or a speed nearer a whole number of cycles per loop, keeps it closer to what was set. Look at it before keeping this.")
+        }
+        let adjusted = after.layers.filter { plan.isAdjusted($0.id) && !plan.isLargelyAdjusted($0.id) }
         if !adjusted.isEmpty {
             notes.append("Speeds changed by more than 5% to fit the loop: " + adjusted.map {
                 String(format: "%@ %+.0f%%", $0.name, plan.speedChange(for: $0.id) * 100)

@@ -5,8 +5,8 @@ struct FlareParams {
     uint look;          // 0 lens flare, 1 light leak
     float4 colors[4];   // Oklab
     uint colorsCount;
-    float originX;      // frame heights from the middle
-    float originY;
+    float x;            // source, 0..1 across from the left (a little outside is off the frame)
+    float y;            // source, 0..1 up from the bottom
     uint ghosts;        // 0...10
     float streak;       // 0..1
     uint count;         // light leak glows, 1...4
@@ -48,7 +48,7 @@ kernel void layer_flare(texture2d<float, access::read> src [[texture(0)]],
         // The source wanders around its place and breathes.
         float2 wander = float2(noise4(float4(1.3f, 0.0f, circle), u.seed + 5u),
                                noise4(float4(4.1f, 0.0f, circle), u.seed + 9u));
-        float2 source = float2(m.originX, m.originY) + 2.0f * m.drift * wander;
+        float2 source = setting_pos(m.x, m.y, u.size) + 2.0f * m.drift * wander;
         float breathe = 1.0f + 0.3f * noise4(float4(7.7f, 0.0f, circle), u.seed + 13u);
         float light = intensity * breathe;
 

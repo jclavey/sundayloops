@@ -6,8 +6,8 @@ struct GradientParams {
     uint colorsCount;
     uint kind;          // 0 linear, 1 radial
     float angle;        // degrees
-    float centerX;
-    float centerY;
+    float x;            // centre, 0..1 across from the left
+    float y;            // centre, 0..1 up from the bottom
     float radius;
     float loopCycles;   // whole turns per loop, signed
 };
@@ -29,7 +29,7 @@ kernel void layer_gradient(texture2d<float, access::read> src [[texture(0)]],
         t = dot(p, d) / (2.0f * half_extent) + 0.5f;
     } else {
         float2 orbit = g.loopCycles != 0.0f ? 0.12f * float2(precise::cos(spin), precise::sin(spin)) : float2(0.0f);
-        t = length(p - float2(g.centerX, g.centerY) - orbit) / max(g.radius, 1e-3f);
+        t = length(p - setting_pos(g.x, g.y, u.size) - orbit) / max(g.radius, 1e-3f);
     }
     float3 c = oklab_to_srgb(palette_oklab(g.colors, g.colorsCount, t));
     composite(src, dst, gid, u, c, 1.0f);

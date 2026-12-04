@@ -16,11 +16,11 @@ extension LayerType {
             // Degrees; 90 runs bottom to top.
             ParamSpec("angle", "Angle", .number(range: 0...360, format: "%.0f°"),
                       default: .number(90), group: "Gradient", visibleWhen: ("kind", ["linear"])),
-            // Relative to frame height, from the middle of the frame.
-            ParamSpec("centerX", "Centre across", .number(range: -0.9...0.9, format: "%.2f"),
-                      default: .number(0), group: "Gradient", visibleWhen: ("kind", ["radial"])),
-            ParamSpec("centerY", "Centre up", .number(range: -0.5...0.5, format: "%.2f"),
-                      default: .number(0), group: "Gradient", visibleWhen: ("kind", ["radial"])),
+            // Position, as in every layer type: 0 to 1 across from the left, and up from the bottom.
+            ParamSpec("x", "Centre across", .number(range: 0...1, format: "%.2f"),
+                      default: .number(0.5), group: "Gradient", visibleWhen: ("kind", ["radial"])),
+            ParamSpec("y", "Centre up", .number(range: 0...1, format: "%.2f"),
+                      default: .number(0.5), group: "Gradient", visibleWhen: ("kind", ["radial"])),
             ParamSpec("radius", "Radius", .number(range: 0.2...2, format: "%.2f"),
                       default: .number(0.9), group: "Gradient", visibleWhen: ("kind", ["radial"])),
             // Degrees per second, anticlockwise when positive. 6°/s is one turn a

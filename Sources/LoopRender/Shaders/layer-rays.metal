@@ -3,8 +3,8 @@
 // Settings: LoopCore/LayerTypes/Rays.swift
 struct RaysParams {
     float4 colors[1];   // Oklab
-    float originX;      // frame heights from the middle
-    float originY;
+    float x;            // origin, 0..1 across from the left (outside is off the frame)
+    float y;            // origin, 0..1 up from the bottom
     float angle;        // degrees
     float spread;       // degrees
     float count;        // rays across the fan
@@ -22,7 +22,7 @@ kernel void layer_rays(texture2d<float, access::read> src [[texture(0)]],
                        constant RaysParams &m [[buffer(1)]],
                        uint2 gid [[thread_position_in_grid]]) {
     LAYER_GUARD;
-    float2 d = frame_pos(gid, u.size) - float2(m.originX, m.originY);
+    float2 d = frame_pos(gid, u.size) - setting_pos(m.x, m.y, u.size);
     float dist = length(d);
     float2 dir = dist > 1e-5f ? d / dist : float2(1.0f, 0.0f);
 

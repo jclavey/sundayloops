@@ -43,6 +43,8 @@ private extension Double { var flipped: Double { 1 - self } }
         PictureCase(file: "detail.png", fit: "fill", movement: "drift", cycles: 1, amount: 0.5, rotation: 0, seed: 3),
         PictureCase(file: "logo.png", fit: "fill", movement: "rock", cycles: -2, amount: 1, rotation: 0, seed: 4),
         PictureCase(file: "logo.png", fit: "placed", movement: "bob", cycles: 0, amount: 1, rotation: 10, seed: 5),
+        PictureCase(file: "logo.png", fit: "placed", movement: "breathe", cycles: 3, amount: 0.8, rotation: 20, seed: 6),
+        PictureCase(file: "detail.png", fit: "fill", movement: "breathe", cycles: -1, amount: 1, rotation: 0, seed: 7),
     ]
 
     @Test(arguments: cases, [(10.0, 24), (17.3, 60), (60.0, 30)])
@@ -135,7 +137,7 @@ private extension Double { var flipped: Double { 1 - self } }
         // Each movement changes the picture between quarter cycles, by
         // roughly the right kind of change.
         let r = imageRenderer()
-        for movement in ["bob", "drift", "pulse", "rock"] {
+        for movement in ["bob", "drift", "pulse", "rock", "breathe"] {
             let p = pictureProject(["image": .choice("logo.png"), "movement": .choice(movement), "amount": .number(1),
                                     "speed": .number(6), "size": .number(0.5)])
             let pl = plan(p, 10)
@@ -143,6 +145,44 @@ private extension Double { var flipped: Double { 1 - self } }
             let b = r.renderPixels(p, phase: 0.25, plan: pl, width: 192, height: 108)   // a quarter cycle
             #expect(LoopCheck.meanAbsDiff(a, b) > 0.002, "\(movement)")
         }
+    }
+
+    @Test func breatheFadesInPlace() {
+        // Breathe fades the picture's coverage, never moves it: at its
+        // faintest (amount 1: 30%), every pixel is 30% of the way from the
+        // background to the picture at full strength.
+        let r = imageRenderer()
+        var p = pictureProject(["image": .choice("logo.png"), "movement": .choice("breathe"), "amount": .number(1),
+                                "speed": .number(6), "size": .number(0.5)])
+        let pl = plan(p, 10)
+        let faint = r.renderPixels(p, phase: 0.25, plan: pl, width: 192, height: 108)   // sine at its peak
+        let full = r.renderPixels(p, phase: 0.75, plan: pl, width: 192, height: 108)    // and its trough
+        p.layers[1].isVisible = false
+        let below = r.renderPixels(p, phase: 0.25, plan: pl, width: 192, height: 108)
+        var worst: Float = 0
+        for i in faint.indices {
+            let want = below[i] + 0.3 * (full[i] - below[i])
+            worst = max(worst, simd_reduce_max(simd_abs(faint[i] - want)))
+        }
+        #expect(worst < 2e-3, "\(worst)")
+        #expect(LoopCheck.meanAbsDiff(faint, full) > 0.01)
+    }
+
+    @Test(arguments: ["pulse", "rock", "breathe"])
+    func slowSmallMovementIsNotReportedAsStill(movement: String) {
+        // A small star pulsing once in a 20s loop moves too little in half a
+        // second, or from frame to frame, to measure: it must be reported as
+        // very slow, not still.
+        let r = imageRenderer()
+        let p = pictureProject(["image": .choice("logo.png"), "movement": .choice(movement), "amount": .number(0.4),
+                                "speed": .number(3), "size": .number(0.2), "y": .number(0.85)])
+        let pl = p.loopPlan(timing: LoopTiming(duration: 20, fps: 30))
+        #expect(pl.cycles(for: p.layers[1].id) == 1)
+        let m = MotionMeasure.run(renderer: r, project: MotionMeasure.solo(p, layer: 1), plan: pl)
+        #expect(!m.isStill, "\(movement): \(m.summary)")
+        #expect(!m.summary.hasPrefix("still"), "\(movement): \(m.summary)")
+        let c = LoopCheck.run(renderer: r, project: MotionMeasure.solo(p, layer: 1), plan: pl)
+        #expect(c.passes && !c.isStillOverLoop, "\(movement): \(c)")
     }
 
     @Test func transparentImagesAsABackgroundShowBlack() {

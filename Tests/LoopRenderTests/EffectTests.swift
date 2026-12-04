@@ -180,10 +180,10 @@ struct AuroraCase: CustomTestStringConvertible, Sendable {
 
     @Test(arguments: ["silk", "aurora"])
     func positionMovesTheBands(look: String) {
-        func px(_ pos: Double) -> [SIMD4<Float>] {
-            pixels(onBlack(LayerContent(.aurora, ["look": .choice(look), "position": .number(pos), "height": .number(0.05)])))
+        func px(_ y: Double) -> [SIMD4<Float>] {
+            pixels(onBlack(LayerContent(.aurora, ["look": .choice(look), "y": .number(y), "height": .number(0.05)])))
         }
-        let up = px(0.3), down = px(-0.3)
+        let up = px(0.8), down = px(0.2)
         #expect(rowMean(up, width: 192, rows: 0..<54) > rowMean(up, width: 192, rows: 54..<108))
         #expect(rowMean(down, width: 192, rows: 54..<108) > rowMean(down, width: 192, rows: 0..<54))
     }
@@ -212,25 +212,25 @@ struct AuroraCase: CustomTestStringConvertible, Sendable {
 // MARK: - Light rays (wander)
 
 struct RaysCase: CustomTestStringConvertible, Sendable {
-    var speed: Double, originX: Double, originY: Double, spread: Double, count: Double, seed: UInt32
+    var speed: Double, x: Double, y: Double, spread: Double, count: Double, seed: UInt32
     var testDescription: String {
-        "speed \(speed) origin \(originX),\(originY) spread \(spread) count \(count) seed \(seed)"
+        "speed \(speed) origin \(x),\(y) spread \(spread) count \(count) seed \(seed)"
     }
 }
 
 @Suite struct RaysTests {
     static let cases = [
-        RaysCase(speed: 0.05, originX: 0.5, originY: 0.7, spread: 70, count: 12, seed: 1),
-        RaysCase(speed: 0.3, originX: 0, originY: 0, spread: 360, count: 40, seed: 55),
-        RaysCase(speed: 0.02, originX: -1.5, originY: -1, spread: 10, count: 3, seed: .max),
+        RaysCase(speed: 0.05, x: 0.78, y: 1.2, spread: 70, count: 12, seed: 1),
+        RaysCase(speed: 0.3, x: 0.5, y: 0.5, spread: 360, count: 40, seed: 55),
+        RaysCase(speed: 0.02, x: -0.34, y: -0.5, spread: 10, count: 3, seed: .max),
     ]
 
     @Test(arguments: cases, wanderTimings)
     func loopsAndIsContinuous(c: RaysCase, timing: (Double, Int)) {
         // The third case's narrow fan from off-frame needs aiming into the frame.
-        let r = LayerContent(.rays, ["speed": .number(c.speed), "originX": .number(c.originX),
-                                     "originY": .number(c.originY), "spread": .number(c.spread),
-                                     "count": .number(c.count), "angle": .number(c.originX < -1 ? 30 : 240)])
+        let r = LayerContent(.rays, ["speed": .number(c.speed), "x": .number(c.x),
+                                     "y": .number(c.y), "spread": .number(c.spread),
+                                     "count": .number(c.count), "angle": .number(c.x < 0 ? 30 : 240)])
         expectLoops(r, seed: c.seed, timing: timing)
     }
 
@@ -241,7 +241,7 @@ struct RaysCase: CustomTestStringConvertible, Sendable {
     @Test func shinesOnlyWithinTheFan() {
         // From the middle, pointing down, 60° wide: the top half stays dark
         // apart from the glow at the source.
-        let p = onBlack(LayerContent(.rays, ["originX": .number(0), "originY": .number(0), "angle": .number(270),
+        let p = onBlack(LayerContent(.rays, ["x": .number(0.5), "y": .number(0.5), "angle": .number(270),
                                              "spread": .number(60), "reach": .number(3)]))
         let px = pixels(p)
         #expect(rowMean(px, width: 192, rows: 0..<40) < 0.002)

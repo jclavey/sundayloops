@@ -1,7 +1,7 @@
 import Foundation
 
 public enum BlendMode: String, Codable, CaseIterable, Sendable {
-    case normal, screen, add, softLight, multiply
+    case normal, screen, add, softLight, multiply, lighten
 
     /// Matches `BLEND_*` in `Shaders/Common.h`.
     public var shaderIndex: UInt32 {
@@ -11,6 +11,7 @@ public enum BlendMode: String, Codable, CaseIterable, Sendable {
         case .add: 2
         case .softLight: 3
         case .multiply: 4
+        case .lighten: 5
         }
     }
 
@@ -21,6 +22,7 @@ public enum BlendMode: String, Codable, CaseIterable, Sendable {
         case .add: "Add"
         case .softLight: "Soft light"
         case .multiply: "Multiply"
+        case .lighten: "Lighten"
         }
     }
 }
@@ -64,7 +66,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// gradients have a rotation speed, layers have a lock.
     /// Version 3 (milestone 4): project palette and final grade; a colours
     /// setting can be "palette".
-    public static let currentVersion = 3
+    public static let currentVersion = 4
 
     public var version: Int = Project.currentVersion
     public var name: String

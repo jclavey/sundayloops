@@ -185,6 +185,17 @@ public struct LoopPlan: Equatable, Sendable {
 
     /// True when the layer's speed had to change by more than the tolerance.
     public func isAdjusted(_ id: UUID) -> Bool { abs(speedChange(for: id)) > LoopSolver.tolerance + 1e-9 }
+
+    /// Speed changes past this factor either way (at least 25% faster, or
+    /// 20% slower) change the look noticeably, so they're warned about, not
+    /// just noted.
+    public static let largeChangeFactor = 1.25
+
+    /// True when the layer's speed changed noticeably: by `largeChangeFactor` or more, either way.
+    public func isLargelyAdjusted(_ id: UUID) -> Bool {
+        let r = speedRatios[id] ?? 1
+        return r > 0 && max(r, 1 / r) >= Self.largeChangeFactor - 1e-9
+    }
 }
 
 public enum LayerMotion: Equatable, Sendable {

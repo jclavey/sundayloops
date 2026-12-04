@@ -123,6 +123,10 @@ inline float3 palette_oklab(constant float4 *colors, uint count, float t) {
 #define BLEND_ADD 2
 #define BLEND_SOFT_LIGHT 3
 #define BLEND_MULTIPLY 4
+// Brighter of the two, per channel: never darkens, and where the light is
+// brighter it keeps its own colour (gold over dark green stays gold, where
+// screen and add drift towards olive).
+#define BLEND_LIGHTEN 5
 
 inline float3 soft_light(float3 b, float3 s) {
     // W3C compositing spec.
@@ -136,6 +140,7 @@ inline float3 blend(float3 dst, float3 src, uint mode) {
         case BLEND_ADD: return dst + src;
         case BLEND_SOFT_LIGHT: return soft_light(saturate(dst), saturate(src));
         case BLEND_MULTIPLY: return dst * src;
+        case BLEND_LIGHTEN: return max(dst, src);
         default: return src;
     }
 }
@@ -144,4 +149,10 @@ inline float3 blend(float3 dst, float3 src, uint mode) {
 inline float2 frame_pos(uint2 gid, float2 size) {
     float2 p = (float2(gid) + 0.5f - size * 0.5f) / size.y;
     return float2(p.x, -p.y);
+}
+
+/// A position setting (x 0 to 1 across from the left, y 0 to 1 up from the
+/// bottom, the same in every layer type) in `frame_pos` coordinates.
+inline float2 setting_pos(float x, float y, float2 size) {
+    return float2((x - 0.5f) * size.x / size.y, y - 0.5f);
 }

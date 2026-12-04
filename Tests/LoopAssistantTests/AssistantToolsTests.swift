@@ -190,6 +190,20 @@ extension AssistantTools {
         #expect(p.loop.maxDuration == nil && p.loop.motionIntensity == 0.5)
     }
 
+    @Test func largeSpeedChangesFromTheLoopAreWarnedAbout() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        // One cycle every 50s: a 20s loop can only fit one cycle, 2.5 times as fast.
+        var r = t.call("add_layer", ["type": "picture", "settings": ["movement": "pulse", "speed": 1.2]])
+        #expect(!r.isError, "\(r.text)")
+        r = t.call("set_loop", ["max_duration": 20])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.contains("WARNING") && r.text.contains("2.5× as fast") && r.text.contains("+150%"), "\(r.text)")
+        // A small change is only noted.
+        r = t.call("update_layer", ["layer": 1, "settings": ["speed": 2.85]])
+        #expect(!r.isError && !r.text.contains("WARNING"), "\(r.text)")
+    }
+
     @Test func lockedLayersAreLeftAlone() throws {
         let dir = TempDir()
         let t = try makeTools(dir)

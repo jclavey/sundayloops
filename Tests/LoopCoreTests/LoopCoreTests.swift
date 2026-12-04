@@ -406,6 +406,41 @@ import Testing
         return d
     }
 
+    @Test func version3PositionsBecomeTheSharedSystem() throws {
+        // Frame heights from the middle become 0 to 1 from the bottom left,
+        // for a 16:9 frame; values past the new ranges are kept within them.
+        func layer(_ type: String, _ settings: [String: Any]) -> [String: Any] {
+            ["blendMode": "screen", "content": ["type": type, "settings": settings], "id": UUID().uuidString,
+             "isVisible": true, "isLocked": false, "name": type, "opacity": 1, "seed": 1]
+        }
+        let old: [String: Any] = [
+            "version": 3, "name": "Old", "palette": ["#000000", "#808080", "#FFFFFF"], "grade": [String: Any](),
+            "loop": ["variety": "balanced"], "export": ["fps": 30, "quality": "high", "resolution": "p720"],
+            "layers": [
+                layer("gradient", ["kind": "radial", "centerX": 0.9, "centerY": -0.4]),
+                layer("rays", ["originX": 0.5, "originY": 0.7, "angle": 240]),
+                layer("flare", ["originX": -0.55, "originY": 0.3]),
+                layer("aurora", ["position": -0.2]),
+                layer("picture", ["x": 0.25, "y": 0.75]),
+            ],
+        ]
+        let raw = ProjectFile.upgrade3to4(old)
+        for l in raw["layers"] as? [[String: Any]] ?? [] {
+            let settings = (l["content"] as? [String: Any])?["settings"] as? [String: Any] ?? [:]
+            for key in ["centerX", "centerY", "originX", "originY", "position"] { #expect(settings[key] == nil, "\(key)") }
+        }
+
+        let p = try ProjectFile.decode(JSONSerialization.data(withJSONObject: old))
+        #expect(p.version == 4)
+        func near(_ i: Int, _ id: String, _ want: Double) -> Bool { abs(p.layers[i].content.number(id) - want) < 1e-9 }
+        #expect(near(0, "x", 1) && near(0, "y", 0.1))              // 0.5 + 0.9 × 9/16 = 1.006, kept within 0...1
+        #expect(near(1, "x", 0.78125) && near(1, "y", 1.2))
+        #expect(near(2, "x", 0.190625) && near(2, "y", 0.8))
+        #expect(near(3, "y", 0.3))
+        #expect(near(4, "x", 0.25) && near(4, "y", 0.75))          // pictures already used it
+        #expect(Limits.problems(in: p).isEmpty, "\(Limits.problems(in: p))")
+    }
+
     @Test func version1Upgrades() throws {
         let p = try ProjectFile.decode(Data(Self.version1JSON.utf8))
         #expect(p.version == Project.currentVersion)
@@ -416,6 +451,7 @@ import Testing
         let g = p.layers[0].content, m = p.layers[1].content
         #expect(g.type.id == "gradient" && m.type.id == "morph")
         #expect(g.choice("kind") == "radial" && g.number("rotationSpeed") == -72)
+        #expect(g.number("x") == 0.5 && g.number("y") == 0.5)
         #expect(m.number("speed") == 0.05 && m.colors("colors").count == 3)
         #expect(p.layers[1].blendMode == .screen && p.layers[1].opacity == 0.55 && p.layers[1].seed == 7)
         // Same motion as before: exactly 2 turns in the 10s loop.

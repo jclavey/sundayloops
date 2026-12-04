@@ -19,10 +19,11 @@ extension LayerType {
             ParamSpec("colors", "Colours", .colors(min: 1, max: 4),
                       default: .colors([RGB(hex: "#FFE2B0")!, RGB(hex: "#FF9A5C")!, RGB(hex: "#8FB8FF")!]),
                       group: "Colours", palette: .lightest(3)),
-            // Where the source sits, in frame heights from the middle.
-            ParamSpec("originX", "Source across", .number(range: -1...1, format: "%.2f"), default: .number(-0.55),
+            // Where the source sits, as in every layer type: 0 to 1 across from
+            // the left, and up from the bottom; a little outside is off the frame.
+            ParamSpec("x", "Source across", .number(range: -0.1...1.1, format: "%.2f"), default: .number(0.19),
                       group: "Shape", visibleWhen: ("look", ["flare"])),
-            ParamSpec("originY", "Source up", .number(range: -0.5...0.5, format: "%.2f"), default: .number(0.3),
+            ParamSpec("y", "Source up", .number(range: 0...1, format: "%.2f"), default: .number(0.8),
                       group: "Shape", visibleWhen: ("look", ["flare"])),
             ParamSpec("ghosts", "Ghosts", .number(range: 0...10, format: "%.0f"), default: .number(6),
                       group: "Shape", visibleWhen: ("look", ["flare"])),

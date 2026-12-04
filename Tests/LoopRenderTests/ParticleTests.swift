@@ -374,20 +374,21 @@ struct FlareCase: CustomTestStringConvertible, Sendable {
     }
 
     @Test func sourceSitsAtItsOrigin() {
-        // Source 0.5 frame heights right of the middle and 0.25 up: pixel
-        // (96 + 54, 54 - 27), give or take the drift.
-        let f = LayerContent(.flare, ["originX": .number(0.5), "originY": .number(0.25), "drift": .number(0),
+        // Source 0.5 frame heights right of the middle (x 0.5 + 0.5 × 9/16)
+        // and 0.25 up: pixel (96 + 54, 54 - 27), give or take the drift.
+        let f = LayerContent(.flare, ["x": .number(0.78125), "y": .number(0.75), "drift": .number(0),
                                       "ghosts": .number(0)])
         let (x, y) = brightest(pixels(onBlack(f), phase: 0.4))
         #expect(abs(x - 150) <= 2 && abs(y - 27) <= 2, "brightest at \(x), \(y)")
     }
 
     @Test func ghostsLieOnTheLineThroughTheMiddle() {
-        // Source top left at (-0.6, 0.3): the light the ghosts add lies along
+        // Source top left, 0.6 frame heights left of the middle and 0.3 up
+        // (x 0.5 - 0.6 × 9/16, y 0.8): the light the ghosts add lies along
         // the line from the source through the middle, within a ghost's
         // radius (0.11) of it.
         func px(_ ghosts: Double) -> [SIMD4<Float>] {
-            pixels(onBlack(LayerContent(.flare, ["originX": .number(-0.6), "originY": .number(0.3), "drift": .number(0),
+            pixels(onBlack(LayerContent(.flare, ["x": .number(0.1625), "y": .number(0.8), "drift": .number(0),
                                                  "ghosts": .number(ghosts), "streak": .number(0)]), seed: 3))
         }
         let with = px(10), without = px(0)

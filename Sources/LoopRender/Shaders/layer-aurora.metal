@@ -6,7 +6,7 @@ struct AuroraParams {
     float4 colors[4];   // Oklab
     uint colorsCount;
     uint bands;         // 1...6
-    float position;     // frame heights from the middle
+    float y;            // where the bands sit, 0..1 up from the bottom
     float height;       // wave height, frame heights
     float waves;        // crests per frame height, roughly
     float thickness;    // frame heights
@@ -26,7 +26,7 @@ inline float3 aurora_curve(constant AuroraParams &m, constant LayerUniforms &u, 
     float nx = x * m.waves;
     float band = float(i) * 5.3f;
     float spacing = max(m.thickness * 2.0f, 0.04f);
-    float centre = m.position + (float(i) - 0.5f * float(n - 1)) * spacing
+    float centre = (m.y - 0.5f) + (float(i) - 0.5f * float(n - 1)) * spacing
                  + m.height * 2.0f * noise4(float4(nx, band, circle), u.seed + 11u);
     float thick = m.thickness * (1.0f + 0.5f * noise4(float4(nx * 1.7f, band + 2.1f, circle), u.seed + 23u));
     float detail;

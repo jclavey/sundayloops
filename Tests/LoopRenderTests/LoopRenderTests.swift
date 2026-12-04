@@ -164,6 +164,36 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         let r = LoopCheck.run(renderer: renderer, project: p, timing: LoopTiming(duration: 12, fps: 30), width: 96, height: 54)
         #expect(r.passes, "\(r)")
     }
+
+    @Test func lightenKeepsTheLightsOwnColour() {
+        // Gold over dark green: lighten gives gold, where screen turns it olive.
+        var bg = LayerContent(.solid)
+        bg.set("colors", [RGB(hex: "#002D18")!])
+        var gold = LayerContent(.solid)
+        gold.set("colors", [RGB(hex: "#C9A227")!])
+        var p = Project(name: "T", layers: [Layer(name: "Background", content: bg)])
+        p.addLayer(Layer(name: "Gold", opacity: 1, blendMode: .lighten, seed: 1, content: gold))
+        let px = renderer.renderPixels(p, phase: 0, plan: plan(p, 10), width: 32, height: 18)[9 * 32 + 16]
+        let want = RGB(hex: "#C9A227")!
+        #expect(abs(Double(px.x) - want.r) < 0.01 && abs(Double(px.y) - want.g) < 0.01 && abs(Double(px.z) - want.b) < 0.01, "\(px)")
+    }
+}
+
+@Suite struct StillDitherTests {
+    @Test func stillsAreDitheredWithoutShiftingTheColour() throws {
+        // A level between two codes comes out as a mix of both, averaging to
+        // the level, rather than rounding to one (which bands gradients).
+        let level: Float = (20 + 0.3) / 255
+        let px = [SIMD4<Float>](repeating: SIMD4(level, level, level, 1), count: 128 * 72)
+        let image = try #require(PNG.image(px, width: 128, height: 72))
+        let data = try #require(image.dataProvider?.data as Data?)
+        let reds = stride(from: 0, to: data.count, by: 4).map { Double(data[$0]) }
+        let mean = reds.reduce(0, +) / Double(reds.count)
+        #expect(abs(mean - 20.3) < 0.05, "\(mean)")
+        #expect(Set(reds).count >= 2)
+        let plain = try #require(PNG.image(px, width: 128, height: 72, dither: false))
+        #expect(Set(try #require(plain.dataProvider?.data as Data?)).count <= 2)  // 20 and 255 (alpha)
+    }
 }
 
 @Suite(.serialized) struct CheckerCatchesFaults {

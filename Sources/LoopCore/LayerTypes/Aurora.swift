@@ -16,8 +16,8 @@ extension LayerType {
                       default: .colors([RGB(hex: "#CEA753")!, RGB(hex: "#6F9AC1")!, RGB(hex: "#3374B0")!]),
                       group: "Colours", palette: .lightest(3)),
             ParamSpec("bands", "Bands", .number(range: 1...6, format: "%.0f"), default: .number(3), group: "Shape"),
-            // Up and down from the middle of the frame, in frame heights.
-            ParamSpec("position", "Position", .number(range: -0.4...0.4, format: "%.2f"), default: .number(0),
+            // Where the bands sit, as in every layer type: 0 to 1 up from the bottom.
+            ParamSpec("y", "Up", .number(range: 0.1...0.9, format: "%.2f"), default: .number(0.5),
                       group: "Shape"),
             // How far the waves rise and fall, in frame heights.
             ParamSpec("height", "Wave height", .number(range: 0...0.4, format: "%.2f"), default: .number(0.15),

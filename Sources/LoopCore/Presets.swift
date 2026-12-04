@@ -83,7 +83,7 @@ public enum Presets {
                ]),
         preset("rising-embers", "Rising embers", "General",
                "Glowing embers rising over deep red and orange.", palette: "ember", [
-                layer(.gradient, seed: 41, background: true, ["kind": .choice("radial"), "centerY": n(-0.4), "radius": n(1.4), "rotationSpeed": n(0)]),
+                layer(.gradient, seed: 41, background: true, ["kind": .choice("radial"), "y": n(0.1), "radius": n(1.4), "rotationSpeed": n(0)]),
                 layer(.blobs, seed: 42, opacity: 0.3, ["count": n(4), "speed": n(0.03)]),
                 layer(.embers, seed: 43, opacity: 0.8),
                ]),
@@ -137,7 +137,7 @@ public enum Presets {
         preset("easter-morning", "Easter morning", "Church seasons",
                "Pale gold rays of light breaking through, with dust in the beams.", palette: "easter", [
                 layer(.gradient, seed: 131, background: true, ["angle": n(90), "rotationSpeed": n(0)]),
-                layer(.rays, seed: 132, opacity: 0.45, ["originY": n(0.9)]),
+                layer(.rays, seed: 132, opacity: 0.45, ["y": n(1.4)]),
                 layer(.dust, seed: 133, opacity: 0.5),
                ]),
         preset("pentecost-fire", "Pentecost fire", "Church seasons",

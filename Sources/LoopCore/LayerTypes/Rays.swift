@@ -10,11 +10,11 @@ extension LayerType {
         params: [
             ParamSpec("colors", "Colour", .colors(min: 1, max: 1), default: .colors([RGB(hex: "#F7E3B1")!]),
                       group: "Colour", palette: .lightest(1)),
-            // Where the rays come from, relative to frame height from the middle;
-            // it can sit outside the frame.
-            ParamSpec("originX", "Origin across", .number(range: -1.5...1.5, format: "%.2f"), default: .number(0.5),
+            // Where the rays come from, as in every layer type: 0 to 1 across
+            // from the left, and up from the bottom. Outside 0 to 1 is off the frame.
+            ParamSpec("x", "Origin across", .number(range: -0.35...1.35, format: "%.2f"), default: .number(0.78),
                       group: "Rays"),
-            ParamSpec("originY", "Origin up", .number(range: -1...1, format: "%.2f"), default: .number(0.7),
+            ParamSpec("y", "Origin up", .number(range: -0.5...1.5, format: "%.2f"), default: .number(1.2),
                       group: "Rays"),
             // Direction the fan points, in degrees; 270 points straight down.
             ParamSpec("angle", "Angle", .number(range: 0...360, format: "%.0f°"), default: .number(240), group: "Rays"),

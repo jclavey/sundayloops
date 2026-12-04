@@ -71,11 +71,11 @@ import simd
                         "content": ["type": "gradient", "settings": ["colors": ["#112233", "#000000"]]]]],
         ]
         let p = try ProjectFile.decode(try JSONSerialization.data(withJSONObject: v2))
-        #expect(p.version == 3)
+        #expect(p.version == Project.currentVersion)
         #expect(p.palette == Palettes.standard.colors)
         #expect(p.grade.isNeutral)
         #expect(hex(p.layers[0].content.colors("colors")) == ["#112233", "#000000"], "keeps its own colours")
-        #expect(String(decoding: try p.jsonData(), as: UTF8.self).contains(#""version" : 3"#))
+        #expect(String(decoding: try p.jsonData(), as: UTF8.self).contains(#""version" : \#(Project.currentVersion)"#))
         // The examples (version 2) still open.
         let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../Examples")
         for f in try FileManager.default.contentsOfDirectory(atPath: examples.path) where f.hasSuffix(".json") {

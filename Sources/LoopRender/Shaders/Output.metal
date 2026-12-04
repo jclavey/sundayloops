@@ -166,8 +166,14 @@ vertex PresentVertex present_vertex(uint vid [[vertex_id]]) {
     return v;
 }
 
+// Dithered by one code, as exports are, so dark gradients in the preview
+// don't show contour bands that the exported video doesn't have. Assumes an
+// 8-bit drawable; the dither is fixed per screen pixel.
 fragment float4 present_fragment(PresentVertex in [[stage_in]],
                                  texture2d<float> tex [[texture(0)]]) {
     constexpr sampler s(filter::linear, address::clamp_to_edge);
-    return float4(saturate(tex.sample(s, in.uv).rgb), 1.0f);
+    float3 c = saturate(tex.sample(s, in.uv).rgb);
+    uint2 pos = uint2(in.position.xy);
+    float3 d = float3(tpdf(pos, 0x5711u, 0u), tpdf(pos, 0x5711u, 1u), tpdf(pos, 0x5711u, 2u));
+    return float4(saturate(c + d / 255.0f), 1.0f);
 }

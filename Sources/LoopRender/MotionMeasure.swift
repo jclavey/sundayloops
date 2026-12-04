@@ -33,9 +33,18 @@ public enum MotionMeasure {
         public var changeSeconds: Double
         /// The export frame rate the per-frame figures are for.
         public var fps: Int
+        /// Share of the picture that changes visibly (by more than 2 of 255)
+        /// over `slowSeconds`, a quarter of the loop, at the points measured.
+        /// Movement too slow to measure over half a second (a small picture
+        /// pulsing once in 20s, say) still shows here.
+        public var slowShare: Double = 0
+        /// The time `slowShare` is measured over.
+        public var slowSeconds: Double = 0
 
-        /// Nothing moves or changes visibly.
-        public var isStill: Bool { movingShare < 0.02 && largestChange < 0.002 }
+        /// Nothing moves or changes visibly, not even slowly.
+        public var isStill: Bool { movingShare < 0.02 && largestChange < 0.002 && slowShare < 0.001 }
+        /// Changes, but too slowly for the half-second measurements to see.
+        public var isVerySlow: Bool { !isStill && movingShare < 0.02 && largestChange < 0.002 }
         /// Movement was measured (rather than only change).
         public var travels: Bool { movingShare >= 0.1 && typical > 0 }
 
@@ -52,6 +61,10 @@ public enum MotionMeasure {
         /// One line for the assistant.
         public var summary: String {
             if isStill { return "still: nothing moves or changes" }
+            if isVerySlow {
+                return String(format: "moves or changes very slowly: too little in %.2gs to measure, but over %.3gs (a quarter of the loop) about %.1f%% of the picture changes visibly",
+                              changeSeconds, slowSeconds, slowShare * 100)
+            }
             var parts: [String] = []
             if travels {
                 parts.append(String(format: "moves %@: typically %.3f frame heights/s, fastest parts %.3f/s; largest step between frames %.4f frame heights (%.1f px at 1080p)",
@@ -91,6 +104,7 @@ public enum MotionMeasure {
         var vectors: [SIMD2<Double>] = []     // moving blocks
         var textured = 0, tracked = 0
         var changes: [Double] = []
+        var slowShares: [Double] = []
         for k in 0..<samples {
             let start = (Double(k) + 0.37) / Double(samples)
             let a = grey(start)
@@ -98,6 +112,8 @@ public enum MotionMeasure {
             let later = steps.map { (step: $0, frame: grey(start + Double($0) / Double(n))) }
             let far = later.last?.frame ?? next
             changes.append(zip(a, far).reduce(0) { $0 + Double(abs($1.0 - $1.1)) } / Double(a.count))
+            let quarter = grey(start + 0.25)
+            slowShares.append(Double(zip(a, quarter).filter { abs($0.0 - $0.1) > 2 / 255 }.count) / Double(a.count))
             var y = radius
             while y + block + radius <= height {
                 var x = radius
@@ -137,7 +153,8 @@ public enum MotionMeasure {
                       movingShare: textured == 0 ? 0 : Double(moving.count) / Double(textured),
                       trackedShare: textured == 0 ? 1 : Double(tracked) / Double(textured),
                       change: changes.reduce(0, +) / Double(max(changes.count, 1)),
-                      largestChange: changes.max() ?? 0, changeSeconds: Double(changeStep) / Double(fps), fps: fps)
+                      largestChange: changes.max() ?? 0, changeSeconds: Double(changeStep) / Double(fps), fps: fps,
+                      slowShare: slowShares.max() ?? 0, slowSeconds: plan.duration / 4)
     }
 
     static func length(_ v: SIMD2<Double>) -> Double { (v * v).sum().squareRoot() }

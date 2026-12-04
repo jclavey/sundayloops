@@ -18,9 +18,17 @@ public struct LoopCheck {
         public var typicalStep: Double
         /// Two-frame step across the join, over its neighbours' median.
         public var twoFrameRatio: Double
+        /// Mean absolute difference from phase 0 to a quarter and half of the
+        /// loop on (the larger): very slow movement whose one-frame steps are
+        /// too small to measure still shows here.
+        public var loopChange: Double = 0
 
         public var stepRatio: Double { typicalStep > 0 ? joinStep / typicalStep : 1 }
+        /// One-frame steps too small to measure: continuity is judged by the join alone.
         public var isStill: Bool { typicalStep < 1e-6 }
+        /// Nothing changes over the whole loop, not even slowly.
+        public var isStillOverLoop: Bool { isStill && loopChange < Self.slowChangeThreshold }
+        static let slowChangeThreshold = 2e-5
 
         public static let seamTolerance: Float = 1e-3
         public static let ratioRange = 0.75...1.33
@@ -33,8 +41,9 @@ public struct LoopCheck {
         public var passes: Bool { loopPasses && continuityPasses }
 
         public var description: String {
-            String(format: "seam error %.2e, join step %.3e, typical %.3e, ratio %.3f, two-frame ratio %.3f: %@",
-                   seamError, joinStep, typicalStep, stepRatio, twoFrameRatio, passes ? "pass" : "FAIL")
+            String(format: "seam error %.2e, join step %.3e, typical %.3e, ratio %.3f, two-frame ratio %.3f, change over the loop %.2e%@: %@",
+                   seamError, joinStep, typicalStep, stepRatio, twoFrameRatio, loopChange,
+                   isStillOverLoop ? " (still)" : isStill ? " (very slow)" : "", passes ? "pass" : "FAIL")
         }
     }
 
@@ -71,7 +80,9 @@ public struct LoopCheck {
         // diff(-1, 1) also spans the join, so it's only one of three.
         let twoRatio = twoTypical > 0 ? twoJoin / twoTypical : 1
 
-        return Result(seamError: seam, joinStep: join, typicalStep: typical, twoFrameRatio: twoRatio)
+        let loopChange = max(meanAbsDiff(p0, render(0.25)), meanAbsDiff(p0, render(0.5)))
+
+        return Result(seamError: seam, joinStep: join, typicalStep: typical, twoFrameRatio: twoRatio, loopChange: loopChange)
     }
 
     static func meanAbsDiff(_ a: [SIMD4<Float>], _ b: [SIMD4<Float>]) -> Double {

@@ -44,6 +44,7 @@ public enum ProjectFile {
         if version > Project.currentVersion { throw ProjectFileError.tooNew(version) }
         if version < 2 { dict = upgrade1to2(dict) }
         if version < 3 { dict = upgrade2to3(dict) }
+        if version < 4 { dict = upgrade3to4(dict) }
         let upgraded = try JSONSerialization.data(withJSONObject: dict)
         return try JSONDecoder().decode(Project.self, from: upgraded)
     }
@@ -87,6 +88,42 @@ public enum ProjectFile {
     }
 
     // MARK: - Upgrades
+
+    /// Version 4 gives every layer type the same position system as pictures:
+    /// `x` 0 to 1 across from the left, `y` 0 to 1 up from the bottom.
+    /// Before, gradients, rays and flares placed points in frame heights from
+    /// the middle (`centerX`/`centerY`, `originX`/`originY`), and silk and
+    /// aurora had `position`, frame heights up from the middle. Values are
+    /// converted for a 16:9 frame, so the look is the same, and kept within
+    /// the new ranges.
+    static func upgrade3to4(_ old: [String: Any]) -> [String: Any] {
+        var d = old
+        d["version"] = 4
+        let renames: [String: (x: String?, y: String)] = [
+            "gradient": ("centerX", "centerY"), "rays": ("originX", "originY"),
+            "flare": ("originX", "originY"), "aurora": (nil, "position"),
+        ]
+        let layers = old["layers"] as? [[String: Any]] ?? []
+        d["layers"] = layers.map { layer -> [String: Any] in
+            guard var content = layer["content"] as? [String: Any], let type = content["type"] as? String,
+                  let keys = renames[type], var settings = content["settings"] as? [String: Any] else { return layer }
+            func clamped(_ v: Double, _ id: String) -> Double {
+                guard let spec = LayerTypes.find(type)?.param(id), case .number(let range, _) = spec.kind else { return v }
+                return min(max(v, range.lowerBound), range.upperBound)
+            }
+            if let xKey = keys.x, let v = settings.removeValue(forKey: xKey) as? Double {
+                settings["x"] = clamped(0.5 + v * 9 / 16, "x")
+            }
+            if let v = settings.removeValue(forKey: keys.y) as? Double {
+                settings["y"] = clamped(0.5 + v, "y")
+            }
+            content["settings"] = settings
+            var l = layer
+            l["content"] = content
+            return l
+        }
+        return d
+    }
 
     /// Version 3 adds the project palette and final grade. Older layers keep
     /// their own colours and the grade is neutral, so they look the same.

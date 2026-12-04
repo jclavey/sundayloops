@@ -9,7 +9,7 @@ struct PictureParams {
     float rotation;     // degrees, anticlockwise
     uint treatment;     // 0 original, 1 one colour
     float4 color[1];    // Oklab
-    uint movement;      // 0 bob, 1 drift, 2 pulse, 3 rock
+    uint movement;      // 0 bob, 1 drift, 2 pulse, 3 rock, 4 breathe
     float amount;       // 0..1
     float loopCycles;   // whole movement cycles per loop, signed
 };
@@ -53,6 +53,8 @@ kernel void layer_picture(texture2d<float, access::read> src [[texture(0)]],
     float grow = m.movement == 2 ? 1.0f + 0.08f * amount * (0.5f + 0.5f * wave) : 1.0f;
     float maxTilt = m.movement == 3 ? 6.0f * amount * (M_PI_F / 180.0f) : 0.0f;
     float tilt = maxTilt * wave;
+    // Breathe fades the picture down and back up, never past full.
+    float glow = m.movement == 4 ? 1.0f - 0.7f * amount * (0.5f + 0.5f * wave) : 1.0f;
 
     float2 centre;
     float height, angle;
@@ -66,7 +68,7 @@ kernel void layer_picture(texture2d<float, access::read> src [[texture(0)]],
         angle = tilt;
     } else {
         height = max(m.size, 1e-3f);
-        centre = float2((m.x - 0.5f) * aspect, m.y - 0.5f);
+        centre = setting_pos(m.x, m.y, u.size);
         angle = m.rotation * (M_PI_F / 180.0f) + tilt;
     }
     height *= grow;
@@ -81,11 +83,11 @@ kernel void layer_picture(texture2d<float, access::read> src [[texture(0)]],
     // small doesn't shimmer as it moves.
     float lod = log2(max(tex_size.y / (height * u.size.y), 1.0f));
     float4 s = m.fit == 1 ? image.sample(filling, uv, level(lod)) : image.sample(placed, uv, level(lod));
-    float alpha = s.a;
-    if (alpha <= 0.0f) {
+    if (s.a <= 0.0f) {
         composite(src, dst, gid, u, float3(0.0f), 0.0f);
         return;
     }
-    float3 c = m.treatment == 1 ? oklab_to_srgb(m.color[0].xyz) : s.rgb / alpha;
-    composite(src, dst, gid, u, c, alpha);
+    // Unpremultiplied by the image's own alpha; breathing then fades the coverage.
+    float3 c = m.treatment == 1 ? oklab_to_srgb(m.color[0].xyz) : s.rgb / s.a;
+    composite(src, dst, gid, u, c, s.a * glow);
 }
