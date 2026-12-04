@@ -2,9 +2,9 @@
 
 A design is a stack of layers. The bottom one is the **background**, and each layer you add sits on top of the ones below it. Click **+ Add** under the layer list (or use Layer › Add) to add one. It goes above the selected layer, and its settings appear in the inspector on the right.
 
-<p align="center"><img src="images/layer-build-up.gif" alt="Adding layers one at a time: a mesh gradient background, then silk waves, light rays, bokeh and dust" width="800"></p>
+<p align="center"><img src="images/layer-build-up.gif" alt="Building a design one layer at a time and adjusting each: a dark mesh gradient background, then stars, light rays, a lens flare, a star picture, gold sparkles and falling glitter" width="800"></p>
 
-<p align="center"><em>A mesh gradient background, then silk waves, light rays, bokeh and dust, each added on top.</em></p>
+<p align="center"><em>A dark mesh gradient background, then stars, light rays, a lens flare, a star picture, gold sparkles and falling glitter, each added on top and then adjusted.</em></p>
 
 Every layer loops by itself, so a stack of them loops too. You never have to line up the motion yourself.
 

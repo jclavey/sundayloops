@@ -23,7 +23,7 @@ Custom image overlays, a motion intensity control, an export queue and batch var
 
 ## Guide
 
-<p align="center"><img src="docs/images/layer-build-up.gif" alt="Adding layers one at a time in the SundayLoops preview" width="800"></p>
+<p align="center"><img src="docs/images/layer-build-up.gif" alt="Building a design in SundayLoops: adding layers one at a time and adjusting their settings" width="800"></p>
 
 A design is built up from layers: a background, then effects, light and particles on top. The [layer guide](docs/layers.md) describes each layer type and what its settings change.
 
