@@ -109,6 +109,24 @@ public enum TextSafeArea: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Sample lyrics, drawn where the text-safe area is to judge readability by
+/// eye: over the app's preview, and on the assistant's stills when asked.
+/// Never exported. The app and the stills share this layout.
+public enum LyricsLayout {
+    public static let text = "Amazing grace! How sweet the sound\nthat saved a wretch like me!"
+    /// Text size as a fraction of the frame height: 65 points at 1080p.
+    public static let size = 0.06
+    /// Space between lines, as a fraction of the frame height.
+    public static let lineSpacing = 0.012
+    /// The widest the text goes before wrapping, as a fraction of the frame width.
+    public static let maxWidth = 0.9
+    /// Points at 1080p, the size presentation software works in, as a fraction of the frame height.
+    public static func size(points: Double) -> Double { points / 1080 }
+    /// Where the middle of the text is, as a fraction of the frame height from the top.
+    /// With text-safe dimming off, the lyrics go in the middle.
+    public static func centreY(_ area: TextSafeArea) -> Double { area == .lowerThird ? 0.77 : 0.5 }
+}
+
 // Stored as {"brightness": 0, ..., "tint": "#A3824C"}. Missing values take
 // their defaults, so adding a grade setting needs no format upgrade.
 extension Grade: Codable {

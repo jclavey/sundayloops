@@ -7,6 +7,11 @@ import UniformTypeIdentifiers
 public enum PNG {
     /// Encodes RGBA float pixels (display-encoded sRGB, rows from the top) as an 8-bit PNG.
     public static func data(_ pixels: [SIMD4<Float>], width: Int, height: Int) -> Data? {
+        image(pixels, width: width, height: height).flatMap { data($0) }
+    }
+
+    /// RGBA float pixels (display-encoded sRGB, rows from the top) as an 8-bit image.
+    public static func image(_ pixels: [SIMD4<Float>], width: Int, height: Int) -> CGImage? {
         var bytes = [UInt8](repeating: 255, count: width * height * 4)
         for (i, p) in pixels.enumerated() {
             bytes[i * 4] = UInt8((min(max(p.x, 0), 1) * 255).rounded())
@@ -19,6 +24,10 @@ public enum PNG {
                                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
         else { return nil }
+        return image
+    }
+
+    public static func data(_ image: CGImage) -> Data? {
         let out = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(dest, image, nil)

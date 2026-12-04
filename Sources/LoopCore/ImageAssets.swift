@@ -81,7 +81,7 @@ public enum ImageAssets {
     /// file if nil. Hard links where the disk allows (no data copied, and
     /// safe because images never change once imported), otherwise copies.
     /// Names that aren't in `from`, or are already in `to`, are skipped.
-    static func share(_ names: Set<String>?, from: URL, to: URL) throws {
+    public static func share(_ names: Set<String>?, from: URL, to: URL) throws {
         let fm = FileManager.default
         guard let all = try? fm.contentsOfDirectory(atPath: from.path) else { return }
         for name in all where !name.hasPrefix(".") && names?.contains(name) ?? true {

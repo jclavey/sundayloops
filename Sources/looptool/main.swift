@@ -13,6 +13,7 @@ usage:
   looptool plan <project> [--fps F]                  show the loop solver's result
   looptool still <project.json> <out.png> [--phase P] [--height H]
   looptool check <project.json> [--fps F]            loop and continuity checks, per layer
+  looptool motion <project> [--fps F]                measured speed and change, per layer and whole
   looptool limits <project> [--fps F]               setting limits, brightness and flash checks
   looptool export <project.json> <out.mp4> [options] export, then verify
       --fps F  --res 1080|900|720|540  --quality standard|high|maximum
@@ -268,6 +269,21 @@ case "check":
     allPass = allPass && res.passes
     print("  whole project: \(res)")
     exit(allPass ? 0 : 2)
+
+case "motion":
+    let overrides = exportOverrides()
+    var p = loadProject(args.first)
+    overrides(&p)
+    let r = makeRenderer()
+    let plan = p.loopPlan()
+    print(describe(plan, p))
+    let start = Date()
+    for (i, layer) in p.layers.enumerated() where layer.isVisible {
+        let res = MotionMeasure.run(renderer: r, project: MotionMeasure.solo(p, layer: i), plan: plan)
+        print("  \(i) \(layer.name) [\(layer.content.typeName)]: \(res.summary)")
+    }
+    print("  whole project: \(MotionMeasure.run(renderer: r, project: p, plan: plan).summary)")
+    print(String(format: "(%.1fs)", Date().timeIntervalSince(start)))
 
 case "limits":
     let overrides = exportOverrides()

@@ -354,27 +354,61 @@ struct RandomisePopover: View {
 // MARK: - Sample lyrics
 
 /// Sample lyrics over the preview, where the text-safe area is. Drawn by
-/// the window, never rendered into the export.
+/// the window, never rendered into the export. The layout and font are the
+/// ones the assistant's stills use (`LyricsLayout`, `Annotate.lyricsFont`).
 struct SampleLyrics: View {
     let area: TextSafeArea
+    /// A font family or PostScript name; empty for the system font.
+    var font = ""
 
     var body: some View {
         GeometryReader { geo in
             // The preview is 16:9, fitted in the view.
             let w = min(geo.size.width, geo.size.height * 16 / 9)
             let h = w * 9 / 16
-            let y = (geo.size.height - h) / 2 + h * (area == .lowerThird ? 0.77 : 0.5)
-            VStack(spacing: h * 0.012) {
-                Text("Amazing grace! How sweet the sound")
-                Text("that saved a wretch like me!")
-            }
-            .font(.system(size: h * 0.06, weight: .semibold))
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.6), radius: h * 0.006, y: h * 0.003)
-            .multilineTextAlignment(.center)
-            .frame(width: w)
-            .position(x: geo.size.width / 2, y: y)
+            let y = (geo.size.height - h) / 2 + h * LyricsLayout.centreY(area)
+            let size = h * LyricsLayout.size
+            let ctFont = Annotate.lyricsFont(font, size: size) ?? Annotate.lyricsFont(nil, size: size)!
+            Text(LyricsLayout.text)
+                .font(Font(ctFont))
+                .lineSpacing(h * LyricsLayout.lineSpacing)
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.6), radius: h * 0.006, y: h * 0.003)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: w * LyricsLayout.maxWidth)
+                .position(x: geo.size.width / 2, y: y)
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// The font for the sample lyrics: a few common presentation fonts that are
+/// installed, then every installed family.
+struct LyricsFontMenu: View {
+    @Binding var font: String
+
+    static let common = ["Helvetica Neue", "Avenir Next", "Gill Sans", "Futura", "Optima", "Montserrat", "Open Sans",
+                         "Lato", "Source Sans 3", "Source Sans Pro", "Roboto", "Proxima Nova", "Gotham", "Georgia", "Palatino"]
+
+    var body: some View {
+        let installed = Annotate.installedFamilies
+        Menu {
+            Picker("Font", selection: $font) {
+                Text("System").tag("")
+                ForEach(Self.common.filter(installed.contains), id: \.self) { Text($0).tag($0) }
+                if !font.isEmpty && !Self.common.contains(font) { Text(font).tag(font) }
+            }
+            .pickerStyle(.inline)
+            Menu("All Fonts") {
+                ForEach(installed, id: \.self) { f in
+                    Button(f) { font = f }
+                }
+            }
+        } label: {
+            Image(systemName: "textformat")
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("The sample lyrics' font: \(font.isEmpty ? "System" : font). Pick the one your lyrics slides use.")
     }
 }

@@ -250,6 +250,132 @@ extension AssistantTools {
         #expect(FileManager.default.fileExists(atPath: dir.file("Test.mbg").appending(path: "assets/\(name)").path))
     }
 
+    // MARK: Copies
+
+    @Test func saveAsCopiesTheProjectWithTheImagesItUses() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        let px = [SIMD4<Float>](repeating: SIMD4(0.1, 0.15, 0.2, 1), count: 64 * 36)
+        for n in ["used", "unused"] { try #require(PNG.data(px, width: 64, height: 36)).write(to: dir.file("\(n).png")) }
+        func importImage(_ n: String) throws -> String {
+            let r = t.call("import_image", ["path": .string(dir.file("\(n).png").path)])
+            return try #require(r.text.split(separator: "\"").dropFirst().first.map(String.init))
+        }
+        let used = try importImage("used")
+        _ = try importImage("unused")
+        #expect(!t.call("update_layer", ["layer": 0, "type": "image", "settings": ["image": .string(used)]]).isError)
+        let original = try t.project()
+
+        var r = t.call("save_as", ["path": .string(dir.file("Copy.mbg").path)])
+        #expect(!r.isError, "\(r.text)")
+        #expect(t.session?.fileURL?.path == dir.file("Copy.mbg").path)
+        var copy = try t.project()
+        #expect(copy.name == "Copy")
+        copy.name = original.name
+        #expect(copy == original)
+        let assets = try FileManager.default.contentsOfDirectory(atPath: dir.file("Copy.mbg").appending(path: "assets").path)
+        #expect(assets == [used], "only the images it uses")
+        #expect(FileManager.default.fileExists(atPath: dir.file("Copy.mbg").appending(path: "thumbnail.png").path))
+
+        // Changes go to the copy; the original is as it was.
+        #expect(!t.call("add_layer", ["type": "snow"]).isError)
+        #expect(try Project.load(from: dir.file("Test.mbg")) == original)
+        #expect(try Project.load(from: dir.file("Copy.mbg")).layers.count == 2)
+
+        r = t.call("save_as", ["path": .string(dir.file("Test.mbg").path)])
+        #expect(r.isError && r.text.contains("already exists"), "\(r.text)")
+        r = t.call("save_as", ["path": .string(dir.file("Variant.json").path), "name": "Variant B", "open": false])
+        #expect(!r.isError, "\(r.text)")
+        #expect(t.session?.fileURL?.path == dir.file("Copy.mbg").path, "still on the copy")
+        #expect(try Project.load(from: dir.file("Variant.json")).name == "Variant B")
+        #expect(FileManager.default.fileExists(atPath: dir.file("assets/\(used)").path), "a bare JSON file's images go beside it")
+    }
+
+    // MARK: Lyrics and motion
+
+    /// Mean brightness of rows from `top` to `bottom` (fractions of the height) of a PNG.
+    func rowBrightness(_ png: Data, _ top: Double, _ bottom: Double) throws -> Double {
+        let src = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+        let img = try #require(CGImageSourceCreateImageAtIndex(src, 0, nil))
+        let ctx = try #require(CGContext(data: nil, width: img.width, height: img.height, bitsPerComponent: 8, bytesPerRow: img.width * 4,
+                                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+        let data = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+        var s = 0.0, n = 0
+        for y in Int(top * Double(img.height))..<Int(bottom * Double(img.height)) {
+            for x in 0..<img.width { s += Double(data[(y * img.width + x) * 4]); n += 1 }
+        }
+        return s / Double(n) / 255
+    }
+
+    @Test func stillsCanShowSampleLyrics() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        let plain = t.call("render_still", ["height": 180])
+        let lyrics = t.call("render_still", ["height": 180, "lyrics": true])
+        #expect(!lyrics.isError, "\(lyrics.text)")
+        #expect(lyrics.text.contains("Sample lyrics (never exported)") && lyrics.text.contains("in the middle"), "\(lyrics.text)")
+        let a = try #require(plain.images.first), b = try #require(lyrics.images.first)
+        #expect(try rowBrightness(b, 0.42, 0.58) > rowBrightness(a, 0.42, 0.58) + 0.03, "white text in the middle")
+        #expect(abs(try rowBrightness(b, 0.0, 0.3) - rowBrightness(a, 0.0, 0.3)) < 0.002, "nothing at the top")
+
+        // The text-safe area places them; an area given wins.
+        #expect(!t.call("set_text_safe", ["area": "lowerThird"]).isError)
+        let low = t.call("render_still", ["height": 180, "lyrics": ["font": "Helvetica Neue", "size": 80, "text": "One line"]])
+        #expect(!low.isError, "\(low.text)")
+        #expect(low.text.contains("Helvetica Neue") && low.text.contains("lower third") && low.text.contains("80 pt"), "\(low.text)")
+        let c = try #require(low.images.first)
+        let dimmed = try #require(t.call("render_still", ["height": 180]).images.first)
+        var bands: [Double] = []
+        for k in 0..<10 { bands.append(try rowBrightness(c, Double(k) / 10, Double(k + 1) / 10) - rowBrightness(dimmed, Double(k) / 10, Double(k + 1) / 10)) }
+        #expect(bands[7] + bands[8] > 0.03, "text in the lower third: \(bands)")
+        #expect(abs(try rowBrightness(c, 0.42, 0.58) - rowBrightness(dimmed, 0.42, 0.58)) < 0.002, "none in the middle")
+        let centre = t.call("render_still", ["height": 180, "lyrics": ["area": "centre"]])
+        #expect(centre.text.contains("no text-safe dimming there"), "\(centre.text)")
+
+        var r = t.call("render_still", ["lyrics": ["font": "Helvetica Nouveau"]])
+        #expect(r.isError && r.text.contains("No installed font") && r.text.contains("Helvetica"), "\(r.text)")
+        r = t.call("render_still", ["lyrics": ["size": 10]])
+        #expect(r.isError && r.text.contains("20 to 160"), "\(r.text)")
+        r = t.call("render_still", ["lyrics": ["colour": "red"]])
+        #expect(r.isError && r.text.contains("colour"), "\(r.text)")
+        r = t.call("render_still", ["lyrics": "yes"])
+        #expect(r.isError, "\(r.text)")
+    }
+
+    @Test func showMotionGivesAFilmstripAndMeasuredSpeeds() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "snow", "settings": ["sway": 0]]).isError)
+        var r = t.call("show_motion", ["frames": 6, "height": 90])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.images.count == 1)
+        let src = try #require(CGImageSourceCreateWithData(r.images[0] as CFData, nil))
+        let img = try #require(CGImageSourceCreateImageAtIndex(src, 0, nil))
+        #expect(img.width == 4 * 160 + 3 * 2 && img.height == 2 * 90 + 2, "6 frames, 4 across")
+        #expect(r.text.contains("Filmstrip of the whole project: 6 frames"), "\(r.text)")
+        #expect(r.text.contains("Layer 1 (Snow, snow): moves down"), "\(r.text)")
+        #expect(r.text.contains("Whole project:") && r.text.contains("frame heights per second"), "\(r.text)")
+
+        r = t.call("show_motion", ["layer": "Snow", "interval": 0.5])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.contains("Filmstrip of layer 1 (Snow) on its own: 8 frames 0.50s apart (30 frames at 60 fps)"), "\(r.text)")
+        #expect(t.call("show_motion", ["frames": 3]).isError)
+        #expect(t.call("show_motion", ["layer": 5]).isError)
+    }
+
+    @Test func exportCanMakeAPreviewToWatch() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("set_loop", ["locked_duration": 2]).isError)
+        let before = try t.project()
+        let r = t.call("export", ["preview": true])
+        #expect(!r.isError, "\(r.text)")
+        #expect(r.text.contains("Test preview 2s.mp4") && r.text.contains("960×540"), "\(r.text)")
+        #expect(FileManager.default.fileExists(atPath: dir.file("Test preview 2s.mp4").path))
+        #expect(try t.project() == before, "the project's export settings are kept")
+    }
+
     // MARK: Reading, rendering and checks
 
     @Test func layerTypesComeFromTheirDeclarations() throws {

@@ -23,6 +23,10 @@ final class AppAssistant {
             try session.open(url)
             return session
         }
+        tools.openCopy = { url, original in
+            try session.open(url, copyOf: original)
+            return session
+        }
         server = AssistantSocketServer(tools: tools)
     }
 
@@ -69,9 +73,15 @@ final class AppSession: ProjectSession, @unchecked Sendable {
     }
 
     /// Opens a project in the app's window, in place of the one open now.
-    func open(_ url: URL) throws {
+    /// `copyOf` is the project as it was when a copy of it was saved at
+    /// `url`: an untitled project still like that is safe in the copy, so it
+    /// gives way without asking to save it.
+    func open(_ url: URL, copyOf original: Project? = nil) throws {
         try onMain {
             if model.fileURL?.standardizedFileURL == url.standardizedFileURL { return }
+            if model.fileURL == nil && model.isEdited && original != nil && model.project == original {
+                model.isEdited = false
+            }
             if model.fileURL == nil && model.isEdited {
                 // Opening would ask the user whether to save it; don't put that dialog up for them.
                 throw ToolError("The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project.")

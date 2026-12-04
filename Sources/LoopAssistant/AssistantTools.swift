@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import LoopCore
 import LoopExport
@@ -14,6 +15,10 @@ public final class AssistantTools: ToolProvider {
     /// Opens a project file for the tools to work on. By default a
     /// `FileSession`; in the app, it opens the file in the app's window.
     public var openFile: ((URL) throws -> ProjectSession)?
+    /// Opens a copy that `save_as` has just written of the open project
+    /// (passed with it). In the app, an untitled project with unsaved
+    /// changes can give way to its copy without asking. `openFile` by default.
+    public var openCopy: ((URL, Project) throws -> ProjectSession)?
     /// Run the brightness and flash checks on every change. Tests turn this
     /// off where it isn't what they test, to save time.
     public var checksComfort = true
@@ -41,8 +46,11 @@ public final class AssistantTools: ToolProvider {
 
         Typical use: open_project, or create_project (from a preset in list_presets is a quick start); list_layer_types to see what's available and each \
         setting's range; add_layer and update_layer to build the look; render_still to see it (do look, at a \
-        few phases); check before export; export. Keep backgrounds dark and calm so white lyrics stay readable. \
-        randomise gives checked variations of the design; set_text_safe dims where the lyrics go.
+        few phases); show_motion to judge the motion, which stills can't show; check before export; export. Keep \
+        backgrounds dark and calm so white lyrics stay readable. randomise gives checked variations of the design; \
+        set_text_safe dims where the lyrics go, and render_still with lyrics draws sample lyrics there (in the \
+        user's slide font, if you know it) to judge readability. To make a variant, save_as a copy first, so the \
+        original is kept. export with preview gives the person a small file to watch.
 
         Practical tips:
         - File size: a slow layer (fog, for example) can make the solver pick a long loop. To keep files small, \
@@ -102,6 +110,12 @@ public final class AssistantTools: ToolProvider {
                         "background": ["type": "string", "description": "Layer type id for the background (see list_layer_types; default gradient)"],
                         "settings": Self.layerFields["settings"]!,
                         "preset": ["type": "string", "description": "Start from this project preset (an id from list_presets) instead of a bare background"],
+                     ], required: ["path"])),
+            ToolSpec("save_as", "Save a copy of the open project to a new file, with the images it uses, and open the copy (unless open is false), so variants can start from a copy. The original file is left as it was.",
+                     Self.schema([
+                        "path": ["type": "string", "description": "Where to save the copy, ending .mbg (or .json for a bare project file)"],
+                        "name": ["type": "string", "description": "The copy's project name; used in export file names. Defaults to the file name"],
+                        "open": ["type": "boolean", "description": "Go on working on the copy (default true); false leaves the original open"],
                      ], required: ["path"])),
             ToolSpec("get_project", "The open project: every layer with all its settings, the loop settings and the length the loop solver chose, export settings, and any limits the project already breaks.",
                      Self.schema([:])),
@@ -190,6 +204,22 @@ public final class AssistantTools: ToolProvider {
                         "phases": ["type": "array", "items": ["type": "number", "minimum": 0, "maximum": 1], "maxItems": 4,
                                    "description": "Points in the loop, from 0 to 1 (default [0])"],
                         "height": ["type": "integer", "minimum": 108, "maximum": 1080, "description": "Image height in pixels, 16:9 (default 540)"],
+                        "lyrics": ["type": ["boolean", "object"],
+                                   "description": "Draw sample lyrics over the stills, as the app's Lyrics button does, to judge readability: white with a soft shadow, where the text-safe area is (the middle if it's off). Never exported. true for the standard sample, or an object to choose",
+                                   "properties": [
+                                    "text": ["type": "string", "description": "The lines, separated by \\n; long ones wrap (default: two lines of Amazing Grace)"],
+                                    "font": ["type": "string", "description": "An installed font: a family (\"Avenir Next\", drawn semibold where it has one) or a PostScript name for an exact face (\"Montserrat-Bold\"). Default: the system font, semibold"],
+                                    "size": ["type": "number", "minimum": 20, "maximum": 160, "description": "Points on a 1080p slide, as presentation software counts them (default 65)"],
+                                    "area": ["type": "string", "enum": ["centre", "lowerThird"], "description": "Where to put them (default: the text-safe area)"],
+                                   ]],
+                     ])),
+            ToolSpec("show_motion", "See the motion, which stills can't show: a filmstrip of frames a short time apart in one image (left to right, then down, each labelled with its time), and speeds measured from rendered frames for each layer and the whole project: how fast and which way things travel (frame heights per second), the largest step between frames, and how much the picture changes. Use it to judge whether the motion is calm enough and to compare layers. The person can also watch a low-resolution preview: export with preview true.",
+                     Self.schema([
+                        "layer": ["type": ["integer", "string"], "description": "Show just this layer on its own (index, id or name); the numbers still cover every layer"],
+                        "start": ["type": "number", "minimum": 0, "maximum": 1, "description": "Where in the loop the filmstrip starts, 0 to 1 (default 0)"],
+                        "frames": ["type": "integer", "minimum": 4, "maximum": 12, "description": "How many frames (default 8)"],
+                        "interval": ["type": "number", "minimum": 0.01, "maximum": 5, "description": "Seconds between frames, rounded to whole frames. Default: chosen so the fastest parts move about 3% of the frame height between frames"],
+                        "height": ["type": "integer", "minimum": 90, "maximum": 360, "description": "Height of each frame in pixels (default 180)"],
                      ])),
             ToolSpec("check", "Run the checks: every layer and the whole project loop with no visible join and no jump in speed at it; the setting limits; and brightness (lyrics stay readable) and flashing over the whole loop. Takes a few seconds.",
                      Self.schema([:])),
@@ -197,6 +227,7 @@ public final class AssistantTools: ToolProvider {
                      Self.schema([
                         "path": ["type": "string", "description": "Output .mp4. Default: beside the project, named like \"Name 1080p60 20s.mp4\""],
                         "overwrite": ["type": "boolean", "description": "Replace an existing file (default false)"],
+                        "preview": ["type": "boolean", "description": "A small preview for the person to watch instead (540p, 30 fps, the whole loop), named like \"Name preview 20s.mp4\". The project's export settings are left as they are"],
                      ])),
             ToolSpec("import_image", "Copy an image (PNG, JPEG, HEIC, TIFF...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type.",
                      Self.schema(["path": ["type": "string", "description": "Path to the image"]], required: ["path"])),
@@ -217,6 +248,7 @@ public final class AssistantTools: ToolProvider {
             switch name {
             case "open_project": return try openProject(a)
             case "create_project": return try createProject(a)
+            case "save_as": return try saveAs(a)
             case "get_project": return .text(try requireSession().current().info(file: session?.fileURL).pretty())
             case "list_layer_types": return try listLayerTypes(a)
             case "add_layer": return try addLayer(a)
@@ -234,6 +266,7 @@ public final class AssistantTools: ToolProvider {
             case "list_presets": return listPresets()
             case "save_preset": return try savePreset(a)
             case "render_still": return try renderStill(a)
+            case "show_motion": return try showMotion(a)
             case "check": return try check()
             case "export": return try export(a, context: context)
             case "import_image": return try importImage(a)
@@ -324,6 +357,44 @@ public final class AssistantTools: ToolProvider {
         }
         session = try open(url)
         return .text("Created \(url.path).\n" + p.info(file: url).pretty())
+    }
+
+    func saveAs(_ a: Args) throws -> ToolResult {
+        let s = try requireSession()
+        let url = Self.url(try a.required("path"))
+        guard ["mbg", "json"].contains(url.pathExtension.lowercased()) else {
+            throw ToolError("The path should end .mbg (a project package) or .json")
+        }
+        guard !FileManager.default.fileExists(atPath: url.path) else {
+            throw ToolError("\(url.path) already exists; choose another name")
+        }
+        guard FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path) else {
+            throw ToolError("The folder \(url.deletingLastPathComponent().path) doesn't exist")
+        }
+        let original = try s.current()
+        var p = original
+        p.name = try a.string("name") ?? url.deletingPathExtension().lastPathComponent
+        let package = ProjectFile.isPackage(url)
+        var thumb: Data?
+        if package, let r = try? renderer(for: nil) {
+            r.assetFolder = s.assetFolder
+            thumb = r.thumbnailPNG(p)
+        }
+        try ProjectFile.save(p, to: url, thumbnailPNG: thumb)
+        // Only the images the copy uses, not ones kept for the original's undo.
+        if let from = s.assetFolder, !p.images.isEmpty {
+            let to = ImageAssets.folder(forProjectAt: url)
+            try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
+            try ImageAssets.share(Set(p.images), from: from, to: to)
+        }
+        let source = s.fileURL.map { "the copy of \($0.lastPathComponent)" } ?? "the copy of the untitled project"
+        guard try a.bool("open") ?? true else {
+            return .text("Saved a copy at \(url.path). The original is still open; open_project opens the copy.")
+        }
+        let copy = try openCopy?(url, original) ?? open(url)
+        session = copy
+        return .text("Saved \(url.path) and opened it: the tools now work on \(source). The original file is unchanged.\n"
+                     + (try copy.current()).info(file: copy.fileURL).pretty())
     }
 
     func listLayerTypes(_ a: Args) throws -> ToolResult {
@@ -730,17 +801,130 @@ public final class AssistantTools: ToolProvider {
             guard (1...4).contains(phases.count) else { throw ToolError("give 1 to 4 phases") }
         }
         let width = height * 16 / 9
+        let lyrics = try lyricsOptions(a, project: p, height: height)
         let r = try renderer(for: s.fileURL)
         r.assetFolder = s.assetFolder
         let plan = p.loopPlan()
         var content: [ToolResult.Content] = []
+        if let lyrics { content.append(.text(lyrics.note)) }
         for ph in phases {
             let px = r.renderPixels(p, phase: ph, plan: plan, width: width, height: height)
-            guard let png = PNG.data(px, width: width, height: height) else { throw ToolError("Couldn't encode the image") }
+            guard var image = PNG.image(px, width: width, height: height) else { throw ToolError("Couldn't make the image") }
+            if let lyrics, let ctx = Annotate.context(width: width, height: height, image: image) {
+                Annotate.drawLyrics(lyrics.text, font: lyrics.font, centreY: lyrics.centreY, in: ctx, width: width, height: height)
+                image = ctx.makeImage() ?? image
+            }
+            guard let png = PNG.data(image) else { throw ToolError("Couldn't encode the image") }
             content.append(.text(String(format: "Phase %.3g (%.1fs into the %.1fs loop), %d×%d:", ph, ph * plan.duration, plan.duration, width, height)))
             content.append(.png(png))
         }
         return ToolResult(content)
+    }
+
+    struct LyricsOptions {
+        var text: String, font: CTFont, centreY: Double, note: String
+    }
+
+    /// render_still's lyrics argument: false or missing for none.
+    func lyricsOptions(_ a: Args, project p: Project, height: Int) throws -> LyricsOptions? {
+        var o: [String: JSON] = [:]
+        switch a["lyrics"] {
+        case nil, .bool(false)?, .null?: return nil
+        case .bool(true)?: break
+        case .object(let obj)?:
+            let known: Set = ["text", "font", "size", "area"]
+            let unknown = obj.keys.filter { !known.contains($0) }.sorted()
+            if !unknown.isEmpty { throw ToolError("lyrics has no \(unknown.joined(separator: ", ")); it takes \(known.sorted().joined(separator: ", "))") }
+            o = obj
+        case let other?: throw ToolError("lyrics is true or an object such as {\"font\": \"Avenir Next\", \"size\": 72}; got \(other.compact())")
+        }
+        let lo = Args(o)
+        let text = try lo.string("text") ?? LyricsLayout.text
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ToolError("lyrics text is empty") }
+        let points = try lo.number("size") ?? 65
+        guard (20...160).contains(points) else { throw ToolError("lyrics size is in points at 1080p, from 20 to 160") }
+        let fontName = try lo.string("font")
+        guard let font = Annotate.lyricsFont(fontName, size: CGFloat(LyricsLayout.size(points: points) * Double(height))) else {
+            let families = Annotate.installedFamilies
+            let near = families.filter { f in fontName.map { f.localizedCaseInsensitiveContains($0) || $0.localizedCaseInsensitiveContains(f) } ?? false }
+            throw ToolError("No installed font \"\(fontName ?? "")\". " + (near.isEmpty ? "" : "Close matches: \(near.prefix(8).joined(separator: ", ")). ")
+                            + "Some installed families: \(families.prefix(40).joined(separator: ", ")).")
+        }
+        let area: TextSafeArea
+        if let name = try lo.string("area") {
+            guard let a = TextSafeArea(rawValue: name), a != .off else { throw ToolError("lyrics area is centre or lowerThird") }
+            area = a
+        } else {
+            area = p.grade.textSafe
+        }
+        let where_ = area == .lowerThird ? "in the lower third" : "in the middle"
+        let dimmed = p.grade.textSafe == .off ? ", with text-safe dimming off (set_text_safe turns it on)"
+            : p.grade.textSafe == area ? String(format: ", over the text-safe dimming (amount %.2f)", p.grade.textSafeAmount) : ", with no text-safe dimming there"
+        return LyricsOptions(text: text, font: font, centreY: LyricsLayout.centreY(area),
+                             note: String(format: "Sample lyrics (never exported) in %@ at %g pt, %@%@.", Annotate.fontName(font), points, where_, dimmed))
+    }
+
+    func showMotion(_ a: Args) throws -> ToolResult {
+        let s = try requireSession()
+        let p = try s.current()
+        let plan = p.loopPlan()
+        let fps = plan.timing.fps, n = plan.timing.frameCount
+        let count = try a.int("frames") ?? 8
+        guard (4...12).contains(count) else { throw ToolError("frames is from 4 to 12") }
+        let tileHeight = try a.int("height") ?? 180
+        guard (90...360).contains(tileHeight) else { throw ToolError("height is from 90 to 360") }
+        let start = try a.number("start") ?? 0
+        guard (0...1).contains(start) else { throw ToolError("start is from 0 to 1") }
+        let solo = try a["layer"].map { try layerIndex($0, in: p) }
+
+        let r = try renderer(for: s.fileURL)
+        r.assetFolder = s.assetFolder
+        var lines: [String] = []
+        var shown: MotionMeasure.Result?
+        for (i, l) in p.layers.enumerated() where l.isVisible {
+            let m = MotionMeasure.run(renderer: r, project: MotionMeasure.solo(p, layer: i), plan: plan)
+            lines.append("Layer \(i) (\(l.name), \(l.content.type.id)): \(m.summary).")
+            if i == solo { shown = m }
+        }
+        let whole = MotionMeasure.run(renderer: r, project: p, plan: plan)
+        lines.append("Whole project: \(whole.summary).")
+        if shown == nil { shown = whole }
+
+        // Frames between filmstrip frames: given, or so the fastest parts move about 3% of the height.
+        let maxStep = max(1, n / count)
+        var step: Int
+        if let interval = try a.number("interval") {
+            guard interval > 0 else { throw ToolError("interval is in seconds, more than 0") }
+            step = max(1, Int((interval * Double(fps)).rounded()))
+        } else if let m = shown, m.travels, m.fastest > 0 {
+            step = Int((0.03 / m.fastest * Double(fps)).rounded())
+        } else {
+            step = fps / 2
+        }
+        step = min(max(step, 1), maxStep)
+        let shownProject = solo.map { MotionMeasure.solo(p, layer: $0) } ?? p
+        let tileWidth = tileHeight * 16 / 9
+        var frames: [(image: CGImage, label: String)] = []
+        let first = Int((start * Double(n)).rounded())
+        for k in 0..<count {
+            let frame = (first + k * step) % n
+            let px = r.renderPixels(shownProject, phase: plan.timing.phase(ofFrame: frame), plan: plan, width: tileWidth, height: tileHeight)
+            guard let img = PNG.image(px, width: tileWidth, height: tileHeight) else { throw ToolError("Couldn't make the image") }
+            frames.append((img, String(format: "%d  %.2fs", k + 1, Double(frame) / Double(fps))))
+        }
+        guard let strip = Annotate.filmstrip(frames, columns: 4), let png = PNG.data(strip) else {
+            throw ToolError("Couldn't make the filmstrip")
+        }
+        let what = solo.map { "layer \($0) (\(p.layers[$0].name)) on its own" } ?? "the whole project"
+        let header = String(format: "Filmstrip of %@: %d frames %.2fs apart (%d frame%@ at %d fps), from %.2fs into the %.1fs loop; left to right, then down.",
+                            what, count, Double(step) / Double(fps), step, step == 1 ? "" : "s", fps, Double(first) / Double(fps), plan.duration)
+        let legend = """
+        Speeds are measured from rendered frames, following textured parts from frame to frame, in frame heights per second \
+        (one frame height is 1080 px at 1080p). Rough guide: a sharp edge crossing the frame in under about 7 seconds \
+        (0.25 frame heights a second) can judder at 24 to 30 fps; soft and blurred things hide it. Fading, twinkling and \
+        morphing show in the change figure rather than as speed.
+        """
+        return ToolResult([.text(([header, ""] + lines + ["", legend]).joined(separator: "\n")), .png(png)])
     }
 
     func check() throws -> ToolResult {
@@ -784,14 +968,23 @@ public final class AssistantTools: ToolProvider {
 
     func export(_ a: Args, context: ToolContext) throws -> ToolResult {
         let s = try requireSession()
-        let p = try s.current()
+        var p = try s.current()
+        let preview = try a.bool("preview") ?? false
+        if preview {
+            // Small and quick, for the person to watch; the project's own settings are kept.
+            p.export.resolution = .p540
+            p.export.fps = 30
+            p.export.quality = .standard
+        }
         let plan = p.loopPlan()
         let url: URL
         if let path = try a.string("path") {
             url = Self.url(path)
         } else {
             guard let file = s.fileURL else { throw ToolError("Give a path for the mp4") }
-            url = file.deletingLastPathComponent().appending(path: p.export.fileName(projectName: p.name, duration: plan.duration))
+            let name = preview ? String(format: "%@ preview %.0fs.mp4", p.name, plan.duration)
+                : p.export.fileName(projectName: p.name, duration: plan.duration)
+            url = file.deletingLastPathComponent().appending(path: name)
         }
         guard url.pathExtension.lowercased() == "mp4" else { throw ToolError("The path should end .mp4") }
         var options = ExportOptions()

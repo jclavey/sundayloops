@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showSampleLyrics") private var showLyrics = false
+    @AppStorage("sampleLyricsFont") private var lyricsFont = ""
 
     var body: some View {
         @Bindable var model = model
@@ -20,7 +21,7 @@ struct ContentView: View {
                     .background(Theme.panel)
                 PreviewView(model: model)
                     .background(Color.black)
-                    .overlay { if showLyrics { SampleLyrics(area: model.project.grade.textSafe) } }
+                    .overlay { if showLyrics { SampleLyrics(area: model.project.grade.textSafe, font: lyricsFont) } }
                 Inspector()
                     .frame(width: 290)
                     .background(Theme.panel)
@@ -273,6 +274,7 @@ struct AddLayerItems: View {
 struct TransportBar: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showSampleLyrics") private var showLyrics = false
+    @AppStorage("sampleLyricsFont") private var lyricsFont = ""
 
     var body: some View {
         @Bindable var model = model
@@ -311,6 +313,9 @@ struct TransportBar: View {
             Toggle("Lyrics", isOn: $showLyrics)
                 .toggleStyle(.button)
                 .help("Sample lyrics over the preview, where the text-safe area is. Never exported.")
+            if showLyrics {
+                LyricsFontMenu(font: $lyricsFont)
+            }
 
             Picker("Preview", selection: $model.previewHeight) {
                 Text("360p").tag(360)
