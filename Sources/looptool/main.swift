@@ -104,7 +104,9 @@ func writePNG(_ pixels: [SIMD4<Float>], width: Int, height: Int, to url: URL) th
 
 func describe(_ plan: LoopPlan, _ p: Project) -> String {
     var lines = ["Loop: \(plan.timing.frameCount) frames at \(plan.timing.fps) fps = \(String(format: "%.3f", plan.duration))s"
-        + (p.loop.lockedDuration != nil ? " (length locked)" : " (\(p.loop.variety.label.lowercased()))")]
+        + (p.loop.lockedDuration != nil ? " (length locked)" : " (\(p.loop.variety.label.lowercased())"
+           + (p.loop.maxDuration.map { String(format: ", at most %gs", $0) } ?? "") + ")")
+        + (p.loop.motionIntensity != 1 ? String(format: ", motion ×%.2f", p.loop.motionIntensity) : "")]
     for l in p.layers {
         guard let c = plan.cycles[l.id] else { continue }
         let change = plan.speedChange(for: l.id) * 100

@@ -148,6 +148,19 @@ public enum Limits {
         if !(dim.isFinite && Grade.textSafeAmountRange.contains(dim)) {
             out.append(LimitProblem("grade › textSafeAmount", "must be from 0 to 1; got \(ParamSpec.show(dim, "%g"))"))
         }
+        let k = project.loop.motionIntensity
+        let kr = LoopSettings.motionIntensityRange
+        if !(k.isFinite && kr.contains(k)) {
+            out.append(LimitProblem("loop › motionIntensity", "must be from \(ParamSpec.show(kr.lowerBound, "%g")) to \(ParamSpec.show(kr.upperBound, "%g")); got \(ParamSpec.show(k, "%g"))"))
+            return out // no loop plan to check speeds against
+        }
+        if let longest = project.loop.maxDuration {
+            let r = LoopSolver.minDuration...LoopSolver.maxDuration
+            if !(longest.isFinite && r.contains(longest)) {
+                out.append(LimitProblem("loop › maxDuration", "must be from \(Int(r.lowerBound)) to \(Int(r.upperBound)) seconds; got \(longest)"))
+                return out
+            }
+        }
         if let lock = project.loop.lockedDuration {
             let r = LoopSolver.minDuration...LoopSolver.maxDuration
             if !(lock.isFinite && r.contains(lock)) {
@@ -177,7 +190,8 @@ public enum Limits {
                   let ratio = plan.speedRatios[layer.id],
                   let v = layer.content[id], spec.problem(with: v) == nil // else already reported
             else { continue }
-            let actual = abs(layer.content.number(id)) * ratio
+            // As it renders: the motion intensity applied.
+            let actual = abs(layer.content.scaledMotion(by: project.loop.motionIntensity).number(id)) * ratio
             guard actual > top * (1 + LoopSolver.tolerance) + 1e-9 else { continue }
             out.append(LimitProblem(path(i, layer) + " › " + id,
                 "the \(String(format: "%.1f", plan.duration))s loop speeds it up to \(ParamSpec.show(actual, spec.format)), past the fastest allowed (\(ParamSpec.show(top, spec.format))). Lower the speed, or change the loop length or variety", layer: layer.id))

@@ -84,8 +84,11 @@ public struct Project: Codable, Equatable, Sendable {
         self.export = export
     }
 
-    /// A layer's content as it renders: palette-following colours filled in.
-    public func renderContent(_ layer: Layer) -> LayerContent { layer.content.resolved(palette: palette) }
+    /// A layer's content as it renders: palette-following colours filled in,
+    /// and its speed scaled by the motion intensity.
+    public func renderContent(_ layer: Layer) -> LayerContent {
+        layer.content.resolved(palette: palette).scaledMotion(by: loop.motionIntensity)
+    }
 
     /// File names of every image the layers use, in the assets folder.
     public var images: [String] { layers.flatMap(\.content.images) }

@@ -142,6 +142,17 @@ public struct LayerContent: Equatable, Sendable {
         }
     }
 
+    /// The speed setting scaled by a motion intensity, kept within the
+    /// setting's range: still stays still, the direction is kept, and a
+    /// layer at its fastest stays there.
+    public func scaledMotion(by intensity: Double) -> LayerContent {
+        guard intensity != 1, let id = type.motion.speedParamID, let spec = type.param(id),
+              case .number(let v)? = self[id] else { return self }
+        var c = self
+        c[id] = spec.clamp(.number(v * intensity))
+        return c
+    }
+
     /// Whole cycles per loop as the shader uses them: signed like the speed.
     public func signedCycles(_ cycles: Int) -> Int {
         guard case .continuous(let speed, _, _) = type.motion else { return 0 }

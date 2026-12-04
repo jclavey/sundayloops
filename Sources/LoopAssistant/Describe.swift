@@ -173,12 +173,14 @@ extension Project {
         var loopJSON: [String: JSON] = [
             "variety": .string(loop.variety.rawValue),
             "lockedDuration": loop.lockedDuration.map { .number($0) } ?? .null,
+            "maxDuration": loop.maxDuration.map { .number($0) } ?? .null,
+            "motionIntensity": .number(loop.motionIntensity),
             "duration": .number(plan.duration), "frames": .number(Double(plan.timing.frameCount)),
             "fps": .number(Double(plan.timing.fps)),
         ]
-        loopJSON["note"] = loop.lockedDuration == nil
-            ? .string("length chosen by the loop solver, aiming for \(Int(loop.variety.target))s")
-            : "length locked"
+        loopJSON["note"] = loop.lockedDuration != nil ? "length locked"
+            : loop.maxDuration.map { .string(String(format: "length chosen by the loop solver, at most %gs", $0)) }
+            ?? .string("length chosen by the loop solver, aiming for \(Int(loop.variety.target))s")
         var o: [String: JSON] = [
             "name": .string(name),
             "loop": .object(loopJSON),

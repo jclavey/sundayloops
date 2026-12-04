@@ -2,7 +2,7 @@ import AppKit
 import LoopCore
 import SwiftUI
 
-/// The project's palette and final grade.
+/// The project's palette, motion intensity, final grade and text-safe dimming.
 struct ProjectInspector: View {
     @Environment(AppModel.self) private var model
 
@@ -33,6 +33,19 @@ struct ProjectInspector: View {
                 Text(followingText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Motion") {
+                LabeledSlider("Intensity", value: $model.project.loop.motionIntensity,
+                              range: LoopSettings.motionIntensityRange, format: "×%.2f")
+                HStack {
+                    Text("Scales every layer's speed. Each stays within its own range.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Reset") { model.perform("Reset Motion Intensity") { $0.loop.motionIntensity = 1 } }
+                        .disabled(model.project.loop.motionIntensity == 1)
+                }
             }
 
             Section("Grade") {

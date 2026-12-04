@@ -276,7 +276,20 @@ struct TransportBar: View {
 
     var body: some View {
         @Bindable var model = model
-        HStack(spacing: 14) {
+        VStack(alignment: .trailing, spacing: 8) {
+            previewRow
+            // Loop length and size: what the export will be.
+            HStack {
+                Spacer()
+                LoopLengthControls()
+            }
+        }
+    }
+
+    /// Play, scrub and the preview's own options.
+    private var previewRow: some View {
+        @Bindable var model = model
+        return HStack(spacing: 14) {
             Button {
                 model.togglePlay()
             } label: {
@@ -305,10 +318,6 @@ struct TransportBar: View {
                 Text("720p").tag(720)
             }
             .frame(width: 140)
-
-            Divider().frame(height: 18)
-
-            LoopLengthControls()
         }
     }
 }
@@ -335,6 +344,13 @@ struct LoopLengthControls: View {
                 .labelsHidden()
                 .frame(width: 100)
                 .help("Shorter about 10s, Balanced about 20s, Longer about 30s")
+                Picker("At most", selection: $model.project.loop.maxDuration) {
+                    Text("No max").tag(Double?.none)
+                    ForEach(maxChoices, id: \.self) { Text(String(format: "Max %gs", $0)).tag(Double?.some($0)) }
+                }
+                .labelsHidden()
+                .frame(width: 96)
+                .help("Keeps the loop at or under this length (smaller files); speeds are adjusted to fit if needed")
                 loopLabel
             }
             Toggle(isOn: Binding(get: { model.isLengthLocked }, set: { model.setLengthLocked($0) })) {
@@ -345,13 +361,23 @@ struct LoopLengthControls: View {
         }
     }
 
+    /// The offered maximums, plus the project's own if it's another value (set by the assistant, say).
+    private var maxChoices: [Double] {
+        var cs: [Double] = [10, 15, 20, 30, 45]
+        if let m = model.project.loop.maxDuration, !cs.contains(m) { cs.append(m); cs.sort() }
+        return cs
+    }
+
     private var loopLabel: some View {
         let adjusted = model.adjustedLayers
         let variety = model.project.loop.variety
-        let outside = !model.isLengthLocked && !variety.range.contains(model.timing.duration)
+        let longest = model.project.loop.maxDuration
+        let outside = !model.isLengthLocked && longest == nil && !variety.range.contains(model.timing.duration)
         return HStack(spacing: 4) {
             Text(String(format: "Loop: %.1fs, %@", model.timing.duration, model.sizeEstimate))
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
             if outside {
                 Text("(longer, to fit the speeds)")
                     .foregroundStyle(.secondary)

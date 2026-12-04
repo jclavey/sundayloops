@@ -311,3 +311,55 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         #expect(f32(8) == -3)      // signed like the speed
     }
 }
+
+// MARK: - Motion intensity and maximum length
+
+@Suite struct MotionIntensityRenderTests {
+    /// One of each motion style: a turning gradient (continuous), morphing
+    /// colour (wander), snow (lifetimes) and a bobbing picture.
+    func stack() -> Project {
+        var p = Project(name: "M", layers: [Layer(.gradient, name: "Background", seed: 2)])
+        p.layers[0].content.set("rotationSpeed", 12)
+        p.addLayer(Layer(.morph, seed: 3))
+        p.addLayer(Layer(.snow, seed: 4))
+        var pic = Layer(.picture, seed: 5)
+        pic.content.set("image", "logo.png")
+        pic.content.set("speed", 6)
+        p.addLayer(pic)
+        return p
+    }
+
+    @Test(arguments: [0.25, 0.6, 1.7])
+    func rendersAsIfEverySpeedWereScaled(k: Double) {
+        // Intensity k renders the same as the speeds scaled by hand (within
+        // their ranges), at the same timing.
+        let r = imageRenderer()
+        var a = stack()
+        a.loop.motionIntensity = k
+        var b = stack()
+        for i in b.layers.indices { b.layers[i].content = b.layers[i].content.scaledMotion(by: k) }
+        let t = LoopTiming(duration: 20, fps: 30)
+        for ph in [0.0, 0.31, 0.77] {
+            #expect(r.renderPixels(a, phase: ph, plan: a.loopPlan(timing: t), width: 96, height: 54)
+                    == r.renderPixels(b, phase: ph, plan: b.loopPlan(timing: t), width: 96, height: 54), "\(k) \(ph)")
+        }
+        // And differently from intensity 1.
+        let one = stack()
+        #expect(LoopCheck.meanAbsDiff(r.renderPixels(a, phase: 0.31, plan: a.loopPlan(timing: t), width: 96, height: 54),
+                                      r.renderPixels(one, phase: 0.31, plan: one.loopPlan(timing: t), width: 96, height: 54)) > 1e-3)
+    }
+
+    @Test(arguments: [(0.25, nil), (1.8, nil), (1.0, 12.0), (0.5, 15.0), (2.0, 8.0)] as [(Double, Double?)])
+    func loopsAndIsContinuous(k: Double, longest: Double?) {
+        // With the solver's own plan, as the app and export use it.
+        var p = stack()
+        p.loop.motionIntensity = k
+        p.loop.maxDuration = longest
+        p.export.fps = 30
+        let plan = p.loopPlan()
+        if let longest { #expect(plan.duration <= longest + 1e-9, "\(plan)") }
+        let r = LoopCheck.run(renderer: imageRenderer(), project: p, timing: plan.timing, width: 96, height: 54)
+        #expect(r.passes, "\(k) \(String(describing: longest)): \(r)")
+        #expect(!r.isStill)
+    }
+}

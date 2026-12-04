@@ -145,6 +145,9 @@ extension AssistantTools {
             ("update_layer", ["layer": 5], "no layer 5"),
             ("remove_layer", ["layer": 0], "background"),
             ("set_loop", ["locked_duration": 90], "1 to 60"),
+            ("set_loop", ["max_duration": 0.5], "1 to 60"),
+            ("set_loop", ["motion_intensity": 3], "0.25 to 2"),
+            ("set_loop", ["max_duration": "short"], "max_duration is a number"),
             ("set_export", ["fps": 29], "24, 25, 30, 50, 60"),
         ]
         for (tool, args, expected) in cases {
@@ -167,6 +170,22 @@ extension AssistantTools {
         #expect(!t.call("set_loop", ["locked_duration": 12]).isError)
         #expect(!t.call("set_loop", ["locked_duration": .null]).isError)
         #expect(try t.project().loop.lockedDuration == nil)
+    }
+
+    @Test func maximumLengthAndMotionIntensity() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("add_layer", ["type": "dust"]).isError)
+        let r = t.call("set_loop", ["max_duration": 12, "motion_intensity": 0.5])
+        #expect(!r.isError, "\(r.text)")
+        var p = try t.project()
+        #expect(p.loop.maxDuration == 12 && p.loop.motionIntensity == 0.5)
+        #expect(p.loopPlan().duration <= 12)
+        let got = t.call("get_project", [:]).text
+        #expect(got.contains("at most 12s") && got.contains("motionIntensity"), "\(got)")
+        #expect(!t.call("set_loop", ["max_duration": .null]).isError)
+        p = try t.project()
+        #expect(p.loop.maxDuration == nil && p.loop.motionIntensity == 0.5)
     }
 
     @Test func lockedLayersAreLeftAlone() throws {

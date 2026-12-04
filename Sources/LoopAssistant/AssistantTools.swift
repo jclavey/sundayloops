@@ -44,8 +44,11 @@ public final class AssistantTools: ToolProvider {
 
         Practical tips:
         - File size: a slow layer (fog, for example) can make the solver pick a long loop. To keep files small, \
-        lock the length with set_loop locked_duration (20 is a good default); the solver then adjusts each \
-        layer's speed to fit, and refuses if a speed would go too far past its limit.
+        set a maximum with set_loop max_duration (20 is a good default), which still lets the solver pick a \
+        shorter length that fits, or lock the exact length with locked_duration. Either way the solver adjusts \
+        each layer's speed to fit, and refuses if a speed would go too far past its limit.
+        - Calmer or livelier: set_loop motion_intensity scales every layer's speed at once (0.25 to 2; each \
+        layer stays within its own speed range), rather than changing each layer.
         - Frame rate: 30 fps is fine for ProPresenter and about half the size of 60 (set_export fps).
         - Colour: screen and add blends lighten towards the colour underneath, so gold over green can turn \
         olive. Use normal blend when a layer's colour must stay true.
@@ -118,10 +121,12 @@ public final class AssistantTools: ToolProvider {
                      Self.schema(["layer": Self.layerRef,
                                   "position": ["type": "integer", "minimum": 1, "description": "New stack index: 1 is just above the background"]],
                                  required: ["layer", "position"])),
-            ToolSpec("set_loop", "Loop length settings. By default the loop solver picks a length near the variety's target (shorter 10s, balanced 20s, longer 30s) that fits every layer's speed. Locking the length fixes it and adjusts speeds to fit.",
+            ToolSpec("set_loop", "Loop length and motion settings. By default the loop solver picks a length near the variety's target (shorter 10s, balanced 20s, longer 30s) that fits every layer's speed. A maximum length keeps it at or under that many seconds; locking the length fixes it exactly (and wins over a maximum). Both adjust speeds to fit where needed. Motion intensity scales every layer's speed.",
                      Self.schema([
                         "variety": ["type": "string", "enum": .array(Variety.allCases.map { .string($0.rawValue) })],
                         "locked_duration": ["type": ["number", "null"], "description": "Fix the loop to this many seconds (1 to 60); null to unlock"],
+                        "max_duration": ["type": ["number", "null"], "description": "Keep the loop at or under this many seconds (1 to 60); null for no maximum"],
+                        "motion_intensity": ["type": "number", "description": "Scales every layer's speed, 0.25 (calmer) to 2 (livelier); 1 is as set. Each layer stays within its own speed range."],
                      ])),
             ToolSpec("set_export", "Export settings: resolution, frame rate and quality (bitrate).",
                      Self.schema([
@@ -436,6 +441,12 @@ public final class AssistantTools: ToolProvider {
                 else if let d = lock.number { p.loop.lockedDuration = d }
                 else { throw ToolError("locked_duration is a number of seconds, or null to unlock") }
             }
+            if let longest = a["max_duration"] {
+                if longest.isNull { p.loop.maxDuration = nil }
+                else if let d = longest.number { p.loop.maxDuration = d }
+                else { throw ToolError("max_duration is a number of seconds, or null for no maximum") }
+            }
+            if let k = try a.number("motion_intensity") { p.loop.motionIntensity = k }
             return ("Loop settings changed.", "Change Loop")
         }
     }
@@ -951,7 +962,7 @@ struct Args {
     init(_ values: [String: JSON]) { self.values = values }
 
     subscript(_ key: String) -> JSON? {
-        guard let v = values[key], !v.isNull || key == "locked_duration" else { return nil }
+        guard let v = values[key], !v.isNull || ["locked_duration", "max_duration"].contains(key) else { return nil }
         return v
     }
 

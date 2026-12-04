@@ -25,15 +25,48 @@ public enum Variety: String, Codable, CaseIterable, Sendable {
     }
 }
 
-public struct LoopSettings: Codable, Equatable, Sendable {
+public struct LoopSettings: Equatable, Sendable {
     public var variety: Variety = .balanced
     /// Length lock: when set, the loop is this long (to the nearest frame)
-    /// and the layers' speeds are adjusted to fit.
+    /// and the layers' speeds are adjusted to fit. Wins over `maxDuration`.
     public var lockedDuration: Double?
+    /// Longest the loop may be ("no longer than 20s"): the solver searches
+    /// only up to here, aiming under it if the variety's range is longer.
+    public var maxDuration: Double?
+    /// Scales every layer's speed setting (each kept within its own range),
+    /// so the whole design is calmer or livelier. Feeds the loop solver.
+    public var motionIntensity: Double = 1
 
-    public init(variety: Variety = .balanced, lockedDuration: Double? = nil) {
+    public static let motionIntensityRange = 0.25...2.0
+
+    public init(variety: Variety = .balanced, lockedDuration: Double? = nil, maxDuration: Double? = nil,
+                motionIntensity: Double = 1) {
         self.variety = variety
         self.lockedDuration = lockedDuration
+        self.maxDuration = maxDuration
+        self.motionIntensity = motionIntensity
+    }
+}
+
+// Missing values take their defaults, so no format change. Intensity 1 isn't
+// written, so files that don't use it save as before.
+extension LoopSettings: Codable {
+    private enum Keys: String, CodingKey { case variety, lockedDuration, maxDuration, motionIntensity }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        variety = try c.decodeIfPresent(Variety.self, forKey: .variety) ?? .balanced
+        lockedDuration = try c.decodeIfPresent(Double.self, forKey: .lockedDuration)
+        maxDuration = try c.decodeIfPresent(Double.self, forKey: .maxDuration)
+        motionIntensity = try c.decodeIfPresent(Double.self, forKey: .motionIntensity) ?? 1
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encode(variety, forKey: .variety)
+        try c.encodeIfPresent(lockedDuration, forKey: .lockedDuration)
+        try c.encodeIfPresent(maxDuration, forKey: .maxDuration)
+        if motionIntensity != 1 { try c.encode(motionIntensity, forKey: .motionIntensity) }
     }
 }
 
@@ -59,23 +92,33 @@ public enum LoopSolver {
     }
 
     /// `periods`: each cyclic layer's preferred cycle time in seconds, from its speed.
-    public static func solve(periods: [Double], fps: Int, variety: Variety = .balanced, lockedDuration: Double? = nil) -> Solution {
+    /// `longest`: the most the loop may be (a maximum length), if less than 60s.
+    public static func solve(periods: [Double], fps: Int, variety: Variety = .balanced, lockedDuration: Double? = nil,
+                             longest: Double? = nil) -> Solution {
         precondition(fps > 0)
         let periods = periods.map { $0.isFinite && $0 > 0 ? $0 : maxDuration }
-        let maxFrames = Int(maxDuration * Double(fps))
         let minFrames = max(1, Int((minDuration * Double(fps)).rounded(.up)))
-        func frames(_ seconds: Double) -> Int { min(max(Int((seconds * Double(fps)).rounded()), minFrames), maxFrames) }
+        let hardMax = Int(maxDuration * Double(fps))
+        func clampFrames(_ seconds: Double, _ top: Int) -> Int { min(max(Int((seconds * Double(fps)).rounded()), minFrames), top) }
 
         if let lock = lockedDuration {
-            return evaluate(periods, frameCount: frames(lock), fps: fps)
+            return evaluate(periods, frameCount: clampFrames(lock, hardMax), fps: fps)
         }
-        let target = frames(variety.target)
+        // A maximum length lowers the hard limit. If the variety's whole
+        // range is longer, aim just under the maximum instead (its top 20%,
+        // as for a variety's range).
+        let maxFrames = longest.map { clampFrames($0, hardMax) } ?? hardMax
+        func frames(_ seconds: Double) -> Int { clampFrames(seconds, maxFrames) }
+        var lo = frames(variety.range.lowerBound), hi = frames(variety.range.upperBound)
+        if let longest, variety.range.lowerBound * Double(fps) > Double(maxFrames) {
+            lo = frames(longest * 0.8); hi = maxFrames
+        }
+        let target = min(frames(variety.target), hi)
         if periods.isEmpty {
             return evaluate(periods, frameCount: target, fps: fps)
         }
 
         func fits(_ s: Solution) -> Bool { s.worstError <= tolerance + 1e-9 }
-        let lo = frames(variety.range.lowerBound), hi = frames(variety.range.upperBound)
 
         // The first lengths that fit all share the same cycle counts. Of
         // those, take the one closest to the layers' own speeds (e.g. exactly
@@ -165,15 +208,17 @@ extension Project {
 
     private func cyclicLayers() -> [(UUID, Double)] {
         // Hidden layers count too, so showing or hiding one doesn't change the length.
+        // Speeds are as they render, with the motion intensity applied.
         layers.compactMap { l in
-            if case .cyclic(let p) = l.content.motion { return (l.id, p) }
+            if case .cyclic(let p) = l.content.scaledMotion(by: loop.motionIntensity).motion { return (l.id, p) }
             return nil
         }
     }
 
     private func plan(fps: Int, lockedDuration: Double?) -> LoopPlan {
         let cyc = cyclicLayers()
-        let s = LoopSolver.solve(periods: cyc.map(\.1), fps: fps, variety: loop.variety, lockedDuration: lockedDuration)
+        let s = LoopSolver.solve(periods: cyc.map(\.1), fps: fps, variety: loop.variety, lockedDuration: lockedDuration,
+                                 longest: loop.maxDuration)
         return makePlan(cyc, s, fps: fps)
     }
 

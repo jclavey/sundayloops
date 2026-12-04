@@ -208,6 +208,159 @@ import Testing
     }
 }
 
+@Suite struct MaximumLengthTests {
+    @Test func noMaximumChangesNothing() {
+        for periods: [Double] in [[7], [20], [9, 23], [200], [], [7, 11, 4.3]] {
+            for v in Variety.allCases {
+                #expect(LoopSolver.solve(periods: periods, fps: 30, variety: v, longest: nil)
+                        == LoopSolver.solve(periods: periods, fps: 30, variety: v), "\(periods) \(v)")
+                // A maximum of 60s is the hard limit anyway.
+                #expect(LoopSolver.solve(periods: periods, fps: 30, variety: v, longest: 60)
+                        == LoopSolver.solve(periods: periods, fps: 30, variety: v), "\(periods) \(v)")
+            }
+        }
+    }
+
+    @Test func keepsUnderTheMaximumWhenTheRangeFits() {
+        // Longer (24-36s) at most 30s: a 7s cycle takes 4 cycles at 28s.
+        let s = LoopSolver.solve(periods: [7], fps: 60, variety: .longer, longest: 30)
+        #expect(s.frameCount == 1680 && s.cycles == [4])
+        // 9s and 23s need 46s to fit; at most 20s takes the closest fit there.
+        let t = LoopSolver.solve(periods: [9, 23], fps: 60, longest: 20)
+        #expect(t.frameCount <= 1200)
+        let best = (960...1200).map { LoopSolver.evaluate([9, 23], frameCount: $0, fps: 60).worstError }.min()!
+        #expect(abs(t.worstError - best) < 1e-12)
+    }
+
+    @Test func aimsUnderAMaximumBelowTheRange() {
+        // Balanced (16-24s) at most 15s: aims for 12-15s, and a 7s cycle fits twice at 14s.
+        let s = LoopSolver.solve(periods: [7], fps: 30, longest: 15)
+        #expect(s.frameCount == 420 && s.cycles == [2])
+        // Wander only, or still: the maximum (the target is past it).
+        #expect(LoopSolver.solve(periods: [], fps: 30, longest: 12).frameCount == 360)
+        #expect(LoopSolver.solve(periods: [], fps: 30, variety: .shorter, longest: 12).frameCount == 300)
+    }
+
+    @Test func neverPassesTheMaximum() {
+        var state: UInt32 = 7
+        for _ in 0..<200 {
+            state = LoopHash.mix(state &+ 1)
+            let longest = 2 + LoopHash.unit(state) * 50
+            let periods = (0..<3).map { _ -> Double in
+                state = LoopHash.mix(state &+ 1)
+                return 0.5 + LoopHash.unit(state) * 70
+            }
+            let s = LoopSolver.solve(periods: periods, fps: 25, variety: .longer, longest: longest)
+            #expect(s.frameCount <= Int((longest * 25).rounded()), "\(longest) \(periods)")
+            #expect(s.cycles.allSatisfy { $0 >= 1 })
+        }
+    }
+
+    @Test func aLockedLengthWins() {
+        let s = LoopSolver.solve(periods: [7], fps: 60, lockedDuration: 18, longest: 10)
+        #expect(s.frameCount == 1080)
+        var p = Project.milestoneSample()
+        p.loop.lockedDuration = 18
+        p.loop.maxDuration = 10
+        #expect(p.loopPlan().duration == 18)
+    }
+
+    @Test func projectsUseIt() {
+        var p = Project.milestoneSample()  // wander only: the target
+        p.loop.maxDuration = 12
+        #expect(p.loopPlan().duration == 12)
+        p.loop.maxDuration = 45
+        #expect(p.loopPlan().duration == 20)
+    }
+}
+
+@Suite struct MotionIntensityTests {
+    @Test func scalesTheSpeedWithinItsRange() {
+        let g = LayerContent(.gradient, ["rotationSpeed": .number(-20)])
+        #expect(g.scaledMotion(by: 0.5).number("rotationSpeed") == -10)
+        #expect(g.scaledMotion(by: 1) == g)
+        // Kept within the range: a picture's slowest is 1 a minute; snow's fastest is the top of its range.
+        let pic = LayerContent(.picture, ["speed": .number(1.5)])
+        #expect(pic.scaledMotion(by: 0.25).number("speed") == 1)
+        let snowSpeed = LayerType.snow.param("speed")!
+        guard case .number(let r, _) = snowSpeed.kind else { Issue.record("snow speed"); return }
+        let snow = LayerContent(.snow, ["speed": .number(r.upperBound * 0.8)])
+        #expect(snow.scaledMotion(by: 2).number("speed") == r.upperBound)
+        // Still stays still.
+        #expect(LayerContent(.gradient, ["rotationSpeed": .number(0)]).scaledMotion(by: 2).number("rotationSpeed") == 0)
+        #expect(LayerContent(.picture, ["speed": .number(0)]).scaledMotion(by: 0.5).number("speed") == 0)
+        // A type with no motion is unchanged.
+        #expect(LayerContent(.solid).scaledMotion(by: 2) == LayerContent(.solid))
+    }
+
+    @Test func feedsTheLoopSolver() {
+        // A 20s turn (18°/s): 1 turn in 20s. Doubled, a 10s turn: 2 in 20s.
+        // Halved, a 40s turn: nothing fits in 16-24s, so 1 turn in 40s.
+        var p = Project.milestoneSample()
+        p.layers[0].content.set("rotationSpeed", 18)
+        let id = p.layers[0].id
+        for (k, cycles, duration) in [(1.0, 1, 20.0), (2.0, 2, 20.0), (0.5, 1, 40.0)] {
+            p.loop.motionIntensity = k
+            let plan = p.loopPlan()
+            #expect(plan.duration == duration && plan.cycles(for: id) == cycles, "\(k): \(plan)")
+            #expect(!plan.isAdjusted(id))
+        }
+        // At the top of its range (36°/s), doubling keeps it there.
+        p.layers[0].content.set("rotationSpeed", 36)
+        p.loop.motionIntensity = 2
+        #expect(p.loopPlan().cycles(for: id) == 2 && p.loopPlan().duration == 20)
+    }
+
+    @Test func rendersScaledSpeeds() {
+        var p = Project.milestoneSample()
+        p.layers[0].content.set("rotationSpeed", 36)
+        p.loop.motionIntensity = 0.5
+        #expect(p.renderContent(p.layers[0]).number("rotationSpeed") == 18)
+        #expect(p.renderContent(p.layers[1]).number("speed") == p.layers[1].content.number("speed") * 0.5)
+        // The stored settings don't change.
+        #expect(p.layers[0].content.number("rotationSpeed") == 36)
+    }
+
+    @Test func savedOnlyWhenUsed() throws {
+        let p = Project.milestoneSample()
+        let plain = String(decoding: try p.jsonData(), as: UTF8.self)
+        #expect(!plain.contains("motionIntensity") && !plain.contains("maxDuration"))
+        var q = p
+        q.loop.motionIntensity = 0.6
+        q.loop.maxDuration = 20
+        let data = try q.jsonData()
+        #expect(try JSONDecoder().decode(Project.self, from: data) == q)
+        // A file from before has neither, and takes the defaults.
+        let old = try JSONDecoder().decode(LoopSettings.self, from: Data(#"{"variety": "longer"}"#.utf8))
+        #expect(old == LoopSettings(variety: .longer))
+    }
+
+    @Test func limits() {
+        var p = Project.milestoneSample()
+        for (k, ok) in [(0.25, true), (2.0, true), (0.2, false), (2.5, false), (.nan, false)] {
+            p.loop.motionIntensity = k
+            #expect(Limits.problems(in: p).contains { $0.path == "loop › motionIntensity" } == !ok, "\(k)")
+        }
+        p.loop.motionIntensity = 1
+        for (m, ok) in [(1.0, true), (60.0, true), (0.5, false), (90.0, false)] {
+            p.loop.maxDuration = m
+            #expect(Limits.problems(in: p).contains { $0.path == "loop › maxDuration" } == !ok, "\(m)")
+        }
+    }
+
+    @Test func speedLimitsSeeTheScaledSpeed() {
+        // A picture at its fastest (20 a minute) in a 5s loop needs 2 cycles,
+        // 24 a minute: past its limit. At half intensity (10 a minute) it
+        // takes 1 cycle, 12 a minute: fine.
+        var p = Project(name: "S", layers: [Layer(.solid, name: "Background"), Layer(.picture)])
+        p.layers[1].content.set("speed", 20)
+        p.loop.lockedDuration = 5
+        #expect(Limits.problems(in: p).contains { $0.path.hasSuffix("› speed") })
+        p.loop.motionIntensity = 0.5
+        #expect(!Limits.problems(in: p).contains { $0.path.hasSuffix("› speed") }, "\(Limits.problems(in: p))")
+    }
+}
+
 // MARK: - Project files
 
 @Suite struct ProjectFileTests {

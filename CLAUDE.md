@@ -35,7 +35,7 @@ Examples/       example projects (JSON); they open in the app too
 
 - **Every frame is a pure function of the project and a phase from 0 to 1.** Nothing accumulates between frames, and phase 1 must equal phase 0. Frame `i` of `N` renders phase `i / N`; frame `N` is never encoded.
 - **Loop styles:** continuous (a whole number of cycles per loop), there-and-back (whole round trips) wander (noise sampled around a circle in two extra dimensions, so it fits any length) and lifetimes (particles that live a whole number of lifetimes per loop, so they fit any length).
-- **Loop length** comes from `project.loopPlan()`, the loop solver in `LoopCore/LoopSolver.swift`. Cyclic motion uses the plan's whole cycles, never the layer's raw speed.
+- **Loop length** comes from `project.loopPlan()`, the loop solver in `LoopCore/LoopSolver.swift`. Cyclic motion uses the plan's whole cycles, never the layer's raw speed. The project's motion intensity scales every speed setting (within its range): read speeds as they render, through `Project.renderContent` (or `LayerContent.scaledMotion`), not from `layer.content`.
 
 ## Adding a layer type
 
