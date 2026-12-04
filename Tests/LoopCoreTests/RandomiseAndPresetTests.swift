@@ -42,6 +42,24 @@ import Testing
         #expect(v.layers[2] == Randomiser.variation(of: p, seed: 7, strength: .bold).layers[2])
     }
 
+    @Test func imageSourcesAreKept() {
+        // A choice that shows or hides an image (morph's source) never
+        // changes, even at bold, while its other choices still can.
+        var p = stack()
+        p.layers.append(Layer(.morph, seed: 8))
+        var withImage = p
+        withImage.layers[4].content["source"] = .choice("image")
+        withImage.layers[4].content["image"] = .choice("lake.jpg")
+        for seed in UInt32(1)...40 {
+            #expect(Randomiser.variation(of: p, seed: seed, strength: .bold).layers[4].content.choice("source") == "colors")
+            let v = Randomiser.variation(of: withImage, seed: seed, strength: .bold).layers[4].content
+            #expect(v.choice("source") == "image" && v.image("image") == "lake.jpg")
+        }
+        let picture = Project(name: "P", layers: [Layer(.mesh, name: "Background"), Layer(.picture, seed: 2)])
+        let fits = Set((UInt32(1)...40).map { Randomiser.variation(of: picture, seed: $0, strength: .bold).layers[1].content.choice("fit") })
+        #expect(fits.count == 2)
+    }
+
     @Test func valuesStayInRangeAndStillStaysStill() {
         var p = stack()
         p.layers[1].content.set("speed", 0) // aurora still

@@ -90,6 +90,10 @@ public enum Randomiser {
             case (.number(let range, _), .number(let d)):
                 l.content[spec.id] = .number(varyNumber(d, range: range, strength: strength, whole: isWhole(spec), rng: &rng))
             case (.choice(let cs), .choice):
+                // A choice that shows or hides an image is a source, not a
+                // look: changing it would show an empty image or drop one.
+                // Checked before drawing, so other settings draw as before.
+                guard !type.params.contains(where: { $0.kind == .image && $0.visibleWhen?.param == spec.id }) else { continue }
                 guard strength == .bold, cs.count > 1, rng.unit() < 0.3 else { continue }
                 l.content[spec.id] = .choice(cs[Int(rng.unit() * Double(cs.count))].id)
             case (.toggle, .toggle(let b)):

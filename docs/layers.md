@@ -65,11 +65,13 @@ A photo or artwork filling the frame.
 ## Colour & texture
 
 ### Morphing colour
-Flowing, marbled colour that slowly changes shape.
+Flowing, marbled colour that slowly changes shape, or your own image rippling as if seen through moving water.
+- **Source**: colours, or an image.
 - **Colours**: 2 to 4 colours.
-- **Scale**: the size of the shapes. Higher gives smaller, busier shapes.
-- **Warp**: how swirled and folded the shapes are.
-- **Contrast**: soft blends (low) or sharper bands of colour (high).
+- **Image**: the image to distort. It fills the frame, zoomed in just enough that the ripples never show its edge, and keeps its transparency.
+- **Scale**: the size of the shapes, or of the ripples. Higher gives smaller, busier shapes.
+- **Warp**: how swirled and folded the shapes are. With an image, how far it's pulled about.
+- **Contrast**: soft blends (low) or sharper bands of colour (high). Colours only.
 - **Speed**: how fast it flows.
 
 ### Blurry blobs
