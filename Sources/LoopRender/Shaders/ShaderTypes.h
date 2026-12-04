@@ -18,6 +18,7 @@ struct LayerUniforms {
 
 struct GradeUniforms {
     float4 tint;        // Oklab (w unused)
+    float4 vignetteColor; // linear sRGB (w unused); black by default
     float2 size;        // output size in pixels
     float brightness;   // stops
     float contrast;     // log-space slope change around mid-grey

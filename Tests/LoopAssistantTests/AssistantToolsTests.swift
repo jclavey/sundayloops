@@ -22,6 +22,8 @@ final class TempDir {
 func makeTools(_ dir: TempDir, comfort: Bool = false, background: String = "gradient") throws -> AssistantTools {
     let t = AssistantTools()
     t.checksComfort = comfort
+    // Not the user's own palettes: a choice for new projects there would change these projects.
+    t.userPalettes = UserPalettes(folder: dir.file("Palettes"))
     let r = t.call("create_project", ["path": .string(dir.file("Test.mbg").path), "background": .string(background)], context: ToolContext())
     #expect(!r.isError, "\(r.text)")
     return t
@@ -390,7 +392,51 @@ final class Lines: @unchecked Sendable {
         let t = AssistantTools()
         t.checksComfort = false
         t.userPresets = UserPresets(folder: dir.file("Presets"))
+        t.userPalettes = UserPalettes(folder: dir.file("Palettes"))
         return t
+    }
+
+    @Test func savedPalettesAndNewProjects() throws {
+        let dir = TempDir()
+        let t = tools(dir)
+        let brand = ["#140A1E", "#3A1E4A", "#B8862E", "#F4E6C8"]
+        var r = t.call("save_palette", ["name": "CCD Christmas 2026", "colors": .array(brand.map { .string($0) }), "for_new_projects": true])
+        #expect(!r.isError, "\(r.text)")
+        // Listed, and chosen for new projects.
+        let list = try JSON.parse(t.call("list_palettes").text)
+        let mine = list["palettes"]?.array?.first { $0["name"]?.string == "CCD Christmas 2026" }
+        #expect(mine?["group"]?.string == "Yours" && mine?["colors"]?.array?.count == 4)
+        #expect(list["newProjectsStartWith"]?.string == "user/CCD Christmas 2026")
+        // A new project without a preset starts with it.
+        r = t.call("create_project", ["path": .string(dir.file("New.mbg").path)])
+        #expect(!r.isError, "\(r.text)")
+        #expect(try t.session!.current().palette.map(\.hex) == brand)
+        // set_palette by name, case ignored; a built-in by name too.
+        #expect(!t.call("set_palette", ["preset": "Advent"]).isError)
+        #expect(try t.session!.current().palette == Palettes.find("advent")!.colors)
+        #expect(!t.call("set_palette", ["preset": "ccd christmas 2026"]).isError)
+        #expect(try t.session!.current().palette.map(\.hex) == brand)
+        // The open project's palette by default; names are refused twice, and built-in names always.
+        #expect(!t.call("save_palette", ["name": "Copy"]).isError)
+        #expect(t.call("save_palette", ["name": "Copy"]).text.contains("replace"))
+        #expect(!t.call("save_palette", ["name": "Copy", "replace": true]).isError)
+        #expect(t.call("save_palette", ["name": "advent"]).isError)
+        #expect(t.call("save_palette", ["name": "Two", "colors": ["#000000", "#FFFFFF"]]).isError)
+        #expect(t.call("set_palette", ["preset": "Nope"]).text.contains("user/Copy"))
+    }
+
+    @Test func vignetteColour() throws {
+        let dir = TempDir()
+        let t = try makeTools(dir)
+        #expect(!t.call("set_grade", ["vignette": 0.6, "vignette_color": "#1A0A2E"]).isError)
+        #expect(try t.session!.current().grade.vignetteColor == .color(RGB(hex: "#1A0A2E")!))
+        #expect(t.call("get_project").text.contains("#1A0A2E"))
+        #expect(!t.call("set_grade", ["vignette_color": "palette"]).isError)
+        #expect(try t.session!.current().grade.vignetteColor == .palette)
+        let bad = t.call("set_grade", ["vignette_color": "purple"])
+        #expect(bad.isError && bad.text.contains("vignette_color"))
+        #expect(!t.call("set_grade", ["reset": true]).isError)
+        #expect(try t.session!.current().grade.vignetteColor == .black)
     }
 
     @Test func createFromAPresetAndSaveYourOwn() throws {

@@ -75,7 +75,8 @@ kernel void to_buffer(texture2d<float, access::read> src [[texture(0)]],
 // ---------------------------------------------------------------------------
 // Final grade (LoopCore/Grade.swift), on the whole composite. Per pixel, so it
 // can't affect the loop. Brightness and contrast work on light (linear), so
-// black stays black; saturation and tint in Oklab; the vignette last.
+// black stays black; saturation and tint in Oklab; the vignette last, fading
+// towards its colour (black by default), and text-safe dimming over both.
 
 #define TEXT_SAFE_CENTRE 1u
 #define TEXT_SAFE_LOWER_THIRD 2u
@@ -97,7 +98,8 @@ kernel void grade(texture2d<float, access::read> src [[texture(0)]],
     // Vignette: darkens towards the corners, by distance in frame heights.
     float2 p = (float2(gid) + 0.5f - g.size * 0.5f) / g.size.y;
     float r = length(p) / length(float2(0.5f * g.size.x / g.size.y, 0.5f));
-    float v = 1.0f - g.vignette * 0.85f * smoothstep(0.35f, 1.05f, r);
+    float vig = g.vignette * 0.85f * smoothstep(0.35f, 1.05f, r);
+    float v = 1.0f - vig;
     // Text-safe dimming, in frame heights from the centre (y up): a soft
     // ellipse over the middle, or a soft band across the lower third.
     float2 q = float2(p.x, -p.y);
@@ -109,8 +111,10 @@ kernel void grade(texture2d<float, access::read> src [[texture(0)]],
         float d = abs(q.y + 0.27f);
         area = 1.0f - smoothstep(0.09f, 0.21f, d);
     }
-    v *= 1.0f - 0.7f * g.textSafeAmount * area;
-    c = linear_to_srgb(srgb_to_linear(c) * v);
+    float dim = 1.0f - 0.7f * g.textSafeAmount * area;
+    v *= dim;
+    // Towards the vignette colour; with black this is just c * v, as before.
+    c = linear_to_srgb(srgb_to_linear(c) * v + g.vignetteColor.rgb * (vig * dim));
     dst.write(float4(c, px.a), gid);
 }
 

@@ -61,6 +61,10 @@ public struct NamedPalette: Sendable, Identifiable {
         self.id = id; self.name = name; self.group = group
         colors = hex.map { RGB(hex: $0)! }
     }
+
+    public init(id: String, name: String, group: String, colors: [RGB]) {
+        self.id = id; self.name = name; self.group = group; self.colors = colors
+    }
 }
 
 public enum Palettes {

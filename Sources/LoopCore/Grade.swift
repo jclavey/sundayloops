@@ -15,6 +15,9 @@ public struct Grade: Equatable, Sendable {
     public var tintAmount = 0.0
     /// Darkens the edges and corners.
     public var vignette = 0.0
+    /// What the vignette fades towards: black by default, or another colour
+    /// (a dark brand colour, say), or the palette's darkest.
+    public var vignetteColor = VignetteColor.black
     /// Text-safe dimming: darkens where the lyrics go, with soft edges.
     public var textSafe = TextSafeArea.off
     /// How much the text-safe area is darkened: 1 takes off 70% of the light.
@@ -29,6 +32,14 @@ public struct Grade: Equatable, Sendable {
     public var dimsText: Bool { textSafe != .off && textSafeAmount > 0 }
 
     public static let textSafeAmountRange: ClosedRange<Double> = 0...1
+
+    /// The vignette's colour as it renders, given the project palette.
+    public func vignetteRGB(palette: [RGB]) -> RGB {
+        switch vignetteColor {
+        case .color(let c): c
+        case .palette: PalettePick.darkest(1).colors(from: palette, min: 1, max: 1).first ?? RGB(0, 0, 0)
+        }
+    }
 
     /// The number settings, for the panel, the AI tools and the limits.
     public struct Setting: @unchecked Sendable {
@@ -46,6 +57,34 @@ public struct Grade: Equatable, Sendable {
         Setting(id: "tintAmount", label: "Tint amount", range: 0...1, format: "%.2f", keyPath: \.tintAmount),
         Setting(id: "vignette", label: "Vignette", range: 0...1, format: "%.2f", keyPath: \.vignette),
     ]
+}
+
+/// What the vignette fades towards. Stored as a hex colour or "palette".
+public enum VignetteColor: Equatable, Sendable {
+    case color(RGB)
+    /// The project palette's darkest colour.
+    case palette
+
+    public static let black = VignetteColor.color(RGB(0, 0, 0))
+}
+
+extension VignetteColor: Codable {
+    public init(from decoder: Decoder) throws {
+        let s = try decoder.singleValueContainer().decode(String.self)
+        if s == "palette" { self = .palette; return }
+        guard let c = RGB(hex: s) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not a colour: \(s)"))
+        }
+        self = .color(c)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .color(let rgb): try c.encode(rgb.hex)
+        case .palette: try c.encode("palette")
+        }
+    }
 }
 
 /// Where lyrics go, for text-safe dimming and the sample lyrics in the preview.
@@ -73,7 +112,9 @@ public enum TextSafeArea: String, Codable, CaseIterable, Sendable {
 // Stored as {"brightness": 0, ..., "tint": "#A3824C"}. Missing values take
 // their defaults, so adding a grade setting needs no format upgrade.
 extension Grade: Codable {
-    private enum Keys: String, CodingKey { case brightness, contrast, saturation, tint, tintAmount, vignette, textSafe, textSafeAmount }
+    private enum Keys: String, CodingKey {
+        case brightness, contrast, saturation, tint, tintAmount, vignette, vignetteColor, textSafe, textSafeAmount
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -83,6 +124,8 @@ extension Grade: Codable {
         tint = try c.decodeIfPresent(RGB.self, forKey: .tint) ?? Grade().tint
         tintAmount = try c.decodeIfPresent(Double.self, forKey: .tintAmount) ?? 0
         vignette = try c.decodeIfPresent(Double.self, forKey: .vignette) ?? 0
+        // A colour this version can't read is black rather than an error.
+        vignetteColor = (try? c.decodeIfPresent(VignetteColor.self, forKey: .vignetteColor)) ?? .black
         // An area this version doesn't know is off rather than an error.
         textSafe = (try? c.decodeIfPresent(TextSafeArea.self, forKey: .textSafe)) ?? .off
         textSafeAmount = try c.decodeIfPresent(Double.self, forKey: .textSafeAmount) ?? 0.5
@@ -96,6 +139,8 @@ extension Grade: Codable {
         try c.encode(tint, forKey: .tint)
         try c.encode(tintAmount, forKey: .tintAmount)
         try c.encode(vignette, forKey: .vignette)
+        // Black isn't written, so files that don't use it save as before.
+        if vignetteColor != .black { try c.encode(vignetteColor, forKey: .vignetteColor) }
         try c.encode(textSafe, forKey: .textSafe)
         try c.encode(textSafeAmount, forKey: .textSafeAmount)
     }

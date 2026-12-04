@@ -56,6 +56,23 @@ import LoopCore
         #expect(corner(v).x < corner(plain).x * 0.6)
     }
 
+    @Test func vignetteFadesTowardsItsColour() {
+        // Black is the default and the same as before; a colour shows in the
+        // corners and leaves the middle; the palette's darkest when following it.
+        let plain = pixels(flat { $0.vignette = 1 })
+        #expect(plain == pixels(flat { $0.vignette = 1; $0.vignetteColor = .color(RGB(0, 0, 0)) }))
+        let red = pixels(flat("#000000") { $0.vignette = 1; $0.vignetteColor = .color(RGB(1, 0, 0)) })
+        #expect(corner(red).x > 0.3 && corner(red).y < 0.01 && corner(red).z < 0.01, "\(corner(red))")
+        #expect(centre(red).x < 0.01, "\(centre(red))")
+        var p = flat("#000000") { $0.vignette = 1; $0.vignetteColor = .palette }
+        p.palette = [RGB(hex: "#80F0F0")!, RGB(hex: "#004000")!, RGB(hex: "#FFFFFF")!]  // darkest is green, not first
+        let g = corner(pixels(p))
+        #expect(g.y > g.x + 0.05 && g.y > g.z + 0.05, "\(g)")
+        // Text-safe dimming darkens the vignette colour too.
+        let dimmed = pixels(flat("#000000") { $0.vignette = 1; $0.vignetteColor = .color(RGB(1, 0, 0)); $0.textSafe = .centre; $0.textSafeAmount = 1 })
+        #expect(corner(dimmed).x <= corner(red).x + 1e-4)
+    }
+
     @Test func aGradedProjectStillLoops() {
         var c = LayerContent(.morph)
         c.set("speed", 0.1)

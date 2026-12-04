@@ -19,6 +19,8 @@ public final class AssistantTools: ToolProvider {
     public var checksComfort = true
     /// Where the user's own presets are (the app's, by default).
     public var userPresets = UserPresets.standard
+    /// Where the user's own palettes are (the app's, by default).
+    public var userPalettes = UserPalettes.standard
 
     private var previewRenderer: Renderer?
     private var checkRenderer: Renderer?
@@ -93,7 +95,7 @@ public final class AssistantTools: ToolProvider {
         [
             ToolSpec("open_project", "Open a SundayLoops project (.mbg package, or project .json) for the other tools to work on. Returns the project, as get_project.",
                      Self.schema(["path": ["type": "string", "description": "Path to the .mbg or .json file"]], required: ["path"])),
-            ToolSpec("create_project", "Create a new project file, with just a background layer or from a preset, and open it. Refuses to replace an existing file.",
+            ToolSpec("create_project", "Create a new project file, with just a background layer or from a preset, and open it. Without a preset it starts with the palette chosen for new projects (see list_palettes). Refuses to replace an existing file.",
                      Self.schema([
                         "path": ["type": "string", "description": "Where to save it, ending .mbg (or .json for a bare project file)"],
                         "name": ["type": "string", "description": "Project name; used in export file names. Defaults to the file name"],
@@ -135,17 +137,24 @@ public final class AssistantTools: ToolProvider {
                         "fps": ["type": "integer", "enum": .array(ExportSettings.frameRates.map { .number(Double($0)) })],
                         "quality": ["type": "string", "enum": .array(ExportSettings.Quality.allCases.map { .string($0.rawValue) })],
                      ])),
-            ToolSpec("list_palettes", "The built-in palettes (general and church seasons), each from dark to light, and the schemes for random palettes.",
+            ToolSpec("list_palettes", "The palettes: built-in (general and church seasons) and the user's own saved ones, each from dark to light; which one new projects start with; and the schemes for random palettes.",
                      Self.schema([:])),
+            ToolSpec("save_palette", "Save a palette under a name (a brand's colours, say, \"CCD Christmas 2026\"), so it can be used again by name in set_palette and in the app's palette menu. Saves the open project's palette unless colors are given.",
+                     Self.schema([
+                        "name": ["type": "string"],
+                        "colors": ["type": "array", "items": ["type": "string"], "minItems": 3, "maxItems": 5, "description": "Hex colours, dark to light (default: the open project's palette)"],
+                        "replace": ["type": "boolean", "description": "Replace a saved palette of the same name (default false)"],
+                        "for_new_projects": ["type": "boolean", "description": "Also make new projects (without a preset) start with it"],
+                     ], required: ["name"])),
             ToolSpec("set_palette", "Set the project palette: 3 to 5 colours, from dark to light by convention. Layers whose colours are \"palette\" follow it, each taking the colours its setting picks (backgrounds the darkest, particles and light the lightest), so this recolours them. Give exactly one of colors, preset, random or from_image.",
                      Self.schema([
                         "colors": ["type": "array", "items": ["type": "string"], "minItems": 3, "maxItems": 5, "description": "Hex colours, dark to light"],
-                        "preset": ["type": "string", "description": "A palette id from list_palettes"],
+                        "preset": ["type": "string", "description": "A palette from list_palettes, built-in or saved: its id or name"],
                         "random": ["type": "object", "description": "A harmonious random palette: {\"seed\": integer, \"scheme\": analogous | complementary | triadic | monochrome}; both optional",
                                    "properties": ["seed": ["type": "integer"], "scheme": ["type": "string", "enum": .array(Palettes.Scheme.allCases.map { .string($0.rawValue) })]]],
                         "from_image": ["type": "string", "description": "Path to an image to take the main colours from"],
                      ])),
-            ToolSpec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out). Values left out are kept; all zero is no change.",
+            ToolSpec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default). Values left out are kept; all zero is no change.",
                      Self.schema([
                         "brightness": ["type": "number", "minimum": -1, "maximum": 1],
                         "contrast": ["type": "number", "minimum": -0.5, "maximum": 0.5],
@@ -153,6 +162,7 @@ public final class AssistantTools: ToolProvider {
                         "tint": ["type": "string", "description": "Hex colour"],
                         "tint_amount": ["type": "number", "minimum": 0, "maximum": 1],
                         "vignette": ["type": "number", "minimum": 0, "maximum": 1],
+                        "vignette_color": ["type": "string", "description": "What the edges fade towards: a hex colour (\"#000000\", black, is the default), or \"palette\" for the palette's darkest"],
                         "reset": ["type": "boolean", "description": "Start from no change before applying the others"],
                      ])),
             ToolSpec("set_text_safe", "Text-safe dimming: darkens the area where the lyrics go, with soft edges, so they stay readable. Part of the final grade.",
@@ -216,6 +226,7 @@ public final class AssistantTools: ToolProvider {
             case "set_loop": return try setLoop(a)
             case "set_export": return try setExport(a)
             case "list_palettes": return listPalettes()
+            case "save_palette": return try savePalette(a)
             case "set_palette": return try setPalette(a)
             case "set_grade": return try setGrade(a)
             case "set_text_safe": return try setTextSafe(a)
@@ -300,7 +311,7 @@ public final class AssistantTools: ToolProvider {
             // A background is opaque and normal, whatever the type's defaults as an overlay.
             var bg = Layer(name: "Background", seed: UInt32.random(in: 1...UInt32.max), content: .linked(type))
             if let settings = try a.object("settings") { try apply(settings, to: &bg.content) }
-            p = Project(name: name, layers: [bg])
+            p = Project(name: name, layers: [bg], palette: userPalettes.newProjectPalette?.colors ?? Palettes.standard.colors)
         }
         let problems = Limits.problems(in: p)
         if !problems.isEmpty { throw ToolError(refusal(problems.map(\.description))) }
@@ -480,14 +491,41 @@ public final class AssistantTools: ToolProvider {
     // MARK: Palette and grade
 
     func listPalettes() -> ToolResult {
-        let list: [JSON] = Palettes.builtIn.map {
+        let list: [JSON] = userPalettes.all().map {
             ["id": .string($0.id), "name": .string($0.name), "group": .string($0.group),
              "colors": .array($0.colors.map { .string($0.hex) })]
         }
         return .text(JSON.object([
             "palettes": .array(list),
+            "newProjectsStartWith": .string(userPalettes.newProjectPalette?.id ?? Palettes.standard.id),
             "randomSchemes": .array(Palettes.Scheme.allCases.map { .string($0.rawValue) }),
         ]).pretty())
+    }
+
+    func savePalette(_ a: Args) throws -> ToolResult {
+        let name = try a.required("name")
+        let colors: [RGB]
+        if a["colors"] != nil {
+            colors = try hexColors(a.array("colors") ?? [])
+        } else {
+            colors = try requireSession().current().palette
+        }
+        let saved: NamedPalette
+        do {
+            saved = try userPalettes.save(name: name, colors: colors, replace: try a.bool("replace") ?? false)
+            if try a.bool("for_new_projects") == true { try userPalettes.setNewProjectPalette(saved.id) }
+        } catch let e as PresetError {
+            throw ToolError(e.description + (e.description.contains("already") ? "; set replace to true to replace it" : ""))
+        }
+        let forNew = userPalettes.newProjectPaletteID == saved.id ? " New projects start with it." : ""
+        return .text("Saved the palette \"\(saved.name)\" (\(saved.colors.map(\.hex).joined(separator: ", "))). Use it with set_palette preset \"\(saved.name)\"; it's in the app's palette menu.\(forNew)")
+    }
+
+    func hexColors(_ items: [JSON]) throws -> [RGB] {
+        try items.map { j in
+            guard let s = j.string, let c = RGB(hex: s) else { throw ToolError("colors are hex strings such as \"#0E1A2B\"; got \(j.compact())") }
+            return c
+        }
     }
 
     func setPalette(_ a: Args) throws -> ToolResult {
@@ -497,15 +535,12 @@ public final class AssistantTools: ToolProvider {
         var how: String
         switch sources[0] {
         case "colors":
-            colors = try (a.array("colors") ?? []).map { j in
-                guard let s = j.string, let c = RGB(hex: s) else { throw ToolError("colors are hex strings such as \"#0E1A2B\"; got \(j.compact())") }
-                return c
-            }
+            colors = try hexColors(a.array("colors") ?? [])
             how = "the colours given"
         case "preset":
             let id = try a.required("preset")
-            guard let p = Palettes.find(id) else {
-                throw ToolError("No palette \"\(id)\"; they are \(Palettes.builtIn.map(\.id).joined(separator: ", "))")
+            guard let p = userPalettes.find(id) else {
+                throw ToolError("No palette \"\(id)\"; they are \(userPalettes.all().map(\.id).joined(separator: ", "))")
             }
             colors = p.colors
             how = p.name
@@ -552,12 +587,19 @@ public final class AssistantTools: ToolProvider {
         if let t = try a.string("tint") {
             if let c = RGB(hex: t) { tint = c } else { problems.append("tint: a hex colour such as \"#A3824C\"") }
         }
+        var vignetteColor: VignetteColor?
+        if let v = try a.string("vignette_color") {
+            if v == "palette" { vignetteColor = .palette }
+            else if let c = RGB(hex: v) { vignetteColor = .color(c) }
+            else { problems.append("vignette_color: a hex colour such as \"#000000\", or \"palette\"") }
+        }
         if !problems.isEmpty { throw ToolError("Not changed:\n- " + problems.joined(separator: "\n- ")) }
         let reset = try a.bool("reset") ?? false
         return try change { p in
             if reset { p.grade = Grade() }
             for (s, v) in values { p.grade[keyPath: s.keyPath] = v }
             if let tint { p.grade.tint = tint }
+            if let vignetteColor { p.grade.vignetteColor = vignetteColor }
             return ("Grade: " + p.grade.json.compact(), "Change Grade")
         }
     }

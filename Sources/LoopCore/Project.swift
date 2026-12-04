@@ -116,10 +116,20 @@ public struct Project: Codable, Equatable, Sendable {
         )
     }
 
-    /// What File > New starts from, until the preset gallery exists.
-    public static func starter() -> Project {
+    /// What File > New starts from, until the preset gallery exists. Given a
+    /// palette (the one chosen for new projects), it takes it, and its layers
+    /// follow it.
+    public static func starter(palette: [RGB]? = nil) -> Project {
         var p = milestoneSample()
         p.name = "Untitled"
+        if let palette {
+            p.palette = palette
+            for i in p.layers.indices {
+                for spec in p.layers[i].content.type.params {
+                    if case .colors = spec.kind { p.layers[i].content.link(spec.id, true, palette: palette) }
+                }
+            }
+        }
         return p
     }
 }

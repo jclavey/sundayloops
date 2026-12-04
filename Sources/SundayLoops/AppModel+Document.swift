@@ -144,7 +144,7 @@ extension AppModel {
 
     func newProject() {
         guard confirmDiscardUntitled() else { return }
-        replace(with: Project.starter(), url: nil)
+        replace(with: Project.starter(palette: userPalettes.newProjectPalette?.colors), url: nil)
         autosave()
     }
 

@@ -144,8 +144,11 @@ public final class Renderer: @unchecked Sendable {
         let grade = project.grade
         if !grade.isNeutral {
             let t = Oklab.fromRGB(grade.tint)
+            let vc = grade.vignetteRGB(palette: project.palette)
             var g = GradeUniforms(
-                tint: SIMD4(Float(t.x), Float(t.y), Float(t.z), 0), size: SIMD2(Float(width), Float(height)),
+                tint: SIMD4(Float(t.x), Float(t.y), Float(t.z), 0),
+                vignetteColor: SIMD4(Float(Oklab.srgbToLinear(vc.r)), Float(Oklab.srgbToLinear(vc.g)), Float(Oklab.srgbToLinear(vc.b)), 0),
+                size: SIMD2(Float(width), Float(height)),
                 brightness: Float(grade.brightness), contrast: Float(grade.contrast),
                 saturation: Float(grade.saturation), tintAmount: Float(grade.tintAmount), vignette: Float(grade.vignette),
                 textSafeAmount: grade.dimsText ? Float(grade.textSafeAmount) : 0, textSafeArea: grade.textSafe.shaderIndex)

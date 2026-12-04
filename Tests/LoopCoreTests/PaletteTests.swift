@@ -149,3 +149,87 @@ import simd
         #expect(problems.contains { $0.hasPrefix("grade › vignette") && $0.contains("0 to 1") }, "\(problems)")
     }
 }
+
+
+@Suite struct UserPaletteTests {
+    func store() -> (UserPalettes, URL) {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "palettes-\(UUID().uuidString)")
+        return (UserPalettes(folder: dir), dir)
+    }
+
+    @Test func saveListFindAndDelete() throws {
+        let (s, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(s.list().isEmpty)
+        let brand = ["#140A1E", "#3A1E4A", "#B8862E", "#F4E6C8"].map { RGB(hex: $0)! }
+        try s.save(name: "CCD Christmas 2026", colors: brand)
+        try s.save(name: "a/b", colors: Array(brand.prefix(3)))
+        #expect(s.list().map(\.name) == ["a-b", "CCD Christmas 2026"])
+        #expect(s.find("user/CCD Christmas 2026")?.colors == brand)
+        #expect(s.find("ccd christmas 2026")?.colors == brand)
+        #expect(s.find("Advent")?.id == "advent")
+        #expect(s.all().count == Palettes.builtIn.count + 2)
+        #expect(throws: PresetError.self) { try s.save(name: "CCD Christmas 2026", colors: brand) }
+        try s.save(name: "CCD Christmas 2026", colors: Array(brand.prefix(3)), replace: true)
+        #expect(s.find("CCD Christmas 2026")?.colors.count == 3)
+        #expect(throws: PresetError.self) { try s.save(name: "Lent", colors: brand) }
+        #expect(throws: PresetError.self) { try s.save(name: "Two", colors: Array(brand.prefix(2))) }
+        #expect(throws: PresetError.self) { try s.save(name: "  ", colors: brand) }
+        try s.delete(try #require(s.find("a-b")))
+        #expect(s.list().map(\.name) == ["CCD Christmas 2026"])
+        #expect(throws: PresetError.self) { try s.delete(Palettes.standard) }
+    }
+
+    @Test func newProjectsStartWithTheChosenPalette() throws {
+        let (s, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(s.newProjectPalette == nil)
+        let mine = try s.save(name: "Mine", colors: ["#101010", "#405060", "#E0D0B0"].map { RGB(hex: $0)! })
+        try s.setNewProjectPalette(mine.id)
+        #expect(s.newProjectPalette?.colors == mine.colors)
+        #expect(!s.list().contains { $0.name == "new-projects" })
+        try s.setNewProjectPalette("christmas")
+        #expect(s.newProjectPalette?.id == "christmas")
+        // A chosen palette that's gone means the standard one.
+        try s.setNewProjectPalette(mine.id)
+        try s.delete(mine)
+        #expect(s.newProjectPalette == nil)
+        try s.setNewProjectPalette(nil)
+        #expect(s.newProjectPaletteID == nil)
+    }
+
+    @Test func theStarterFollowsAGivenPalette() {
+        // Without one, the same as before (layer ids are new each time).
+        let plain = Project.starter(), sample = Project.milestoneSample()
+        #expect(plain.layers.map(\.content) == sample.layers.map(\.content) && plain.palette == sample.palette)
+        let pal = Palettes.find("christmas")!.colors
+        let p = Project.starter(palette: pal)
+        #expect(p.palette == pal)
+        for l in p.layers {
+            for spec in l.content.type.params { if case .colors = spec.kind { #expect(l.content.isLinked(spec.id)) } }
+        }
+    }
+}
+
+@Suite struct VignetteColourTests {
+    @Test func storedOnlyWhenNotBlack() throws {
+        let e = JSONEncoder()
+        #expect(!String(decoding: try e.encode(Grade()), as: UTF8.self).contains("vignetteColor"))
+        for c in [VignetteColor.palette, .color(RGB(hex: "#1A0A2E")!)] {
+            var g = Grade()
+            g.vignetteColor = c
+            #expect(try JSONDecoder().decode(Grade.self, from: try e.encode(g)) == g)
+        }
+        // Missing or unreadable: black.
+        #expect(try JSONDecoder().decode(Grade.self, from: Data(#"{"vignette": 0.5}"#.utf8)).vignetteColor == .black)
+        #expect(try JSONDecoder().decode(Grade.self, from: Data(#"{"vignetteColor": "mauve"}"#.utf8)).vignetteColor == .black)
+    }
+
+    @Test func followsThePalettesDarkest() {
+        var g = Grade()
+        g.vignetteColor = .palette
+        let pal = ["#80F0F0", "#004000", "#FFFFFF"].map { RGB(hex: $0)! }
+        #expect(g.vignetteRGB(palette: pal) == pal[1])
+        #expect(Grade().vignetteRGB(palette: pal) == RGB(0, 0, 0))
+    }
+}

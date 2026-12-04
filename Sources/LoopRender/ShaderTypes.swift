@@ -14,6 +14,7 @@ struct LayerUniforms {
 
 struct GradeUniforms {
     var tint: SIMD4<Float>
+    var vignetteColor: SIMD4<Float>
     var size: SIMD2<Float>
     var brightness: Float
     var contrast: Float
@@ -37,6 +38,6 @@ enum ShaderLayout {
     static let expected: [(String, Int, Int)] = [
         ("LayerUniforms", MemoryLayout<LayerUniforms>.stride, 32),
         ("OutputUniforms", MemoryLayout<OutputUniforms>.stride, 16),
-        ("GradeUniforms", MemoryLayout<GradeUniforms>.stride, 64),
+        ("GradeUniforms", MemoryLayout<GradeUniforms>.stride, 80),
     ]
 }

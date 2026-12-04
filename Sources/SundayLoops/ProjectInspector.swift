@@ -14,11 +14,33 @@ struct ProjectInspector: View {
                               maxCount: Palettes.count.upperBound)
                 HStack(spacing: 8) {
                     Menu("Presets") {
+                        let _ = model.presetsChanged
+                        let yours = model.userPalettes.list()
                         ForEach(["General", "Church seasons"], id: \.self) { group in
                             SwiftUI.Section(group) {
                                 ForEach(Palettes.builtIn.filter { $0.group == group }) { p in
                                     Button(p.name) { model.setPalette(p.colors, action: "Palette: \(p.name)") }
                                 }
+                            }
+                        }
+                        if !yours.isEmpty {
+                            SwiftUI.Section(UserPalettes.group) {
+                                ForEach(yours) { p in
+                                    Button(p.name) { model.setPalette(p.colors, action: "Palette: \(p.name)") }
+                                }
+                            }
+                        }
+                        Divider()
+                        Menu("New Projects Start With") {
+                            let chosen = model.userPalettes.newProjectPalette?.id ?? Palettes.standard.id
+                            ForEach(model.userPalettes.all()) { p in
+                                Toggle(p.name, isOn: Binding(get: { p.id == chosen },
+                                                             set: { _ in model.setNewProjectPalette(p) }))
+                            }
+                        }
+                        if !yours.isEmpty {
+                            Menu("Move to Trash") {
+                                ForEach(yours) { p in Button(p.name) { model.deletePalette(p) } }
                             }
                         }
                     }
@@ -29,7 +51,11 @@ struct ProjectInspector: View {
                         }
                     }
                 }
-                Button("From Image…") { model.paletteFromImage() }
+                HStack(spacing: 8) {
+                    Button("From Image…") { model.paletteFromImage() }
+                    Button("Save Palette…") { model.savePalette() }
+                        .help("Save these colours under a name, to use again from Presets")
+                }
                 Text(followingText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -57,6 +83,28 @@ struct ProjectInspector: View {
                     Spacer()
                     ColorWell(color: $model.project.grade.tint)
                 }
+                HStack {
+                    Text("Vignette colour")
+                    Spacer()
+                    Text("Palette").foregroundStyle(.secondary)
+                    Toggle("Palette", isOn: Binding(
+                        get: { model.project.grade.vignetteColor == .palette },
+                        set: { on in
+                            let current = model.project.grade.vignetteRGB(palette: model.project.palette)
+                            model.perform(on ? "Vignette Follows Palette" : "Vignette Colour") {
+                                $0.grade.vignetteColor = on ? .palette : .color(current)
+                            }
+                        }))
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .labelsHidden()
+                        .help("Fade towards the palette's darkest colour")
+                    ColorWell(color: Binding(
+                        get: { model.project.grade.vignetteRGB(palette: model.project.palette) },
+                        set: { model.project.grade.vignetteColor = .color($0) }))
+                        .disabled(model.project.grade.vignetteColor == .palette)
+                        .help("What the vignette fades towards (black by default)")
+                }
                 Button("Reset Grade") {
                     // Text-safe dimming has its own section, so it's kept.
                     model.perform("Reset Grade") { p in
@@ -66,7 +114,8 @@ struct ProjectInspector: View {
                         p.grade = g
                     }
                 }
-                .disabled(Grade.settings.allSatisfy { model.project.grade[keyPath: $0.keyPath] == 0 })
+                .disabled(Grade.settings.allSatisfy { model.project.grade[keyPath: $0.keyPath] == 0 }
+                          && model.project.grade.vignetteColor == .black)
             }
 
             Section("Text safe") {
@@ -115,6 +164,52 @@ struct ColorWell: View {
 }
 
 extension AppModel {
+    var userPalettes: UserPalettes { .standard }
+
+    /// Saves the project's palette under a name, offering to replace one with the same name.
+    func savePalette() {
+        let alert = NSAlert()
+        alert.messageText = "Save Palette"
+        alert.informativeText = "Saved palettes are in the palette Presets menu, and the AI assistant can use them by name."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.placeholderString = "Name"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        do {
+            try userPalettes.save(name: name, colors: project.palette)
+            fileError = nil
+        } catch let e as PresetError where e.description.contains("already") {
+            let confirm = NSAlert()
+            confirm.messageText = "Replace the palette “\(name)”?"
+            confirm.informativeText = "There's already a saved palette with that name."
+            confirm.addButton(withTitle: "Replace")
+            confirm.addButton(withTitle: "Cancel")
+            guard confirm.runModal() == .alertFirstButtonReturn else { return }
+            do { try userPalettes.save(name: name, colors: project.palette, replace: true) }
+            catch { fileError = "Couldn't save the palette: \(error)" }
+        } catch {
+            fileError = "Couldn't save the palette: \(error)"
+        }
+        presetsChanged += 1
+    }
+
+    func deletePalette(_ palette: NamedPalette) {
+        do { try userPalettes.delete(palette) } catch { fileError = "Couldn't delete the palette: \(error)" }
+        presetsChanged += 1
+    }
+
+    /// The palette File › New starts with; the standard one clears the choice.
+    func setNewProjectPalette(_ palette: NamedPalette) {
+        do { try userPalettes.setNewProjectPalette(palette.id == Palettes.standard.id ? nil : palette.id) }
+        catch { fileError = "Couldn't save the choice: \(error)" }
+        presetsChanged += 1
+    }
+
     func setPalette(_ colors: [RGB], action: String) {
         perform(action) { $0.palette = colors }
     }

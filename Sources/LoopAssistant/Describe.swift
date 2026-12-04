@@ -130,6 +130,10 @@ extension Grade {
     var json: JSON {
         var o: [String: JSON] = ["tint": .string(tint.hex)]
         for s in Grade.settings { o[s.id] = .number(self[keyPath: s.keyPath]) }
+        switch vignetteColor {
+        case .color(let c): o["vignetteColor"] = .string(c.hex)
+        case .palette: o["vignetteColor"] = "palette (its darkest)"
+        }
         o["textSafe"] = .string(textSafe.rawValue)
         o["textSafeAmount"] = .number(textSafeAmount)
         if isNeutral { o["note"] = "neutral: no change" }
