@@ -146,7 +146,7 @@ extension AssistantTools {
             ("remove_layer", ["layer": 0], "background"),
             ("set_loop", ["locked_duration": 90], "1 to 60"),
             ("set_loop", ["max_duration": 0.5], "1 to 60"),
-            ("set_loop", ["motion_intensity": 3], "0.25 to 2"),
+            ("set_loop", ["motion_intensity": 3], "0 to 2"),
             ("set_loop", ["max_duration": "short"], "max_duration is a number"),
             ("set_export", ["fps": 29], "24, 25, 30, 50, 60"),
         ]

@@ -329,7 +329,7 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         return p
     }
 
-    @Test(arguments: [0.25, 0.6, 1.7])
+    @Test(arguments: [0.0, 0.25, 0.6, 1.7])
     func rendersAsIfEverySpeedWereScaled(k: Double) {
         // Intensity k renders the same as the speeds scaled by hand (within
         // their ranges), at the same timing.
@@ -349,7 +349,7 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
                                       r.renderPixels(one, phase: 0.31, plan: one.loopPlan(timing: t), width: 96, height: 54)) > 1e-3)
     }
 
-    @Test(arguments: [(0.25, nil), (1.8, nil), (1.0, 12.0), (0.5, 15.0), (2.0, 8.0)] as [(Double, Double?)])
+    @Test(arguments: [(0.0, nil), (0.25, nil), (1.8, nil), (1.0, 12.0), (0.5, 15.0), (2.0, 8.0)] as [(Double, Double?)])
     func loopsAndIsContinuous(k: Double, longest: Double?) {
         // With the solver's own plan, as the app and export use it.
         var p = stack()
@@ -360,6 +360,6 @@ struct MorphCase: CustomTestStringConvertible, Sendable {
         if let longest { #expect(plan.duration <= longest + 1e-9, "\(plan)") }
         let r = LoopCheck.run(renderer: imageRenderer(), project: p, timing: plan.timing, width: 96, height: 54)
         #expect(r.passes, "\(k) \(String(describing: longest)): \(r)")
-        #expect(!r.isStill)
+        #expect(!r.isStill)  // at 0, snow still falls at its slowest
     }
 }

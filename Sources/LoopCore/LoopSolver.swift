@@ -34,10 +34,12 @@ public struct LoopSettings: Equatable, Sendable {
     /// only up to here, aiming under it if the variety's range is longer.
     public var maxDuration: Double?
     /// Scales every layer's speed setting (each kept within its own range),
-    /// so the whole design is calmer or livelier. Feeds the loop solver.
+    /// so the whole design is calmer or livelier. Feeds the loop solver. At 0
+    /// each layer is at its slowest: still where its speed can be 0 (snow and
+    /// streaks keep their slowest, and lifetimes keep running).
     public var motionIntensity: Double = 1
 
-    public static let motionIntensityRange = 0.25...2.0
+    public static let motionIntensityRange = 0.0...2.0
 
     public init(variety: Variety = .balanced, lockedDuration: Double? = nil, maxDuration: Double? = nil,
                 motionIntensity: Double = 1) {

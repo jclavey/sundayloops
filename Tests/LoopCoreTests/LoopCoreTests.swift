@@ -293,6 +293,23 @@ import Testing
         #expect(LayerContent(.solid).scaledMotion(by: 2) == LayerContent(.solid))
     }
 
+    @Test func zeroIsEachLayersSlowest() {
+        // Still where the speed can be 0; snow and streaks keep their slowest.
+        func at0(_ c: LayerContent) -> LayerContent { c.scaledMotion(by: 0) }
+        #expect(at0(LayerContent(.gradient, ["rotationSpeed": .number(-20)])).motion == .still)
+        #expect(at0(LayerContent(.picture, ["speed": .number(6)])).motion == .still)
+        #expect(at0(LayerContent(.morph)).motion == .still)
+        #expect(at0(LayerContent(.stars)).number("speed") == 0)
+        #expect(at0(LayerContent(.snow)).number("speed") == 0.02)
+        #expect(at0(LayerContent(.streaks)).number("speed") == 0.05)
+        #expect(at0(LayerContent(.embers)).motion == .lifetimes)
+        // A project of still layers takes the variety's target.
+        var p = Project.milestoneSample()
+        p.layers[0].content.set("rotationSpeed", 18)
+        p.loop.motionIntensity = 0
+        #expect(p.loopPlan().cycles.isEmpty && p.loopPlan().duration == 20)
+    }
+
     @Test func feedsTheLoopSolver() {
         // A 20s turn (18°/s): 1 turn in 20s. Doubled, a 10s turn: 2 in 20s.
         // Halved, a 40s turn: nothing fits in 16-24s, so 1 turn in 40s.
@@ -337,7 +354,7 @@ import Testing
 
     @Test func limits() {
         var p = Project.milestoneSample()
-        for (k, ok) in [(0.25, true), (2.0, true), (0.2, false), (2.5, false), (.nan, false)] {
+        for (k, ok) in [(0.0, true), (2.0, true), (-0.1, false), (2.5, false), (.nan, false)] {
             p.loop.motionIntensity = k
             #expect(Limits.problems(in: p).contains { $0.path == "loop › motionIntensity" } == !ok, "\(k)")
         }

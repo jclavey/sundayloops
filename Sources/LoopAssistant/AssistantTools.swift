@@ -47,8 +47,9 @@ public final class AssistantTools: ToolProvider {
         set a maximum with set_loop max_duration (20 is a good default), which still lets the solver pick a \
         shorter length that fits, or lock the exact length with locked_duration. Either way the solver adjusts \
         each layer's speed to fit, and refuses if a speed would go too far past its limit.
-        - Calmer or livelier: set_loop motion_intensity scales every layer's speed at once (0.25 to 2; each \
-        layer stays within its own speed range), rather than changing each layer.
+        - Calmer or livelier: set_loop motion_intensity scales every layer's speed at once (0 to 2; each \
+        layer stays within its own speed range, so at 0 most are still, snow and streaks keep their slowest, and \
+        particles keep fading in and out), rather than changing each layer.
         - Frame rate: 30 fps is fine for ProPresenter and about half the size of 60 (set_export fps).
         - Colour: screen and add blends lighten towards the colour underneath, so gold over green can turn \
         olive. Use normal blend when a layer's colour must stay true.
@@ -126,7 +127,7 @@ public final class AssistantTools: ToolProvider {
                         "variety": ["type": "string", "enum": .array(Variety.allCases.map { .string($0.rawValue) })],
                         "locked_duration": ["type": ["number", "null"], "description": "Fix the loop to this many seconds (1 to 60); null to unlock"],
                         "max_duration": ["type": ["number", "null"], "description": "Keep the loop at or under this many seconds (1 to 60); null for no maximum"],
-                        "motion_intensity": ["type": "number", "description": "Scales every layer's speed, 0.25 (calmer) to 2 (livelier); 1 is as set. Each layer stays within its own speed range."],
+                        "motion_intensity": ["type": "number", "description": "Scales every layer's speed, 0 (as still as each layer allows) to 2 (livelier); 1 is as set. Each layer stays within its own speed range."],
                      ])),
             ToolSpec("set_export", "Export settings: resolution, frame rate and quality (bitrate).",
                      Self.schema([
