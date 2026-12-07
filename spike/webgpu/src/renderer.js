@@ -4,15 +4,30 @@
 
 import { loadWGSL, settingsLayout, pack } from "./wgsl.js";
 
+let shared = null;   // { adapter, device, features }
+let current = null;  // the latest renderer, released when the next is made
+
 export class Renderer {
   static async create({ format = "rgba16float", powerPreference = "high-performance" } = {}) {
     if (!navigator.gpu) throw new Error("WebGPU isn't available in this browser");
-    const adapter = await navigator.gpu.requestAdapter({ powerPreference });
-    if (!adapter) throw new Error("No WebGPU adapter");
-    const features = [];
-    if (adapter.features.has("timestamp-query")) features.push("timestamp-query");
-    const device = await adapter.requestDevice({ requiredFeatures: features });
+    // One device for every test on the page: iPad Safari stops handing out
+    // adapters after a few devices that were never destroyed.
+    shared ??= (async () => {
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference });
+      if (!adapter) throw new Error("No WebGPU adapter");
+      const features = [];
+      if (adapter.features.has("timestamp-query")) features.push("timestamp-query");
+      const device = await adapter.requestDevice({ requiredFeatures: features });
+      device.lost.then((info) => {
+        shared = null;
+        Renderer.lost = { reason: info.reason, message: info.message, at: new Date().toISOString() };
+      });
+      return { adapter, device, features };
+    })().catch((e) => { shared = null; throw e; });
+    const { adapter, device, features } = await shared;
+    current?.release();
     const r = new Renderer();
+    current = r;
     r.adapter = adapter;
     r.device = device;
     r.format = format;
@@ -22,8 +37,14 @@ export class Renderer {
     r.kernels = new Map();
     r.problems = {};
     r.compileErrors = [];
-    device.addEventListener("uncapturederror", (e) => r.compileErrors.push(e.error.message));
+    device.onuncapturederror = (e) => r.compileErrors.push(e.error.message);
     return r;
+  }
+
+  /// Frees the previous test's textures (the device is shared).
+  release() {
+    this.textures?.forEach((t) => t.destroy());
+    this.textures = null; this.size = null;
   }
 
   /// One pipeline per layer type, with its settings layout from the WGSL source.

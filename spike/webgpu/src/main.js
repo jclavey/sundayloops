@@ -1,4 +1,5 @@
 import * as T from "./tests.js";
+import { Renderer } from "./renderer.js";
 
 const log = (s) => { document.getElementById("log").textContent += s + "\n"; };
 const canvas = document.getElementById("canvas");
@@ -18,8 +19,9 @@ async function post(name, body) {
 function parseVariant(v) {
   const out = { name: v };
   for (const part of v.split("-")) {
-    const m = part.match(/^([qgd])([\d.]+)$/);
-    if (m) out[{ q: "qp", g: "grain", d: "dither" }[m[1]]] = m[2];
+    // q12: constant quality at QP 12; b25: an average of 25 Mbps instead.
+    const m = part.match(/^([qgdb])([\d.]+)$/);
+    if (m) out[{ q: "qp", g: "grain", d: "dither", b: "mbps" }[m[1]]] = m[2];
   }
   return out;
 }
@@ -38,11 +40,13 @@ async function run(test, sceneName, variant = {}) {
       case "mips": result = await T.mips(scene, post); break;
       case "parity": result = await T.parity(scene, post); break;
       case "loop": result = await T.loopCheck(scene); break;
-      case "bench": result = await T.bench(scene); break;
+      case "bench": result = await T.bench(scene, { batch: +(q.get("batch") ?? 240),
+        ...(q.get("benchHeights") ? { heights: q.get("benchHeights").split(",").map(Number) } : {}) }); break;
       case "preview": result = await T.preview(scene, canvas, {
         seconds: +(q.get("seconds") ?? 6), heights: (q.get("heights") ?? "360,540,720").split(",").map(Number) }); break;
       case "export": {
         if (q.get("bitrate")) scene.export.bitrate = +q.get("bitrate");
+        if (variant.mbps) scene.export.bitrate = +variant.mbps * 1e6;
         result = await T.exportVideo(scene, { bitrateMode: q.get("bitrateMode") ?? "variable",
           quantizer: (variant.qp ?? q.get("qp")) != null ? +(variant.qp ?? q.get("qp")) : null,
           grain: +(variant.grain ?? q.get("grain") ?? 3), dither: +(variant.dither ?? q.get("dither") ?? 1),
@@ -56,6 +60,8 @@ async function run(test, sceneName, variant = {}) {
   } catch (e) {
     result = { error: String(e), stack: e.stack };
   }
+  // If the GPU device was lost, say when and why (it's shared by every test).
+  if (Renderer.lost) result.deviceLost = Renderer.lost;
   result = { test, scene: sceneName, browser, userAgent: ua, at: new Date().toISOString(), ...result };
   log(JSON.stringify(result, null, 1));
   await post(`${test}-${sceneName}${tagFor(variant)}.json`, JSON.stringify(result, null, 2));

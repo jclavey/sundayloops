@@ -132,22 +132,30 @@ export async function loopCheck(scene) {
 // ---------------------------------------------------------------------------
 
 /// GPU time per frame (as `looptool bench`) and queued throughput.
-export async function bench(scene) {
+export async function bench(scene, { batch = 240, heights = [360, 540, 720, 1080] } = {}) {
   const r = await renderer(scene, "rgba16float");
-  const out = { adapter: r.info, timestampQuery: r.timestamps, sizes: [] };
-  for (const height of [360, 540, 720, 1080]) {
+  const out = { adapter: r.info, timestampQuery: r.timestamps, batch, sizes: [] };
+  for (const height of heights) {
     const width = (height * 16) / 9;
     const gpu = [], wall = [];
     for (let i = 0; i < 60; i++) {
       const t = await r.timedFrame(i / 60, width, height);
       if (i >= 5) { if (t.gpu != null) gpu.push(t.gpu); wall.push(t.wall); }
     }
+    // Queued: frames submitted back to back, in batches of `batch` (all 240 at
+    // once is over 3 s of queued work at 1080p on slower GPUs). Each batch
+    // waits for the one before last, so the queue never runs dry.
     const n = 240;
     const t0 = performance.now();
-    for (let i = 0; i < n; i++) {
-      const enc = r.device.createCommandEncoder();
-      r.encode(i / n, width, height, enc);
-      r.device.queue.submit([enc.finish()]);
+    let previous = Promise.resolve();
+    for (let i = 0; i < n; i += batch) {
+      for (let j = i; j < Math.min(n, i + batch); j++) {
+        const enc = r.device.createCommandEncoder();
+        r.encode(j / n, width, height, enc);
+        r.device.queue.submit([enc.finish()]);
+      }
+      await previous;
+      previous = r.device.queue.onSubmittedWorkDone();
     }
     await r.device.queue.onSubmittedWorkDone();
     const queued = (performance.now() - t0) / n;
@@ -233,8 +241,12 @@ export async function exportVideo(scene, { primerSeconds = 1, dither = 1, grain 
   const config = { codec: "avc1.64002A", width: W, height: H, framerate: fps,
     hardwareAcceleration: "prefer-hardware", latencyMode: "quality", avc: { format: "avc" },
     ...(quantizer != null ? { bitrateMode: "quantizer" } : { bitrate, bitrateMode }) };
-  const support = await VideoEncoder.isConfigSupported(config);
-  if (!support.supported) return { supported: false, config, quantizer };
+  // Safari rejects bitrateMode "quantizer" with a TypeError rather than
+  // reporting it unsupported.
+  let support;
+  try { support = await VideoEncoder.isConfigSupported(config); }
+  catch (e) { support = { supported: false, reason: String(e) }; }
+  if (!support.supported) return { supported: false, reason: support.reason, config, quantizer };
 
   const r = await renderer(scene, "rgba16float");
   const d = r.device;
