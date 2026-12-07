@@ -68,11 +68,14 @@ document.querySelectorAll("[data-run]").forEach((b) =>
 // ?run=hash,parity,loop&scene=gradient-snow runs tests in order, then posts "done".
 if (q.get("run")) {
   (async () => {
-    for (const t of q.get("run").split(",")) {
-      // ?run=export&variants=q12,q10,q12-g5 runs one export per variant.
-      if (t === "export" && q.get("variants")) {
-        for (const v of q.get("variants").split(",")) await run(t, q.get("scene") ?? "gradient-snow", parseVariant(v));
-      } else await run(t, q.get("scene") ?? "gradient-snow");
+    // ?scenes=embers,sprites runs the tests on each scene in turn.
+    for (const sc of (q.get("scenes") ?? q.get("scene") ?? "gradient-snow").split(",")) {
+      for (const t of q.get("run").split(",")) {
+        // ?run=export&variants=q12,q10,q12-g5 runs one export per variant.
+        if (t === "export" && q.get("variants")) {
+          for (const v of q.get("variants").split(",")) await run(t, sc, parseVariant(v));
+        } else await run(t, sc);
+      }
     }
     await post("done.json", JSON.stringify({ run: q.get("run"), at: new Date().toISOString() }));
     document.title = "done";
