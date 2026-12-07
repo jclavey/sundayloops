@@ -467,34 +467,92 @@ import Testing
         }
     }
 
-    @Test func packageRoundTrip() throws {
+    @Test func projectFileRoundTrip() throws {
         var p = Project.milestoneSample()
         p.layers[1].isLocked = true
         p.loop = LoopSettings(variety: .longer, lockedDuration: nil)
-        let url = tempDir().appending(path: "Advent Glow.mbg")
+        let url = tempDir().appending(path: "Advent Glow.sundayloop")
         try ProjectFile.save(p, to: url, thumbnailPNG: Data([1, 2, 3]))
         #expect(try ProjectFile.load(from: url) == p)
-        var isDir: ObjCBool = false
-        #expect(FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue)
-        #expect(FileManager.default.fileExists(atPath: url.appending(path: "assets").path))
-        #expect(try Data(contentsOf: url.appending(path: "thumbnail.png")) == Data([1, 2, 3]))
+        // One file: a zip with the project first, then the thumbnail.
+        var isDir: ObjCBool = true
+        #expect(FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && !isDir.boolValue)
+        let zip = try Data(contentsOf: url)
+        #expect(try ZipArchive.items(in: zip).map(\.name) == ["project.json", "thumbnail.png"])
+        #expect(try ProjectFile.decode(ZipArchive.data(of: ZipArchive.items(in: zip)[0], in: zip)) == p)
+        #expect(ProjectFile.thumbnail(forProjectAt: url) == Data([1, 2, 3]))
+    }
+
+    @Test func aProjectFolderZippedByFinderOpens() throws {
+        // Old .mbg packages convert by zipping: Finder's Compress keeps the folder,
+        // deflates, and adds __MACOSX resource entries.
+        let dir = tempDir()
+        let pkg = dir.appending(path: "Old.mbg")
+        try FileManager.default.createDirectory(at: pkg.appending(path: "assets"), withIntermediateDirectories: true)
+        let p = Project.milestoneSample()
+        try p.jsonData().write(to: pkg.appending(path: "project.json"))
+        try Data(repeating: 9, count: 50_000).write(to: pkg.appending(path: "assets/pic.png"))
+        let zip = dir.appending(path: "Old.sundayloop")
+        let ditto = Process()
+        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        ditto.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", pkg.path, zip.path]
+        try ditto.run(); ditto.waitUntilExit()
+        #expect(ditto.terminationStatus == 0)
+        #expect(try ZipArchive.items(in: Data(contentsOf: zip)).contains { $0.name == "Old.mbg/project.json" })
+        #expect(try ProjectFile.load(from: zip) == p)
+        #expect(try Data(contentsOf: ImageAssets.folder(forProjectAt: zip).appending(path: "pic.png")).count == 50_000)
+    }
+
+    @Test func zipArchivesRoundTripAndOtherToolsReadThem() throws {
+        let entries = [ZipArchive.Entry(name: "project.json", data: Data("{}".utf8)),
+                       ZipArchive.Entry(name: "assets/Église-1a2b3c4d.png", data: Data((0..<70_000).map { UInt8($0 % 251) })),
+                       ZipArchive.Entry(name: "empty", data: Data())]
+        let archive = ZipArchive.write(entries)
+        let items = try ZipArchive.items(in: archive)
+        #expect(items.map(\.name) == entries.map(\.name))
+        for (item, e) in zip(items, entries) { #expect(try ZipArchive.data(of: item, in: archive) == e.data) }
+        // macOS's unzip checks every entry's CRC.
+        let url = tempDir().appending(path: "t.zip")
+        try archive.write(to: url)
+        let unzip = Process()
+        unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+        unzip.arguments = ["-tq", url.path]
+        unzip.standardOutput = FileHandle.nullDevice
+        try unzip.run(); unzip.waitUntilExit()
+        #expect(unzip.terminationStatus == 0)
+    }
+
+    @Test func damagedOrForeignFilesAreRefused() throws {
+        var zip = ZipArchive.write([.init(name: "project.json", data: try Project.milestoneSample().jsonData())])
+        zip[60] ^= 0xff                                          // inside the stored JSON (after the 30-byte header and the name)
+        let items = try ZipArchive.items(in: zip)
+        #expect(throws: ZipError.self) { try ZipArchive.data(of: items[0], in: zip) }
+        let dir = tempDir()
+        try Data("not a zip at all".utf8).write(to: dir.appending(path: "a.sundayloop"))
+        #expect(throws: ProjectFileError.self) { try ProjectFile.load(from: dir.appending(path: "a.sundayloop")) }
+        try ZipArchive.write([.init(name: "readme.txt", data: Data())]).write(to: dir.appending(path: "b.sundayloop"))
+        #expect(throws: ProjectFileError.self) { try ProjectFile.load(from: dir.appending(path: "b.sundayloop")) }
     }
 
     @Test func savingAgainKeepsAssetsAndLeavesNoStagingFiles() throws {
         let dir = tempDir()
-        let url = dir.appending(path: "P.mbg")
+        let url = dir.appending(path: "P.sundayloop")
         var p = Project.milestoneSample()
         try ProjectFile.save(p, to: url)
-        try Data("img".utf8).write(to: url.appending(path: "assets/a.png"))
+        let working = ImageAssets.folder(forProjectAt: url)
+        try FileManager.default.createDirectory(at: working, withIntermediateDirectories: true)
+        try Data("img".utf8).write(to: working.appending(path: "a.png"))
         p.name = "Changed"
         try ProjectFile.save(p, to: url, assetsFrom: url)
         #expect(try ProjectFile.load(from: url).name == "Changed")
-        #expect(try Data(contentsOf: url.appending(path: "assets/a.png")) == Data("img".utf8))
+        let zip = try Data(contentsOf: url)
+        let image = try #require(ZipArchive.items(in: zip).first { $0.name == "assets/a.png" })
+        #expect(try ZipArchive.data(of: image, in: zip) == Data("img".utf8))
         // Save As elsewhere carries the assets.
-        let copy = dir.appending(path: "Q.mbg")
+        let copy = dir.appending(path: "Q.sundayloop")
         try ProjectFile.save(p, to: copy, assetsFrom: url)
-        #expect(FileManager.default.fileExists(atPath: copy.appending(path: "assets/a.png").path))
-        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() == ["P.mbg", "Q.mbg"])
+        #expect(try ZipArchive.items(in: Data(contentsOf: copy)).contains { $0.name == "assets/a.png" })
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() == ["P.sundayloop", "Q.sundayloop"])
     }
 
     @Test func bareJSONRoundTrip() throws {

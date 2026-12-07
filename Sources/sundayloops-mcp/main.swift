@@ -15,7 +15,7 @@ import LoopCore
 
 let tools = AssistantTools()
 if CommandLine.arguments.count > 1 {
-    // A project to start with when the app isn't running: sundayloops-mcp <project.mbg>
+    // A project to start with when the app isn't running: sundayloops-mcp <project.sundayloop>
     let url = URL(fileURLWithPath: (CommandLine.arguments[1] as NSString).expandingTildeInPath)
     tools.session = FileSession(url: url)
 }

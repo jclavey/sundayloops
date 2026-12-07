@@ -67,11 +67,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>UTExportedTypeDeclarations</key>
     <array>
         <dict>
-            <key>UTTypeIdentifier</key><string>$BUNDLE_ID.project</string>
+            <key>UTTypeIdentifier</key><string>$BUNDLE_ID.sundayloop</string>
             <key>UTTypeDescription</key><string>$NAME Project</string>
-            <key>UTTypeConformsTo</key><array><string>com.apple.package</string></array>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.content</string></array>
             <key>UTTypeTagSpecification</key>
-            <dict><key>public.filename-extension</key><array><string>mbg</string></array></dict>
+            <dict><key>public.filename-extension</key><array><string>sundayloop</string></array></dict>
         </dict>
     </array>
     <key>CFBundleDocumentTypes</key>
@@ -80,8 +80,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
             <key>CFBundleTypeName</key><string>$NAME Project</string>
             <key>CFBundleTypeRole</key><string>Editor</string>
             <key>LSHandlerRank</key><string>Owner</string>
-            <key>LSTypeIsPackage</key><true/>
-            <key>LSItemContentTypes</key><array><string>$BUNDLE_ID.project</string></array>
+            <key>LSItemContentTypes</key><array><string>$BUNDLE_ID.sundayloop</string></array>
         </dict>
     </array>
 </dict>

@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Double-clicked .mbg packages in Finder.
+    /// Project files double-clicked in Finder.
     @MainActor
     func application(_ application: NSApplication, open urls: [URL]) {
         if let url = urls.first { model?.open(url) }

@@ -28,11 +28,11 @@ final class AppModel {
     private(set) var hasSession = false
     /// Saved projects opened or saved lately, most recent first (only ones that still exist).
     var recentProjects: [URL] = []
-    /// The package being edited; nil while untitled (autosaved to Application Support).
+    /// The project file being edited; nil while untitled (autosaved to Application Support).
     var fileURL: URL? {
         didSet { renderer?.assetFolder = assetFolder }
     }
-    /// Where this project's images are: in its package, or in the untitled autosave's.
+    /// Where this project's images are: its file's working folder, or the untitled autosave's.
     var assetFolder: URL { ImageAssets.folder(forProjectAt: fileURL ?? Self.untitledURL) }
     /// Changed since it was last saved by the user (untitled) or opened.
     var isEdited = false

@@ -102,11 +102,11 @@ public final class AssistantTools: ToolProvider {
 
     public var tools: [ToolSpec] {
         [
-            ToolSpec("open_project", "Open a SundayLoops project (.mbg package, or project .json) for the other tools to work on. Returns the project, as get_project.",
-                     Self.schema(["path": ["type": "string", "description": "Path to the .mbg or .json file"]], required: ["path"])),
+            ToolSpec("open_project", "Open a SundayLoops project (.sundayloop file, or project .json) for the other tools to work on. Returns the project, as get_project.",
+                     Self.schema(["path": ["type": "string", "description": "Path to the .sundayloop or .json file"]], required: ["path"])),
             ToolSpec("create_project", "Create a new project file, with just a background layer or from a preset, and open it. Without a preset it starts with the palette chosen for new projects (see list_palettes). Refuses to replace an existing file.",
                      Self.schema([
-                        "path": ["type": "string", "description": "Where to save it, ending .mbg (or .json for a bare project file)"],
+                        "path": ["type": "string", "description": "Where to save it, ending .sundayloop (or .json for a bare project file)"],
                         "name": ["type": "string", "description": "Project name; used in export file names. Defaults to the file name"],
                         "background": ["type": "string", "description": "Layer type id for the background (see list_layer_types; default gradient)"],
                         "settings": Self.layerFields["settings"]!,
@@ -114,7 +114,7 @@ public final class AssistantTools: ToolProvider {
                      ], required: ["path"])),
             ToolSpec("save_as", "Save a copy of the open project to a new file, with the images it uses, and open the copy (unless open is false), so variants can start from a copy. The original file is left as it was.",
                      Self.schema([
-                        "path": ["type": "string", "description": "Where to save the copy, ending .mbg (or .json for a bare project file)"],
+                        "path": ["type": "string", "description": "Where to save the copy, ending .sundayloop (or .json for a bare project file)"],
                         "name": ["type": "string", "description": "The copy's project name; used in export file names. Defaults to the file name"],
                         "open": ["type": "boolean", "description": "Go on working on the copy (default true); false leaves the original open"],
                      ], required: ["path"])),
@@ -282,7 +282,7 @@ public final class AssistantTools: ToolProvider {
 
     func requireSession() throws -> ProjectSession {
         guard let session else {
-            throw ToolError("No project is open. Use open_project with a .mbg file, or create_project to start one.")
+            throw ToolError("No project is open. Use open_project with a .sundayloop file, or create_project to start one.")
         }
         return session
     }
@@ -317,8 +317,8 @@ public final class AssistantTools: ToolProvider {
 
     func createProject(_ a: Args) throws -> ToolResult {
         let url = Self.url(try a.required("path"))
-        guard ["mbg", "json"].contains(url.pathExtension.lowercased()) else {
-            throw ToolError("The path should end .mbg (a project package) or .json")
+        guard [ProjectFile.fileExtension, "json"].contains(url.pathExtension.lowercased()) else {
+            throw ToolError("The path should end .\(ProjectFile.fileExtension) (a project file) or .json")
         }
         guard !FileManager.default.fileExists(atPath: url.path) else {
             throw ToolError("\(url.path) already exists; open it with open_project, or choose another name")
@@ -351,7 +351,7 @@ public final class AssistantTools: ToolProvider {
         if !problems.isEmpty { throw ToolError(refusal(problems.map(\.description))) }
         if let assetsFrom {
             // A user preset's images come with it.
-            let thumb = ProjectFile.isPackage(url) ? (try? renderer(for: assetsFrom))?.thumbnailPNG(p) : nil
+            let thumb = ProjectFile.isProjectFile(url) ? (try? renderer(for: assetsFrom))?.thumbnailPNG(p) : nil
             try ProjectFile.save(p, to: url, thumbnailPNG: thumb, assetsFrom: assetsFrom)
         } else {
             try fileSession(url).commit(p, replacing: nil, action: "Create Project")
@@ -363,8 +363,8 @@ public final class AssistantTools: ToolProvider {
     func saveAs(_ a: Args) throws -> ToolResult {
         let s = try requireSession()
         let url = Self.url(try a.required("path"))
-        guard ["mbg", "json"].contains(url.pathExtension.lowercased()) else {
-            throw ToolError("The path should end .mbg (a project package) or .json")
+        guard [ProjectFile.fileExtension, "json"].contains(url.pathExtension.lowercased()) else {
+            throw ToolError("The path should end .\(ProjectFile.fileExtension) (a project file) or .json")
         }
         guard !FileManager.default.fileExists(atPath: url.path) else {
             throw ToolError("\(url.path) already exists; choose another name")
@@ -375,18 +375,21 @@ public final class AssistantTools: ToolProvider {
         let original = try s.current()
         var p = original
         p.name = try a.string("name") ?? url.deletingPathExtension().lastPathComponent
-        let package = ProjectFile.isPackage(url)
         var thumb: Data?
-        if package, let r = try? renderer(for: nil) {
+        if ProjectFile.isProjectFile(url), let r = try? renderer(for: nil) {
             r.assetFolder = s.assetFolder
             thumb = r.thumbnailPNG(p)
         }
-        try ProjectFile.save(p, to: url, thumbnailPNG: thumb)
         // Only the images the copy uses, not ones kept for the original's undo.
-        if let from = s.assetFolder, !p.images.isEmpty {
-            let to = ImageAssets.folder(forProjectAt: url)
-            try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
-            try ImageAssets.share(Set(p.images), from: from, to: to)
+        if ProjectFile.isProjectFile(url) {
+            try ProjectFile.save(p, to: url, thumbnailPNG: thumb, images: s.assetFolder, only: Set(p.images))
+        } else {
+            try ProjectFile.save(p, to: url)
+            if let from = s.assetFolder, !p.images.isEmpty {
+                let to = ImageAssets.folder(forProjectAt: url)
+                try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
+                try ImageAssets.share(Set(p.images), from: from, to: to)
+            }
         }
         let source = s.fileURL.map { "the copy of \($0.lastPathComponent)" } ?? "the copy of the untitled project"
         guard try a.bool("open") ?? true else {

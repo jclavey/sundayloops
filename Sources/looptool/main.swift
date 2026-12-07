@@ -8,8 +8,9 @@ import LoopRender
 
 let usage = """
 usage:
-  looptool sample <out.json|out.mbg>                 write the milestone sample project
-  looptool save <project> <out.json|out.mbg>         read (upgrading older versions) and write
+  looptool sample <out.json|out.sundayloop>          write the milestone sample project
+  looptool save <project> <out.json|out.sundayloop>  read (upgrading older versions) and write
+  looptool convert <old.mbg|folder>... [--replace]   make a .sundayloop beside each old .mbg package (in folders too)
   looptool plan <project> [--fps F]                  show the loop solver's result
   looptool still <project.json> <out.png> [--phase P] [--height H]
   looptool check <project.json> [--fps F]            loop and continuity checks, per layer
@@ -53,7 +54,7 @@ func option(_ name: String) -> String? {
     return v
 }
 
-/// The loaded project's images: in its package, or `assets/` beside a JSON file.
+/// The loaded project's images: its file's working folder, or `assets/` beside a JSON file.
 var assetFolder: URL?
 
 func loadProject(_ path: String?) -> Project {
@@ -132,10 +133,43 @@ case "save":
     guard args.count == 2 else { fail(usage) }
     let p = loadProject(args[0])
     let out = URL(fileURLWithPath: args[1])
-    let thumb = ProjectFile.isPackage(out) ? makeRenderer().thumbnailPNG(p) : nil
+    let thumb = ProjectFile.isProjectFile(out) ? makeRenderer().thumbnailPNG(p) : nil
     let src = URL(fileURLWithPath: args[0])
     try ProjectFile.save(p, to: out, thumbnailPNG: thumb, assetsFrom: src)
     print("Wrote \(args[1]) (version \(Project.currentVersion))")
+
+case "convert":
+    // The old format: a folder package, Name.mbg/project.json, assets/ and thumbnail.png.
+    let replace = flag("--replace")
+    guard !args.isEmpty else { fail(usage) }
+    let fm = FileManager.default
+    var packages: [URL] = []
+    for arg in args {
+        let url = URL(fileURLWithPath: arg)
+        if url.pathExtension.lowercased() == "mbg" { packages.append(url); continue }
+        guard let e = fm.enumerator(at: url, includingPropertiesForKeys: nil) else { fail("No folder at \(arg)") }
+        for case let u as URL in e where u.pathExtension.lowercased() == "mbg" {
+            packages.append(u)
+            e.skipDescendants()
+        }
+    }
+    var failures = 0
+    for pkg in packages {
+        let out = pkg.deletingPathExtension().appendingPathExtension(ProjectFile.fileExtension)
+        if fm.fileExists(atPath: out.path) && !replace { print("Skipped \(pkg.path): \(out.lastPathComponent) exists (--replace to overwrite)"); continue }
+        do {
+            let p = try ProjectFile.decode(Data(contentsOf: pkg.appending(path: "project.json")))
+            let thumb = try? Data(contentsOf: pkg.appending(path: "thumbnail.png"))
+            try ProjectFile.save(p, to: out, thumbnailPNG: thumb, images: pkg.appending(path: "assets"), only: nil)
+            _ = try ProjectFile.load(from: out)          // reads back
+            print("Wrote \(out.path)")
+        } catch {
+            print("Couldn't convert \(pkg.path): \(error)")
+            failures += 1
+        }
+    }
+    if packages.isEmpty { print("No .mbg packages found") }
+    if failures > 0 { exit(1) }
 
 case "plan":
     let overrides = exportOverrides()
