@@ -25,3 +25,5 @@ dist-ssr
 
 # Spike results
 results/
+dist-windows
+__pycache__

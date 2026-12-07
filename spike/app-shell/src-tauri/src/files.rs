@@ -1,8 +1,16 @@
 // Project files, as LoopCore's ProjectFile and ImageAssets do on the Mac.
 //
-//     Name.mbg/            a folder (macOS shows it as one file)
+//     Name.sundayloop      one file: a zip, entries stored, in this order
 //       project.json
-//       assets/            imported images, referred to by file name
+//       assets/<name>      imported images, referred to by file name
+//       thumbnail.png      (the Mac app writes one; the spike doesn't)
+//
+// While a project is open its images are unpacked into a working folder in
+// the cache (Open/<name>-<hash of path>/assets), where the renderer reads
+// them and imports go. Saving writes the whole file again, atomically. Images
+// have unique names and never change, so the working folder only gains them.
+// The reader also takes deflated entries, one enclosing folder and __MACOSX
+// entries, so a project folder zipped by Finder or Windows opens too.
 //
 // Bare project JSON can be read and written too; its images are in an
 // `assets/` folder beside it. The page does the JSON and the image decoding
@@ -10,19 +18,41 @@
 // with any path: a real app would keep to the folders the user chose.
 
 use std::fs;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::Manager;
 
+const EXTENSION: &str = "sundayloop";
 const JSON_NAME: &str = "project.json";
 const ASSETS_NAME: &str = "assets";
 
-fn is_package(p: &Path) -> bool {
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("mbg"))
+fn is_project_file(p: &Path) -> bool {
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION))
 }
 
-fn assets_folder(project: &Path) -> PathBuf {
-    if is_package(project) { project.join(ASSETS_NAME) } else { project.parent().unwrap_or(Path::new(".")).join(ASSETS_NAME) }
+/// A path without Windows' `\\?\` prefix (which refuses `/` as a separator), as dunce does.
+pub fn plain(p: PathBuf) -> PathBuf {
+    let s = p.to_string_lossy();
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest.to_string()),
+        _ => p,
+    }
+}
+
+/// FNV-1a, so the same file always gets the same working folder.
+fn fnv1a(s: &str) -> u64 {
+    s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// Where a project's images are: its working folder for a project file, else `assets/` beside the JSON.
+fn assets_folder(app: &tauri::AppHandle, project: &Path) -> PathBuf {
+    if !is_project_file(project) {
+        return project.parent().unwrap_or(Path::new(".")).join(ASSETS_NAME);
+    }
+    let stem = project.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let cache = app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir());
+    plain(cache).join("Open").join(format!("{stem}-{:016x}", fnv1a(&project.to_string_lossy()))).join(ASSETS_NAME)
 }
 
 fn err(e: impl std::fmt::Display) -> String { e.to_string() }
@@ -30,63 +60,106 @@ fn err(e: impl std::fmt::Display) -> String { e.to_string() }
 #[derive(serde::Serialize)]
 pub struct Opened { json: String, assets: String }
 
-/// Reads a package's project.json, or a bare JSON file, and says where its images are.
-#[tauri::command]
-pub fn read_project(path: String) -> Result<Opened, String> {
-    let p = PathBuf::from(&path);
-    let json_path = if is_package(&p) { p.join(JSON_NAME) } else { p.clone() };
-    let json = fs::read_to_string(&json_path).map_err(|e| format!("Couldn't read {}: {e}", json_path.display()))?;
-    Ok(Opened { json, assets: assets_folder(&p).to_string_lossy().into() })
+/// Where a project's images are (see assets_folder).
+#[tauri::command(rename_all = "camelCase")]
+pub fn project_assets(app: tauri::AppHandle, path: String) -> String {
+    assets_folder(&app, Path::new(&path)).to_string_lossy().into()
 }
 
-/// Where an untitled project autosaves: the app's own Application Support folder.
+/// Reads a project file (unpacking its images into the working folder), or a bare JSON file.
+#[tauri::command]
+pub fn read_project(app: tauri::AppHandle, path: String) -> Result<Opened, String> {
+    let p = PathBuf::from(&path);
+    let assets = assets_folder(&app, &p);
+    let json = if is_project_file(&p) {
+        read_zip(&p, &assets).map_err(|e| format!("Couldn't read {}: {e}", p.display()))?
+    } else {
+        fs::read_to_string(&p).map_err(|e| format!("Couldn't read {}: {e}", p.display()))?
+    };
+    Ok(Opened { json, assets: assets.to_string_lossy().into() })
+}
+
+fn read_zip(p: &Path, assets: &Path) -> Result<String, String> {
+    let mut zip = zip::ZipArchive::new(fs::File::open(p).map_err(err)?).map_err(|_| "it isn't a SundayLoops project (not a zip)".to_string())?;
+    let names: Vec<String> = (0..zip.len()).filter_map(|i| zip.by_index_raw(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string())))
+        .filter(|n| !n.starts_with("__MACOSX/")).collect();
+    // project.json at the top, or inside one enclosing folder (a zipped folder).
+    let prefix = if names.iter().any(|n| n == JSON_NAME) { String::new() } else {
+        names.iter().find(|n| n.matches('/').count() == 1 && n.ends_with(&format!("/{JSON_NAME}")))
+            .map(|n| n[..n.len() - JSON_NAME.len()].to_string())
+            .ok_or("it has no project.json")?
+    };
+    let mut json = String::new();
+    zip.by_name(&format!("{prefix}{JSON_NAME}")).map_err(err)?.read_to_string(&mut json).map_err(err)?;
+    // Images the working folder doesn't have yet.
+    let image_prefix = format!("{prefix}{ASSETS_NAME}/");
+    for n in &names {
+        let Some(name) = n.strip_prefix(&image_prefix) else { continue };
+        if name.is_empty() || name.contains('/') || name.starts_with('.') || assets.join(name).exists() { continue; }
+        fs::create_dir_all(assets).map_err(err)?;
+        let mut bytes = vec![];
+        zip.by_name(n).map_err(err)?.read_to_end(&mut bytes).map_err(err)?;
+        let tmp = assets.join(format!(".{name}.{}.tmp", stamp()));
+        fs::write(&tmp, bytes).map_err(err)?;
+        fs::rename(&tmp, assets.join(name)).map_err(err)?;
+    }
+    Ok(json)
+}
+
+/// Where an untitled project autosaves: the app's own data folder.
 #[tauri::command]
 pub fn untitled_path(app: tauri::AppHandle) -> Result<String, String> {
-    let dir = app.path().app_data_dir().map_err(err)?;
+    let dir = plain(app.path().app_data_dir().map_err(err)?);
     fs::create_dir_all(&dir).map_err(err)?;
-    Ok(dir.join("Untitled.mbg").to_string_lossy().into())
+    Ok(dir.join(format!("Untitled.{EXTENSION}")).to_string_lossy().into())
 }
 
-/// Writes a package (or bare JSON if `path` doesn't end in .mbg). The package
-/// is built beside the destination and swapped in, so a failed save never
-/// leaves half a project. Images come from `assets_from`'s folder: all of them
-/// from a package (undo may bring back a layer that used one), only `used`
-/// from a bare JSON file's folder (it may be shared). Hard links where the
-/// disk allows: images never change once imported.
+/// Writes a project file (or bare JSON if `path` doesn't end in .sundayloop),
+/// to a temporary file beside it that's then renamed over it, so a failed save
+/// never leaves half a project. Images come from `assets_from`'s folder: all of
+/// them from a project file (undo may bring back a layer that used one), only
+/// `used` from a bare JSON file's folder (it may be shared). They're also
+/// linked into the destination's working folder, for a Save As.
 #[tauri::command]
-pub fn save_project(path: String, json: String, assets_from: Option<String>, used: Vec<String>) -> Result<(), String> {
+pub fn save_project(app: tauri::AppHandle, path: String, json: String, assets_from: Option<String>, used: Vec<String>) -> Result<(), String> {
     let dest = PathBuf::from(&path);
-    if !is_package(&dest) {
-        let tmp = dest.with_extension(format!("json.{}.tmp", stamp()));
+    let tmp = dest.with_file_name(format!(".{}.{}.tmp", dest.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), stamp()));
+    if !is_project_file(&dest) {
         fs::write(&tmp, json).map_err(err)?;
         return fs::rename(&tmp, &dest).map_err(err);
     }
-    let parent = dest.parent().ok_or("No folder to save in")?;
-    let stem = dest.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-    let staging = parent.join(format!(".{stem}-{}.mbg", stamp()));
+    let mut images: Vec<(String, PathBuf)> = vec![];
+    if let Some(from) = assets_from.map(PathBuf::from) {
+        let folder = assets_folder(&app, &from);
+        let all = is_project_file(&from);
+        for name in list_assets(folder.to_string_lossy().into()) {
+            if all || used.contains(&name) { images.push((name.clone(), folder.join(&name))); }
+        }
+    }
     let result = (|| -> Result<(), String> {
-        fs::create_dir(&staging).map_err(err)?;
-        fs::write(staging.join(JSON_NAME), &json).map_err(err)?;
-        let assets = staging.join(ASSETS_NAME);
-        fs::create_dir(&assets).map_err(err)?;
-        if let Some(from) = assets_from {
-            let from = PathBuf::from(from);
-            let names = if is_package(&from) { None } else { Some(used) };
-            share(names.as_deref(), &assets_folder(&from), &assets)?;
+        let mut zip = zip::ZipWriter::new(fs::File::create(&tmp).map_err(err)?);
+        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        zip.start_file(JSON_NAME, stored).map_err(err)?;
+        zip.write_all(json.as_bytes()).map_err(err)?;
+        for (name, file) in &images {
+            zip.start_file(format!("{ASSETS_NAME}/{name}"), stored).map_err(err)?;
+            zip.write_all(&fs::read(file).map_err(err)?).map_err(err)?;
         }
-        if dest.exists() {
-            // Swap: the old package goes aside, the new one in, then the old is removed.
-            let old = parent.join(format!(".{stem}-{}-old.mbg", stamp()));
-            fs::rename(&dest, &old).map_err(err)?;
-            if let Err(e) = fs::rename(&staging, &dest) { let _ = fs::rename(&old, &dest); return Err(err(e)); }
-            let _ = fs::remove_dir_all(&old);
-        } else {
-            fs::rename(&staging, &dest).map_err(err)?;
-        }
-        Ok(())
+        zip.finish().map_err(err)?.sync_all().map_err(err)?;
+        fs::rename(&tmp, &dest).map_err(err)
     })();
-    if staging.exists() { let _ = fs::remove_dir_all(&staging); }
-    result
+    if tmp.exists() { let _ = fs::remove_file(&tmp); }
+    result?;
+    // Save As: the copy's working folder gets the images too (linked: they never change).
+    let to = assets_folder(&app, &dest);
+    if !images.is_empty() && images[0].1.parent() != Some(to.as_path()) {
+        fs::create_dir_all(&to).map_err(err)?;
+        for (name, file) in &images {
+            let dst = to.join(name);
+            if !dst.exists() && fs::hard_link(file, &dst).is_err() { fs::copy(file, &dst).map_err(err)?; }
+        }
+    }
+    Ok(())
 }
 
 fn stamp() -> u128 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0) }
@@ -103,11 +176,11 @@ fn share(names: Option<&[String]>, from: &Path, to: &Path) -> Result<(), String>
     Ok(())
 }
 
-/// Brings the images a bare JSON project uses into a package's assets (opening JSON as untitled).
+/// Brings the images a bare JSON project uses into a project's working folder (opening JSON as untitled).
 #[tauri::command]
-pub fn bring_images(from_assets: String, to_project: String, names: Vec<String>) -> Result<(), String> {
+pub fn bring_images(app: tauri::AppHandle, from_assets: String, to_project: String, names: Vec<String>) -> Result<(), String> {
     if names.is_empty() { return Ok(()); }
-    let to = assets_folder(Path::new(&to_project));
+    let to = assets_folder(&app, Path::new(&to_project));
     fs::create_dir_all(&to).map_err(err)?;
     share(Some(&names), Path::new(&from_assets), &to)
 }

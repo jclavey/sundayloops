@@ -16,7 +16,9 @@
         "width": 1280,
         "height": 800,
         "resizable": true,
-        "fullscreen": false
+        "fullscreen": false,
+        "create": false,
+        "label": "main"
       }
     ],
     "security": {
@@ -35,6 +37,9 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    },
+    "resources": {
+      "../../webgpu/projects/": "projects/"
     }
   }
 }

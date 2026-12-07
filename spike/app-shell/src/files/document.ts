@@ -1,8 +1,8 @@
 // The open project's file, as AppModel+Document does on the Mac:
 //
-// - A saved project autosaves to its .mbg package a moment after each change.
-// - An untitled project autosaves to Untitled.mbg in the app's own
-//   Application Support folder, so nothing is lost on quit, and is reopened
+// - A saved project autosaves to its .sundayloop file a moment after each change.
+// - An untitled project autosaves to Untitled.sundayloop in the app's own
+//   data folder, so nothing is lost on quit, and is reopened
 //   at launch. Replacing it (New, or opening project JSON) offers to save it
 //   first if it has changes.
 // - Opening project JSON makes it untitled, bringing in the images it uses.
@@ -21,7 +21,7 @@ import { importImage } from "./importImage";
 const autosaveDelay = 1000;
 
 export class Document {
-  /** The saved package, or null while untitled. */
+  /** The saved project file, or null while untitled. */
   path: string | null = null;
   private untitled = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -38,8 +38,9 @@ export class Document {
   }
 
   private get target() { return this.path ?? this.untitled; }
+  /** Where a project's images are: its working folder for a project file, else assets/ beside the JSON. */
   private static folder(projectPath: string) {
-    return /\.mbg$/i.test(projectPath) ? `${projectPath}/assets` : `${projectPath.replace(/[\\/][^\\/]*$/, "")}/assets`;
+    return invoke<string>("project_assets", { path: projectPath });
   }
 
   /** At launch: the last saved project, else the untitled one, else a new one. */
@@ -65,18 +66,18 @@ export class Document {
   private async show(p: Project, path: string | null, edited = false) {
     this.path = path;
     if (path) localStorage.setItem("lastProject", path); else localStorage.removeItem("lastProject");
-    this.editor.load(p, path ? baseName(path) : "", await folderAssets(Document.folder(path ?? this.untitled)));
+    this.editor.load(p, path ? baseName(path) : "", await folderAssets(await Document.folder(path ?? this.untitled)));
     this.editor.edited = edited;
     // Nothing to undo now, so images no layer uses can go (ImageAssets.removeUnused).
-    if (path === null || /\.mbg$/i.test(path)) {
-      await invoke("remove_unused", { folder: Document.folder(path ?? this.untitled), keep: projectImages(p) });
+    if (path === null || isProjectFile(path)) {
+      await invoke("remove_unused", { folder: await Document.folder(path ?? this.untitled), keep: projectImages(p) });
       void this.editor.refreshAssets();
     }
     await this.updateTitle();
   }
 
   private async updateTitle() {
-    const name = this.path ? baseName(this.path).replace(/\.mbg$/i, "") : this.editor.project.name || "Untitled";
+    const name = this.path ? stem(this.path) : this.editor.project.name || "Untitled";
     await getCurrentWindow().setTitle(this.path ? name : `${name} (not saved)`);
   }
 
@@ -87,7 +88,7 @@ export class Document {
     this.timer = setTimeout(() => void this.write(), autosaveDelay);
   }
 
-  /** Writes the project now, to its package or the untitled autosave. Saves run one at a time. */
+  /** Writes the project now, to its file or the untitled autosave. Saves run one at a time. */
   write(to = this.target, assetsFrom = this.target): Promise<void> {
     clearTimeout(this.timer);
     const json = encodeProject(this.editor.project);
@@ -104,22 +105,22 @@ export class Document {
   }
 
   async saveAs(): Promise<boolean> {
-    let path = await save({ defaultPath: `${this.editor.project.name || "Untitled"}.mbg`,
-      filters: [{ name: "SundayLoops project", extensions: ["mbg"] }] });
+    let path = await save({ defaultPath: `${this.editor.project.name || "Untitled"}.${extension}`,
+      filters: [{ name: "SundayLoops project", extensions: [extension] }] });
     if (!path) return false;
-    if (!/\.mbg$/i.test(path)) path += ".mbg";
+    if (!isProjectFile(path)) path += `.${extension}`;
     const from = this.target;
     const wasUntitled = this.path === null;
     // Naming the file names the project (used for export file names), without an undo step.
-    this.editor.quietly((p) => ({ ...p, name: baseName(path!).replace(/\.mbg$/i, "") }));
+    this.editor.quietly((p) => ({ ...p, name: stem(path!) }));
     await this.write(path, from);
     this.path = path;
     localStorage.setItem("lastProject", path);
     this.editor.fileName = baseName(path);
-    this.editor.assets = await folderAssets(Document.folder(path));
+    this.editor.assets = await folderAssets(await Document.folder(path));
     this.editor.edited = false;
     if (wasUntitled) {
-      // The untitled project now lives in the package: start the next one afresh.
+      // The untitled project now lives in the file: start the next one afresh.
       this.untitledEdited = false;
       localStorage.setItem("untitledEdited", "0");
     }
@@ -155,7 +156,7 @@ export class Document {
 
   async openDialog() {
     const path = await open({ multiple: false, directory: false,
-      filters: [{ name: "SundayLoops project", extensions: ["mbg", "json"] }] });
+      filters: [{ name: "SundayLoops project", extensions: [extension, "json"] }] });
     if (typeof path === "string") await this.open(path);
   }
 
@@ -168,7 +169,7 @@ export class Document {
       const { json, assets } = await invoke<{ json: string; assets: string }>("read_project", { path });
       const p = decodeProject(json);
       if (isJSON) {
-        // Imported: its images come into the untitled package, and it's saved as a package when the user saves.
+        // Imported: its images come into the untitled project, which is saved as a project file when the user saves.
         await invoke("bring_images", { fromAssets: assets, toProject: this.untitled, names: projectImages(p) });
         this.untitledEdited = true;
         await this.show(p, null, true);
@@ -201,15 +202,18 @@ export class Document {
   /** For the scripted checks: everything the dialogs would do, without them. */
   async saveAsPath(path: string) {
     const from = this.target;
-    this.editor.quietly((p) => ({ ...p, name: baseName(path).replace(/\.mbg$/i, "") }));
+    this.editor.quietly((p) => ({ ...p, name: stem(path) }));
     await this.write(path, from);
     this.path = path;
-    this.editor.assets = await folderAssets(Document.folder(path));
+    this.editor.assets = await folderAssets(await Document.folder(path));
   }
   async importImageFrom(src: string) { const n = await importImage(src, this.editor.assets.folder!); await this.editor.refreshAssets(); return n; }
 }
 
+const extension = "sundayloop";
+const isProjectFile = (p: string) => p.toLowerCase().endsWith(`.${extension}`);
 function baseName(p: string) { return p.split(/[\\/]/).pop() ?? p; }
+function stem(p: string) { return baseName(p).replace(/\.(sundayloop|json)$/i, ""); }
 
 function starter(): Project {
   return newProject("Untitled", [newLayer(findType("gradient")!, { followingPalette: true })]);

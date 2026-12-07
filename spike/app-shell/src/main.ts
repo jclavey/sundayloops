@@ -2,11 +2,13 @@ import { mount } from "svelte";
 import "./app.css";
 import EditorApp from "./EditorApp.svelte";
 import Runner from "./Runner.svelte";
+import { installAppFeel } from "./shell/appfeel";
 
 // SPIKE_RUN chooses: the step 1 checks ("parity,loop,…"), the editor's
 // scripted drags ("editor"), or (unset, or in a plain browser) the editor.
 async function start() {
   const target = document.getElementById("app")!;
+  installAppFeel();
   if (!("__TAURI_INTERNALS__" in window)) return mount(EditorApp, { target });
   const { invoke } = await import("@tauri-apps/api/core");
   const config = await invoke<{ run: string; args: string; quit: boolean }>("run_config");

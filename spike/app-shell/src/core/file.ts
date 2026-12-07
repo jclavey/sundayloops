@@ -1,7 +1,7 @@
 // Project files (LoopCore/ProjectFile.swift): JSON of any known version,
 // upgraded when read, and written as Swift writes it (sorted keys, pretty
 // printed), so a file saved here reads the same in the Mac app and the
-// reverse. Packages (.mbg folders) and assets come in step 4.
+// reverse. Project files (.sundayloop) and assets are in files/.
 
 import { normaliseHex } from "./color";
 import { decodeContent, encodeContent } from "./content";

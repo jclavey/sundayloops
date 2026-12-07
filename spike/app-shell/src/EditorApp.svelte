@@ -92,7 +92,7 @@
             const results: Record<string, unknown> = {};
             for (const path of (q.get("projects") ?? "").split(",").filter(Boolean)) {
               await doc.open(path);
-              const name = path.split("/").pop()!.replace(/\.(json|mbg)$/i, "");
+              const name = path.split(/[\\/]/).pop()!.replace(/\.(json|sundayloop)$/i, "");
               const r = await exportVideo(`${q.get("out")}/${name}.mp4`);
               results[name] = r ? { ...r, file: undefined, export: editor.project.export } : { error };
             }
@@ -191,13 +191,16 @@
 </div>
 
 <style>
-  .app { display: grid; grid-template-columns: 15rem minmax(0, 1fr) 23rem; height: 100vh; }
+  /* One row, exactly the window's height: without it the row grows to fit its content (the canvas's
+     own pixel size is part of that, at the display's scale), and the status bar falls off the bottom. */
+  .app { display: grid; grid-template-columns: 15rem minmax(0, 1fr) 23rem; grid-template-rows: minmax(0, 1fr); height: 100vh; overflow: hidden; }
   aside { overflow-y: auto; padding: 0.75rem; background: #161616; }
   .left { border-right: 1px solid #2a2a2a; }
   .right { border-left: 1px solid #2a2a2a; }
-  main { display: flex; flex-direction: column; min-width: 0; background: #0c0c0c; }
-  .canvas-wrap { flex: 1; min-height: 0; padding: 0.75rem; }
-  canvas { width: 100%; height: 100%; display: block; }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #0c0c0c; }
+  /* The canvas is out of the flow, so its drawing-buffer size never feeds back into the layout. */
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0.75rem; width: calc(100% - 1.5rem); height: calc(100% - 1.5rem); display: block; }
   .bar { display: flex; min-width: 0; gap: 0.6rem; align-items: center; padding: 0.4rem 0.75rem; border-top: 1px solid #2a2a2a; font-size: 0.85em; }
   .file { color: #888; }
   .bar > * { flex: none; }

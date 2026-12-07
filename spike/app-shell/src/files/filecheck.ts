@@ -1,8 +1,9 @@
 // Scripted check of step 4 (SPIKE_RUN=files SPIKE_ARGS=dir=<folder>), through
-// the document's own code but without the dialogs. <folder> holds swift.mbg
-// (a package the Mac app's code wrote) and images to import. It opens the
-// package, checks the project reads back byte for byte, imports the images,
-// uses one, and saves as ts-save.mbg, for looptool to read afterwards.
+// the document's own code but without the dialogs. <folder> holds
+// swift.sundayloop (a project file the Mac app's code wrote) and images to
+// import. It opens it, checks the project reads back byte for byte, imports
+// the images, uses one, and saves as ts-save.sundayloop, for looptool to read
+// afterwards.
 
 import { invoke } from "@tauri-apps/api/core";
 import { encodeProject } from "../core/file";
@@ -11,8 +12,8 @@ import type { Document } from "./document";
 
 export async function checkFiles(doc: Document, editor: Editor, dir: string) {
   const out: Record<string, unknown> = {};
-  await doc.open(`${dir}/swift.mbg`);
-  const { json } = await invoke<{ json: string }>("read_project", { path: `${dir}/swift.mbg` });
+  await doc.open(`${dir}/swift.sundayloop`);
+  const { json } = await invoke<{ json: string }>("read_project", { path: `${dir}/swift.sundayloop` });
   out.opened = editor.project.name;
   out.readsBackExactly = encodeProject(editor.project) === json;
   out.assetsBefore = await editor.assets.list();
@@ -26,7 +27,7 @@ export async function checkFiles(doc: Document, editor: Editor, dir: string) {
   const sprites = editor.project.layers.find((l) => l.content.type.id === "sprites");
   if (sprites) { editor.setSetting(sprites.id, "sprite", imported["big-alpha.png"], "Image"); editor.endEdit(); }
   const t = performance.now();
-  await doc.saveAsPath(`${dir}/ts-save.mbg`);
+  await doc.saveAsPath(`${dir}/ts-save.sundayloop`);
   out.saveMs = Math.round(performance.now() - t);
   out.assetsAfter = await editor.assets.list();
   return out;
