@@ -12,6 +12,7 @@ import {
 import { buildScene, type Scene } from "../core/scene";
 import { loopPlan, type LoopPlan } from "../core/solver";
 import { SnapshotUndo } from "../core/undo";
+import { httpAssets, type AssetSource } from "../files/assets";
 
 export type SceneSink = (scene: Scene, changedAt: number) => void;
 
@@ -20,9 +21,17 @@ export class Editor {
   plan = $state.raw<LoopPlan>(undefined as unknown as LoopPlan);
   /** The selected layer's id, or "project" for the project's own settings. */
   selected = $state<string>("project");
-  /** Where the project's images are, as a URL prefix. */
-  assetBase = $state("projects/assets");
+  /** Where the project's images are. */
+  assets = $state.raw<AssetSource>(httpAssets("projects/assets", ["star.png"]));
+  /** The images in it, for the picker. */
+  assetNames = $state<string[]>([]);
   fileName = $state("");
+  /** Changed since it was opened or saved. */
+  edited = $state(false);
+  /** Imports an image into the project's assets (set by the document, in Tauri). */
+  importImage?: () => Promise<string | undefined>;
+  /** Called after every change (for autosave). */
+  onChanged: () => void = () => {};
   private history = new SnapshotUndo<Project>();
   /** Bumped on every change, so undo's state re-reads. */
   private version = $state(0);
@@ -30,7 +39,10 @@ export class Editor {
 
   constructor(p: Project) { this.load(p, ""); }
 
-  load(p: Project, fileName: string) {
+  load(p: Project, fileName: string, assets?: AssetSource) {
+    if (assets) this.assets = assets;
+    void this.refreshAssets();
+    this.edited = false;
     this.project = p;
     this.plan = loopPlan(p);
     this.fileName = fileName;
@@ -40,9 +52,12 @@ export class Editor {
     this.sink(buildScene(p, this.plan), performance.now());
   }
 
+  async refreshAssets() { this.assetNames = await this.assets.list(); }
+
+  /** Opens one of the spike's example projects over HTTP (as a plain browser can). */
   async open(url: string) {
     const text = await (await fetch(url)).text();
-    this.load(decodeProject(text), url.split("/").pop() ?? url);
+    this.load(decodeProject(text), url.split("/").pop() ?? url, httpAssets("projects/assets", ["star.png"]));
   }
 
   saveText(): string { return encodeProject(this.project); }
@@ -61,7 +76,12 @@ export class Editor {
     this.set(next, t);
     this.history.didChange(old, next, name, t);
     this.version++;
+    this.edited = true;
+    this.onChanged();
   }
+
+  /** A change that isn't an undo step (naming the project when it's saved). */
+  quietly(edit: (p: Project) => Project) { this.set(edit(this.project), performance.now()); }
 
   private set(p: Project, t: number) {
     this.project = p;
@@ -72,8 +92,8 @@ export class Editor {
   /** Ends the current merged step (a slider released, a field left). */
   endEdit() { this.history.breakMerge(); }
 
-  undo() { const p = this.history.undo(this.project); if (p) { this.set(p, performance.now()); this.fixSelection(); this.version++; } }
-  redo() { const p = this.history.redo(this.project); if (p) { this.set(p, performance.now()); this.fixSelection(); this.version++; } }
+  undo() { const p = this.history.undo(this.project); if (p) { this.set(p, performance.now()); this.fixSelection(); this.version++; this.edited = true; this.onChanged(); } }
+  redo() { const p = this.history.redo(this.project); if (p) { this.set(p, performance.now()); this.fixSelection(); this.version++; this.edited = true; this.onChanged(); } }
 
   private fixSelection() {
     if (this.selected !== "project" && !this.project.layers.some((l) => l.id === this.selected)) {

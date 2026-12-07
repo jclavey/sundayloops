@@ -1,14 +1,16 @@
-// Native File and Edit menus in Tauri (step 3 asks for them). Undo and Redo
-// are the editor's own, with names ("Undo Density"); Cut, Copy, Paste and
-// Select All are the system's, for text fields. Open and Save dialogs come in
-// step 4; until then File opens the spike's example projects.
+// Native File and Edit menus in Tauri. Undo and Redo are the editor's own,
+// with names ("Undo Density"); Cut, Copy, Paste and Select All are the
+// system's, for text fields. File works through the document (step 4).
 
 import type { Editor } from "./editor.svelte";
+import type { Document } from "../files/document";
 
 export const examples = ["gradient-snow", "heavy", "sprites", "embers", "linear-gradient"];
 
-export async function installMenus(editor: Editor) {
+export async function installMenus(editor: Editor, doc: Document) {
   if (!("__TAURI_INTERNALS__" in window)) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  const examplesDir = await invoke<string>("examples_dir");
   const { Menu, Submenu, MenuItem, PredefinedMenuItem } = await import("@tauri-apps/api/menu");
 
   const undo = await MenuItem.new({ id: "undo", text: "Undo", accelerator: "CmdOrCtrl+Z", action: () => editor.undo() });
@@ -19,11 +21,24 @@ export async function installMenus(editor: Editor) {
     await PredefinedMenuItem.new({ item: "Hide" }),
     await PredefinedMenuItem.new({ item: "HideOthers" }),
     await PredefinedMenuItem.new({ item: "Separator" }),
-    await PredefinedMenuItem.new({ item: "Quit" }),
+    // Not the system's Quit, which ends the app without a close request: write any change still waiting first.
+    await MenuItem.new({ text: "Quit SundayLoops", accelerator: "CmdOrCtrl+Q", action: async () => { await doc.flush(); await invoke("quit"); } }),
   ] });
   const file = await Submenu.new({ text: "File", items: [
+    await MenuItem.new({ text: "New", accelerator: "CmdOrCtrl+N", action: () => void doc.newProject() }),
+    await MenuItem.new({ text: "Open…", accelerator: "CmdOrCtrl+O", action: () => void doc.openDialog() }),
     await Submenu.new({ text: "Open Example", items: await Promise.all(examples.map((name) =>
-      MenuItem.new({ text: name, action: () => void editor.open(`projects/${name}.json`) }))) }),
+      MenuItem.new({ text: name, action: () => void doc.open(`${examplesDir}/${name}.json`) }))) }),
+    await PredefinedMenuItem.new({ item: "Separator" }),
+    await MenuItem.new({ text: "Save", accelerator: "CmdOrCtrl+S", action: () => void doc.save() }),
+    await MenuItem.new({ text: "Save As…", accelerator: "CmdOrCtrl+Shift+S", action: () => void doc.saveAs() }),
+    await PredefinedMenuItem.new({ item: "Separator" }),
+    await MenuItem.new({ text: "Import Image…", accelerator: "CmdOrCtrl+I", action: async () => {
+      // Into the selected layer's first image setting, if it has one.
+      const l = editor.layer, spec = l?.content.type.params.find((p) => p.type.kind === "image");
+      const name = await doc.importImage();
+      if (name && l && spec) { editor.setSetting(l.id, spec.id, name, "Image"); editor.endEdit(); }
+    } }),
     await PredefinedMenuItem.new({ item: "Separator" }),
     await PredefinedMenuItem.new({ item: "CloseWindow" }),
   ] });

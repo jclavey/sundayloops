@@ -4,6 +4,8 @@
 // the page's query-string form) choose what runs; results are written to
 // spike/app-shell/results, and the app quits when SPIKE_QUIT is set.
 
+mod files;
+
 use std::path::PathBuf;
 
 #[derive(serde::Serialize)]
@@ -32,13 +34,24 @@ fn save_result(name: String, contents: String) -> Result<(), String> {
     Ok(())
 }
 
+/// The spike's example projects (spike/webgpu/projects, linked into public/).
+#[tauri::command]
+fn examples_dir() -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("public/projects").to_string_lossy().into()
+}
+
 #[tauri::command]
 fn quit(app: tauri::AppHandle) { app.exit(0); }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![run_config, save_result, quit])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            run_config, save_result, quit, examples_dir,
+            files::read_project, files::untitled_path, files::save_project, files::bring_images,
+            files::read_file, files::write_asset, files::list_assets, files::remove_unused
+        ])
         .run(tauri::generate_context!())
         .expect("error while running the app-shell spike");
 }

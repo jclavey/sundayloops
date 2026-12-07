@@ -5,6 +5,7 @@
   import type { Layer } from "../core/project";
   import type { Editor } from "./editor.svelte";
   import { formatValue, stepFor } from "./format";
+  import { displayName } from "../files/assets";
 
   let { editor, layer, spec }: { editor: Editor; layer: Layer; spec: ParamSpec } = $props();
 
@@ -12,7 +13,6 @@
   const set = (v: number | string | string[] | boolean) => editor.setSetting(layer.id, spec.id, v, spec.label);
   const done = () => editor.endEdit();
   const t = $derived(spec.type);
-  const assets = ["star.png"];
 </script>
 
 <div class="row">
@@ -47,9 +47,18 @@
   {:else if t.kind === "toggle"}
     <input id={`${layer.id}-${spec.id}`} type="checkbox" checked={value as boolean} onchange={(e) => { set(e.currentTarget.checked); done(); }} />
   {:else if t.kind === "image"}
-    <select id={`${layer.id}-${spec.id}`} value={value as string} onchange={(e) => { set(e.currentTarget.value); done(); }}>
+    <select id={`${layer.id}-${spec.id}`} value={value as string} onchange={async (e) => {
+        const sel = e.currentTarget, v = sel.value;
+        if (v === "__import__") {
+          sel.value = value as string;
+          const name = await editor.importImage?.();
+          if (name) { set(name); done(); }
+        } else { set(v); done(); }
+      }}>
       <option value="">None</option>
-      {#each assets as a (a)}<option value={a}>{a}</option>{/each}
+      {#each editor.assetNames as a (a)}<option value={a}>{displayName(a)}</option>{/each}
+      {#if value && !editor.assetNames.includes(value as string)}<option value={value as string}>{displayName(value as string)} (missing)</option>{/if}
+      {#if editor.importImage}<option value={"__import__"}>Import image…</option>{/if}
     </select>
   {:else if t.kind === "colors"}
     {@const linked = isLinked(layer.content, spec.id)}

@@ -7,7 +7,9 @@
   import LayerList from "./editor/LayerList.svelte";
   import LayerSettings from "./editor/LayerSettings.svelte";
   import ProjectSettings from "./editor/ProjectSettings.svelte";
-  import { installMenus, examples } from "./editor/menus.svelte";
+  import { installMenus } from "./editor/menus.svelte";
+  import { Document } from "./files/document";
+  import { tauri } from "./files/assets";
   import { dragTest } from "./editor/dragtest";
   import { newLayer, newProject } from "./core/project";
   import { findType } from "./core/declarations";
@@ -15,7 +17,7 @@
   import { Preview, type PreviewStats } from "./render/preview";
 
   /** Scripted drags to run and save, then quit (SPIKE_RUN=editor). */
-  let { autoTests = [] as { test: string; height: number }[], save = async (_n: string, _d: unknown) => {}, done = () => {} } = $props();
+  let { autoTests = [] as { test: string; height: number }[], fileCheck = "", save = async (_n: string, _d: unknown) => {}, done = () => {} } = $props();
 
   const editor = new Editor(newProject("Untitled", [newLayer(findType("gradient")!, { followingPalette: true })]));
   let canvas: HTMLCanvasElement;
@@ -36,10 +38,25 @@
         // Scenes go straight to the renderer, not through Svelte.
         editor.sink = (scene, t) => {
           preview!.duration = scene.duration;
-          renderer.setScene(scene, editor.assetBase).then(() => preview!.changeApplied(t), (e) => (error = String(e)));
+          renderer.setScene(scene, editor.assets).then(() => preview!.changeApplied(t), (e) => (error = String(e)));
         };
-        await installMenus(editor);
-        await editor.open(`projects/${examples[1]}.json`);
+        if (tauri() && !autoTests.length) {
+          const doc = new Document(editor);
+          editor.importImage = () => doc.importImage();
+          await installMenus(editor, doc);
+          const { getCurrentWindow } = await import("@tauri-apps/api/window");
+          // Write any change still waiting for autosave, then close.
+          const win = getCurrentWindow();
+          await win.onCloseRequested(async () => { await doc.flush(); });
+          await doc.start();
+          if (fileCheck) {
+            const { checkFiles } = await import("./files/filecheck");
+            await save("files.json", await checkFiles(doc, editor, fileCheck));
+            done();
+          }
+        } else {
+          await editor.open("projects/heavy.json");
+        }
         if (autoTests.length) {
           for (const { test, height } of autoTests) await save(`editor-${test}-${height}.json`, await dragTest(editor, preview, test, height));
           done();

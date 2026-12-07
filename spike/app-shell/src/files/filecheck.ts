@@ -1,0 +1,33 @@
+// Scripted check of step 4 (SPIKE_RUN=files SPIKE_ARGS=dir=<folder>), through
+// the document's own code but without the dialogs. <folder> holds swift.mbg
+// (a package the Mac app's code wrote) and images to import. It opens the
+// package, checks the project reads back byte for byte, imports the images,
+// uses one, and saves as ts-save.mbg, for looptool to read afterwards.
+
+import { invoke } from "@tauri-apps/api/core";
+import { encodeProject } from "../core/file";
+import type { Editor } from "../editor/editor.svelte";
+import type { Document } from "./document";
+
+export async function checkFiles(doc: Document, editor: Editor, dir: string) {
+  const out: Record<string, unknown> = {};
+  await doc.open(`${dir}/swift.mbg`);
+  const { json } = await invoke<{ json: string }>("read_project", { path: `${dir}/swift.mbg` });
+  out.opened = editor.project.name;
+  out.readsBackExactly = encodeProject(editor.project) === json;
+  out.assetsBefore = await editor.assets.list();
+  const imported: Record<string, string> = {};
+  for (const f of ["small.png", "big-alpha.png", "big-photo.jpg"]) {
+    const t = performance.now();
+    imported[f] = await doc.importImageFrom(`${dir}/${f}`);
+    out[`importMs ${f}`] = Math.round(performance.now() - t);
+  }
+  out.imported = imported;
+  const sprites = editor.project.layers.find((l) => l.content.type.id === "sprites");
+  if (sprites) { editor.setSetting(sprites.id, "sprite", imported["big-alpha.png"], "Image"); editor.endEdit(); }
+  const t = performance.now();
+  await doc.saveAsPath(`${dir}/ts-save.mbg`);
+  out.saveMs = Math.round(performance.now() - t);
+  out.assetsAfter = await editor.assets.list();
+  return out;
+}

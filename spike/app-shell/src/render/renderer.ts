@@ -9,6 +9,7 @@
 
 import type { Scene, SceneLayer } from "../core/scene";
 import { loadWGSL, pack, settingsLayout, type Layout } from "./wgsl";
+import type { AssetSource } from "../files/assets";
 
 interface Kernel {
   pipeline: GPUComputePipeline;
@@ -83,11 +84,11 @@ export class Renderer {
     return this.kernels.get(type)!;
   }
 
-  /** Makes `scene` current. Images are loaded from `assetBase/<file>`. */
-  async setScene(scene: Scene, assetBase: string): Promise<void> {
+  /** Makes `scene` current, with images from `assets`. */
+  async setScene(scene: Scene, assets: AssetSource): Promise<void> {
     const gen = ++this.requested;
     const layers = Renderer.renderable(scene).layers;
-    const shape = JSON.stringify(layers.map((l) => [l.type, Object.entries(l.values).filter(([, v]) => typeof v === "string")])) + assetBase;
+    const shape = JSON.stringify(layers.map((l) => [l.type, Object.entries(l.values).filter(([, v]) => typeof v === "string")])) + assets.key;
     if (shape === this.shapeKey) {
       // Same stack: new settings only.
       layers.forEach((l, i) => this.device.queue.writeBuffer(this.resources[i].settings, 0, this.packed(this.kernelFor[i], l)));
@@ -107,7 +108,7 @@ export class Renderer {
       const images = [];
       for (const img of k.images) {
         const file = l.values[img.name];
-        const tex = typeof file === "string" ? await this.image(`${assetBase}/${file}`) : null;
+        const tex = typeof file === "string" ? await this.image(assets, file) : null;
         images.push({ binding: img.binding, texture: tex ?? this.placeholder() });
       }
       resources.push({ settings, uniforms, images });
@@ -130,16 +131,19 @@ export class Renderer {
     return bytes;
   }
 
-  // Images (ImageTextures.swift): display-encoded RGBA8, premultiplied, mipmapped. Cached by URL.
-  private image(url: string): Promise<GPUTexture | null> {
-    if (!this.imageCache.has(url)) this.imageCache.set(url, this.loadImage(url));
-    return this.imageCache.get(url)!;
+  // Images (ImageTextures.swift): display-encoded RGBA8, premultiplied, mipmapped.
+  // Cached by folder and name: an imported image never changes.
+  private image(assets: AssetSource, name: string): Promise<GPUTexture | null> {
+    const key = `${assets.key}/${name}`;
+    if (!this.imageCache.has(key)) this.imageCache.set(key, this.loadImage(assets, name));
+    return this.imageCache.get(key)!;
   }
 
-  private async loadImage(url: string): Promise<GPUTexture | null> {
-    const r = await fetch(url);
-    if (!r.ok) return null;
-    const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "default" });
+  private async loadImage(assets: AssetSource, name: string): Promise<GPUTexture | null> {
+    const blob = await assets.load(name);
+    if (!blob) return null;
+    let bmp: ImageBitmap;
+    try { bmp = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "default" }); } catch { return null; }
     const w = Math.min(bmp.width, 8192), h = Math.min(bmp.height, 8192);
     const levels = Math.floor(Math.log2(Math.max(w, h))) + 1;
     const tex = this.device.createTexture({ size: [w, h], format: "rgba8unorm", mipLevelCount: levels,
