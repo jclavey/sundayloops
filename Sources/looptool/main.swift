@@ -401,7 +401,7 @@ case "verify":
     guard args.count == 2 else { fail(usage) }
     var p = loadProject(args[0])
     overrides(&p)
-    let report = try ExportVerifier.verify(url: URL(fileURLWithPath: args[1]), project: p, compareToRender: psnr, dither: dither)
+    let report = try ExportVerifier.verify(url: URL(fileURLWithPath: args[1]), project: p, renderer: psnr ? makeRenderer() : nil, compareToRender: psnr, dither: dither)
     print(report.summary)
     exit(report.sizeAndTimingOK && report.joinOK ? 0 : 2)
 
