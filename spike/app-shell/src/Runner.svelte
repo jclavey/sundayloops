@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Step 1 of the app-shell spike: the WebGPU spike's checks, run in Tauri's
+  // The checks runner (step 1 of the app-shell spike): the WebGPU spike's checks, run in Tauri's
   // web view (WebKit on the Mac and iPad, WebView2 on Windows), so they can
   // be compared with the same checks in Safari and Chrome.
   import { invoke } from "@tauri-apps/api/core";
