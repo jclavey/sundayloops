@@ -1,0 +1,97 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 60,
+          "colors" : "palette",
+          "kind" : "linear",
+          "radius" : 0.9,
+          "rotationSpeed" : 0,
+          "x" : 0.5,
+          "y" : 0.5
+        },
+        "type" : "gradient"
+      },
+      "id" : "68DEAD80-724D-470B-8391-7C68323A495A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 111
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 20,
+          "colors" : "palette",
+          "density" : 10,
+          "length" : 0.5,
+          "speed" : 0.15,
+          "thickness" : 0.004
+        },
+        "type" : "streaks"
+      },
+      "id" : "373D2880-FE1C-467D-B65F-7D8DD60BC27B",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Light streaks",
+      "opacity" : 0.5,
+      "seed" : 112
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 60,
+          "blur" : 0.5,
+          "colors" : "palette",
+          "density" : 250,
+          "depth" : 0.8,
+          "lifetime" : 6,
+          "size" : 0.0025,
+          "sizeVariety" : 0.7,
+          "speed" : 0.02,
+          "sway" : 0.01,
+          "twinkle" : 0.6
+        },
+        "type" : "dust"
+      },
+      "id" : "273F5F84-0AE5-4D6E-B3B5-00593E8BB87A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.5,
+      "seed" : 113
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Epiphany light",
+  "palette" : [
+    "#0B0F1E",
+    "#23305A",
+    "#4A5F9A",
+    "#C9A227",
+    "#F8EBC0"
+  ],
+  "version" : 4
+}

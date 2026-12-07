@@ -1,0 +1,96 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 23,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 0.852049744129181,
+          "rotationSpeed" : 0,
+          "x" : 0.3334293842315674,
+          "y" : 0.7258214712142944
+        },
+        "type" : "gradient"
+      },
+      "id" : "EC2EF8E1-294C-41E0-AAF5-7715C69255F2",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3005080208
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "density" : 0.6425264239311218,
+          "height" : 0.23664676666259765,
+          "scale" : 2.403564155101776,
+          "speed" : 0.2727646040625134
+        },
+        "type" : "fog"
+      },
+      "id" : "F669C77E-6E8D-4272-895B-D906716EE095",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Soft fog",
+      "opacity" : 0.582014673948288,
+      "seed" : 1009416086
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 6,
+          "blur" : 0.7041775465011597,
+          "colors" : "palette",
+          "density" : 452,
+          "depth" : 0.9542477250099183,
+          "lifetime" : 6.121289205551148,
+          "size" : 0.0025743355631828307,
+          "sizeVariety" : 0.9805990815162657,
+          "speed" : 0.018042653257939193,
+          "sway" : 0.0036243834495544433,
+          "twinkle" : 0.3631052613258362
+        },
+        "type" : "dust"
+      },
+      "id" : "A35B5828-6714-4B3E-915C-B7FCEF75E622",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.3639723062515259,
+      "seed" : 1914841888
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Quiet mist",
+  "palette" : [
+    "#090B0E",
+    "#1C2328",
+    "#384750",
+    "#8597A3",
+    "#E6EDF1"
+  ],
+  "version" : 4
+}

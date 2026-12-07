@@ -1,0 +1,136 @@
+// The TypeScript core against Swift: `looptool spike-core` writes the
+// declarations, a corpus of projects (built-in presets, randomised variations
+// and the examples) with Swift's loop plans and shader values for each, and
+// older-version files with Swift's reading of them. Regenerate with
+// `npm run swift-data`.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { decodeProject, encodeProject } from "../src/core/file";
+import { layerTypes, findType } from "../src/core/declarations";
+import { addLayer, bitrate, canMove, duplicateLayer, moveLayer, newLayer, newProject, removeLayer, type Project } from "../src/core/project";
+import { loopPlan } from "../src/core/solver";
+import { buildScene } from "../src/core/scene";
+import { SnapshotUndo } from "../src/core/undo";
+
+const dir = join(__dirname, "swift");
+const corpus = readdirSync(join(dir, "corpus")).filter((f) => f.endsWith(".json") && !f.endsWith(".expected.json")).sort();
+
+// The same loop settings Swift solved each project under (SpikeCore.loopVariants).
+const variants: Record<string, (p: Project) => Project> = {
+  "as saved": (p) => p,
+  shorter: (p) => ({ ...p, loop: { ...p.loop, variety: "shorter", lockedDuration: undefined } }),
+  longer: (p) => ({ ...p, loop: { ...p.loop, variety: "longer", lockedDuration: undefined } }),
+  "max 12": (p) => ({ ...p, loop: { ...p.loop, maxDuration: 12, lockedDuration: undefined } }),
+  "longer, max 15": (p) => ({ ...p, loop: { ...p.loop, variety: "longer", maxDuration: 15, lockedDuration: undefined } }),
+  "locked 7.3": (p) => ({ ...p, loop: { ...p.loop, lockedDuration: 7.3 } }),
+  "intensity 0": (p) => ({ ...p, loop: { ...p.loop, motionIntensity: 0 } }),
+  "intensity 0.4": (p) => ({ ...p, loop: { ...p.loop, motionIntensity: 0.4 } }),
+  "intensity 1.6": (p) => ({ ...p, loop: { ...p.loop, motionIntensity: 1.6, lockedDuration: undefined } }),
+  "intensity 2": (p) => ({ ...p, loop: { ...p.loop, motionIntensity: 2, lockedDuration: undefined } }),
+};
+
+/** Deep equality, with numbers equal to within 1e-12 (relative). */
+function near(a: unknown, b: unknown, path = ""): string | undefined {
+  if (typeof a === "number" && typeof b === "number") {
+    return Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(a), Math.abs(b)) ? undefined : `${path}: ${a} vs ${b}`;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return `${path}: length ${a.length} vs ${b.length}`;
+    for (let i = 0; i < a.length; i++) { const d = near(a[i], b[i], `${path}[${i}]`); if (d) return d; }
+    return undefined;
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+    if (ka.join() !== kb.join()) return `${path}: keys ${ka} vs ${kb}`;
+    for (const k of ka) { const d = near((a as never)[k], (b as never)[k], `${path}.${k}`); if (d) return d; }
+    return undefined;
+  }
+  return a === b ? undefined : `${path}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`;
+}
+
+test("every Swift layer type is declared", () => {
+  expect(layerTypes.length).toBe(18);
+  for (const id of ["gradient", "snow", "embers", "sprites"]) expect(findType(id)).toBeDefined();
+});
+
+describe.each(corpus)("%s", (file) => {
+  const text = readFileSync(join(dir, "corpus", file), "utf8");
+  const expected = JSON.parse(readFileSync(join(dir, "corpus", file.replace(/\.json$/, ".expected.json")), "utf8"));
+  const project = decodeProject(text);
+
+  test("saves byte for byte as Swift does", () => {
+    expect(encodeProject(project)).toBe(text);
+  });
+
+  test("loop plans match Swift's (5 frame rates × 10 loop settings)", () => {
+    for (const e of expected.plans) {
+      const p = variants[e.variant]({ ...project, export: { ...project.export, fps: e.fps } });
+      const plan = loopPlan(p);
+      const got = { frameCount: plan.frameCount, cycles: plan.cycles, speedRatios: plan.speedRatios };
+      const want = { frameCount: e.frameCount, cycles: e.cycles, speedRatios: e.speedRatios };
+      const d = near(got, want, `${e.variant} at ${e.fps} fps`);
+      expect(d).toBeUndefined();
+    }
+  });
+
+  test("shader values match Swift's", () => {
+    const scene = buildScene(project, loopPlan(project));
+    expect(near(scene, expected.scene)).toBeUndefined();
+    expect(bitrate(project.export)).toBe(expected.bitrate);
+  });
+});
+
+describe("older versions upgrade as in Swift", () => {
+  const old = join(__dirname, "old");
+  const files = readdirSync(old).filter((f) => f.endsWith(".json") && !f.endsWith(".saved.json")).sort();
+  test.each(files)("%s", (file) => {
+    const p = decodeProject(readFileSync(join(old, file), "utf8"));
+    expect(encodeProject(p)).toBe(readFileSync(join(old, file.replace(/\.json$/, ".saved.json")), "utf8"));
+  });
+
+  test("a newer version is refused", () => {
+    expect(() => decodeProject('{"version": 99}')).toThrow(/newer version/);
+  });
+});
+
+describe("editing the stack", () => {
+  const p0 = newProject("T", [newLayer(findType("gradient")!), newLayer(findType("snow")!), newLayer(findType("embers")!)]);
+  test("the background stays at the bottom", () => {
+    const [bg, snow, embers] = p0.layers;
+    expect(removeLayer(p0, bg.id)[0]).toBe(p0);
+    expect(moveLayer(p0, snow.id, -1)).toBe(p0);
+    expect(canMove(p0, snow.id, 1)).toBe(true);
+    expect(moveLayer(p0, snow.id, 1).layers.map((l) => l.id)).toEqual([bg.id, embers.id, snow.id]);
+    const [p1, next] = removeLayer(p0, embers.id);
+    expect(p1.layers.length).toBe(2);
+    expect(next).toBe(snow.id);
+    expect(addLayer(p0, newLayer(findType("sprites")!), bg.id).layers[1].content.type.id).toBe("sprites");
+    const [p2, copy] = duplicateLayer(p0, snow.id);
+    expect(p2.layers[2].id).toBe(copy);
+    expect(p2.layers[2].name).toBe("Snow copy");
+  });
+});
+
+describe("undo", () => {
+  test("a slider drag is one step; a pause starts another", () => {
+    const u = new SnapshotUndo<number>();
+    u.didChange(0, 1, "Density", 0);
+    u.didChange(1, 2, "Density", 100);
+    u.didChange(2, 3, "Density", 700);      // within 750 ms of the last change
+    u.didChange(3, 4, "Density", 2000);     // after a pause
+    expect(u.undo(4)).toBe(3);
+    expect(u.undo(3)).toBe(0);
+    expect(u.canUndo).toBe(false);
+    expect(u.redo(0)).toBe(3);
+    expect(u.redo(3)).toBe(4);
+  });
+  test("a new change clears redo", () => {
+    const u = new SnapshotUndo<number>();
+    u.didChange(0, 1, undefined, 0);
+    expect(u.undo(1)).toBe(0);
+    u.didChange(0, 5, undefined, 5000);
+    expect(u.canRedo).toBe(false);
+  });
+});

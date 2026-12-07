@@ -1,0 +1,100 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.25,
+          "points" : 7,
+          "softness" : 0.7,
+          "speed" : 0.03
+        },
+        "type" : "mesh"
+      },
+      "id" : "C59CA392-7413-49E3-A570-09E5E133EE9C",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 101
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 75,
+          "colors" : "palette",
+          "density" : 12,
+          "depth" : 0.6,
+          "edge" : 0.4,
+          "lifetime" : 8,
+          "shape" : "circle",
+          "size" : 0.06,
+          "sizeVariety" : 0.6,
+          "softness" : 0.3,
+          "speed" : 0.015,
+          "sway" : 0.01,
+          "twinkle" : 0.15
+        },
+        "type" : "bokeh"
+      },
+      "id" : "93A5272E-AF35-4326-835A-4B81A830DF4F",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Bokeh",
+      "opacity" : 0.4,
+      "seed" : 102
+    },
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 270,
+          "colors" : "palette",
+          "density" : 70,
+          "depth" : 0.7,
+          "size" : 0.006,
+          "sizeVariety" : 0.6,
+          "softness" : 0.6,
+          "speed" : 0.05,
+          "sway" : 0.02
+        },
+        "type" : "snow"
+      },
+      "id" : "495446B5-6906-4943-B155-FE27EDE4A455",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Snow",
+      "opacity" : 0.7,
+      "seed" : 103
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Christmas night",
+  "palette" : [
+    "#0A1410",
+    "#3A0A10",
+    "#7A1420",
+    "#C8A040",
+    "#FFF4D6"
+  ],
+  "version" : 4
+}

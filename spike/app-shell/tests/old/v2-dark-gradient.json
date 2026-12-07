@@ -1,0 +1,40 @@
+{
+  "export" : {
+    "fps" : 30,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 90,
+          "centerX" : 0,
+          "centerY" : 0.1,
+          "colors" : [
+            "#141C2A",
+            "#06080C",
+            "#000000"
+          ],
+          "kind" : "radial",
+          "radius" : 1.1,
+          "rotationSpeed" : 36
+        },
+        "type" : "gradient"
+      },
+      "id" : "11111111-1111-1111-1111-111111111111",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 1
+    }
+  ],
+  "loop" : {
+    "lockedDuration" : 10,
+    "variety" : "balanced"
+  },
+  "name" : "Dark gradient",
+  "version" : 2
+}

@@ -22,6 +22,7 @@ usage:
   looptool bench <project.json> [--height H]         GPU time per frame
   looptool scene <project.json> <out-folder> [--height H] [--phases 0,0.5] [--fps F]
                                                      WebGPU spike: settings by name and Metal reference frames
+  looptool spike-core <out-folder> [--old FOLDER]    app-shell spike: declarations and a test corpus for the TS core
   looptool banding <project.json> <file.mp4|-> [--frames 0,45] [--blur R] [dither options]
                                                      low-frequency error vs ideal ("-": before encoding)
   looptool raw <project.json> <out.yuv> [--count N] [dither options]   NV12 frames, to compare encoders
@@ -235,6 +236,11 @@ case "scene":
         try data.write(to: out.appendingPathComponent(String(format: "ref-%.4f.f32", phase)))
     }
     print("Wrote \(out.path)/scene.json and \(phases.count) reference frames on \(r.device.name)")
+
+case "spike-core":
+    let old = option("--old").map { URL(fileURLWithPath: $0) }
+    guard args.count == 1 else { fail(usage) }
+    try SpikeCore.write(to: URL(fileURLWithPath: args[0]), oldFiles: old)
 
 case "banding":
     let overrides = exportOverrides()

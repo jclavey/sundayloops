@@ -1,0 +1,71 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 56,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 1.7715129232406617,
+          "rotationSpeed" : 0,
+          "x" : 0.1,
+          "y" : 0.6045538663864136
+        },
+        "type" : "gradient"
+      },
+      "id" : "CDC7CE8E-6B48-4A3F-A820-12E3F700C35E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 2919705808
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "density" : 0.5215947389602661,
+          "height" : 0.8657190585136414,
+          "scale" : 0.8500000000000001,
+          "speed" : 0.35759111020934203
+        },
+        "type" : "fog"
+      },
+      "id" : "CF4427E8-C90A-4C40-AECF-FF75516BDE0E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Soft fog",
+      "opacity" : 0.8696693062782288,
+      "seed" : 17393598
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Lenten mist",
+  "palette" : [
+    "#000C10",
+    "#042126",
+    "#034551",
+    "#42A3B7",
+    "#C3ECF5"
+  ],
+  "version" : 4
+}

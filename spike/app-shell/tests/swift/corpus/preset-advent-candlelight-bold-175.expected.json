@@ -1,0 +1,684 @@
+{
+  "bitrate" : 25000000,
+  "plans" : [
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 480,
+      "speedRatios" : {
+
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 240,
+      "speedRatios" : {
+
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 720,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 288,
+      "speedRatios" : {
+
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 360,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 175,
+      "speedRatios" : {
+
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 480,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 480,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 480,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 480,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 250,
+      "speedRatios" : {
+
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 750,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 300,
+      "speedRatios" : {
+
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 375,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 183,
+      "speedRatios" : {
+
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 300,
+      "speedRatios" : {
+
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 900,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 360,
+      "speedRatios" : {
+
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 450,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 219,
+      "speedRatios" : {
+
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1000,
+      "speedRatios" : {
+
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1500,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 750,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 365,
+      "speedRatios" : {
+
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1000,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1000,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1000,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1000,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1200,
+      "speedRatios" : {
+
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1800,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 720,
+      "speedRatios" : {
+
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 900,
+      "speedRatios" : {
+
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 438,
+      "speedRatios" : {
+
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1200,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1200,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1200,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1200,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 2"
+    }
+  ],
+  "scene" : {
+    "duration" : 20,
+    "fps" : 60,
+    "frameCount" : 1200,
+    "layers" : [
+      {
+        "blendMode" : 0,
+        "isBackground" : 1,
+        "name" : "Background",
+        "opacity" : 1,
+        "seed" : 3376561611,
+        "shader" : "layer_gradient",
+        "type" : "gradient",
+        "values" : {
+          "angle" : 256,
+          "colors" : [
+            [
+              0.25484764881145422,
+              0.064912591295415156,
+              -0.027739100393617711,
+              0
+            ],
+            [
+              0.1423299680505726,
+              0.03472925236850935,
+              -0.014354689684925551,
+              0
+            ]
+          ],
+          "colorsCount" : 2,
+          "kind" : 1,
+          "loopCycles" : 0,
+          "radius" : 0.38,
+          "rotationSpeed" : 0,
+          "x" : 0.69544892311096196,
+          "y" : 0.90000000000000002
+        }
+      },
+      {
+        "blendMode" : 1,
+        "isBackground" : 0,
+        "name" : "Lens flare \/ light leak",
+        "opacity" : 0.50764979124069209,
+        "seed" : 1095768308,
+        "shader" : "layer_flare",
+        "type" : "flare",
+        "values" : {
+          "colors" : [
+            [
+              0.89156120122495053,
+              0.057658051770296537,
+              0.0092123293963820574,
+              0
+            ],
+            [
+              0.68908667680769531,
+              0.12085987827982148,
+              0.020731665662881538,
+              0
+            ],
+            [
+              0.37487996636352838,
+              0.059886388964108334,
+              -0.024396465254829025,
+              0
+            ]
+          ],
+          "colorsCount" : 3,
+          "count" : 2,
+          "drift" : 0.35924174308776857,
+          "ghosts" : 6,
+          "intensity" : 0.90931428670883185,
+          "look" : 1,
+          "loopCycles" : 0,
+          "size" : 1.3409344387054443,
+          "speed" : 0.027760045560561056,
+          "streak" : 0.49474313259124758,
+          "wanderRadius" : 0.088362969428390351,
+          "x" : 0.020000000000000018,
+          "y" : 0.59732728004455571
+        }
+      },
+      {
+        "blendMode" : 1,
+        "isBackground" : 0,
+        "name" : "Bokeh",
+        "opacity" : 0.62218649387359615,
+        "seed" : 3803204578,
+        "shader" : "layer_bokeh",
+        "type" : "bokeh",
+        "values" : {
+          "angle" : 240,
+          "colors" : [
+            [
+              0.89156120122495053,
+              0.057658051770296537,
+              0.0092123293963820574,
+              0
+            ],
+            [
+              0.68908667680769531,
+              0.12085987827982148,
+              0.020731665662881538,
+              0
+            ],
+            [
+              0.37487996636352838,
+              0.059886388964108334,
+              -0.024396465254829025,
+              0
+            ]
+          ],
+          "colorsCount" : 3,
+          "density" : 33,
+          "depth" : 0.90000000000000002,
+          "edge" : 0.31163165569305423,
+          "lifetime" : 4.7000000000000002,
+          "loopCycles" : 0,
+          "shape" : 0,
+          "size" : 0.12849629473686219,
+          "sizeVariety" : 0.78973510265350333,
+          "softness" : 0.58502568483352657,
+          "speed" : 0.019861651176388894,
+          "sway" : 0.014763883590698242,
+          "twinkle" : 0.10000000000000001
+        }
+      }
+    ]
+  }
+}

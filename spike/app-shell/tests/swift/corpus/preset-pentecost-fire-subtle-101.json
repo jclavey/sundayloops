@@ -1,0 +1,95 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.23495614051818847,
+          "points" : 8,
+          "softness" : 0.7251251144409179,
+          "speed" : 0.0369582835487128
+        },
+        "type" : "mesh"
+      },
+      "id" : "96E38596-3ECA-4F1B-8790-DEFB175568A3",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 2952127470
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "count" : 6,
+          "drift" : 0.3448822574615478,
+          "size" : 0.30225084710121153,
+          "softness" : 0.8656298174858094,
+          "speed" : 0.043825073359874706
+        },
+        "type" : "blobs"
+      },
+      "id" : "8036C8D2-C71C-4701-B058-C257C6E45BC8",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Blurry blobs",
+      "opacity" : 0.3872187042236328,
+      "seed" : 1450012800
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 54,
+          "colors" : "palette",
+          "density" : 45,
+          "depth" : 0.5649728441238403,
+          "glow" : 0.463982310295105,
+          "lifetime" : 3.6840680265426635,
+          "size" : 0.0055018822383880615,
+          "sizeVariety" : 0.4028524923324585,
+          "speed" : 0.07212408353391156,
+          "sway" : 0.016834309101104734,
+          "twinkle" : 0.4919688940048218
+        },
+        "type" : "embers"
+      },
+      "id" : "E990CADF-9BD1-4CE1-8719-7AA9A3AFDF88",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Embers",
+      "opacity" : 0.7745003247261047,
+      "seed" : 3620107513
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Pentecost fire",
+  "palette" : [
+    "#140404",
+    "#4A0C08",
+    "#A01E10",
+    "#E8601C",
+    "#FFC060"
+  ],
+  "version" : 4
+}

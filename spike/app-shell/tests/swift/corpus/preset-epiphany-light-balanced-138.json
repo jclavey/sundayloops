@@ -1,0 +1,97 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 0,
+          "colors" : "palette",
+          "kind" : "linear",
+          "radius" : 1.2118408513069152,
+          "rotationSpeed" : 0,
+          "x" : 0.3937174677848816,
+          "y" : 0.5789636611938477
+        },
+        "type" : "gradient"
+      },
+      "id" : "68DEAD80-724D-470B-8391-7C68323A495A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3038260364
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 91,
+          "colors" : "palette",
+          "density" : 5,
+          "length" : 0.7332554727792739,
+          "speed" : 0.19123394446544237,
+          "thickness" : 0.0060762457489967345
+        },
+        "type" : "streaks"
+      },
+      "id" : "373D2880-FE1C-467D-B65F-7D8DD60BC27B",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Light streaks",
+      "opacity" : 0.5144613444805145,
+      "seed" : 1045419745
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 26,
+          "blur" : 0.7439213395118713,
+          "colors" : "palette",
+          "density" : 59,
+          "depth" : 0.8326581120491028,
+          "lifetime" : 6.776862466335297,
+          "size" : 0.001,
+          "sizeVariety" : 0.5876017093658447,
+          "speed" : 0.015287335720843944,
+          "sway" : 0.018386878490447997,
+          "twinkle" : 0.5422798991203308
+        },
+        "type" : "dust"
+      },
+      "id" : "273F5F84-0AE5-4D6E-B3B5-00593E8BB87A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.5489116549491883,
+      "seed" : 3322389361
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Epiphany light",
+  "palette" : [
+    "#05111D",
+    "#083558",
+    "#2C6796",
+    "#DF9537",
+    "#FEE7CD"
+  ],
+  "version" : 4
+}

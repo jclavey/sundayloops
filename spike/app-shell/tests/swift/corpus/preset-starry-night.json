@@ -1,0 +1,94 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.25,
+          "points" : 7,
+          "softness" : 0.7,
+          "speed" : 0.02
+        },
+        "type" : "mesh"
+      },
+      "id" : "6B0CF82A-E08A-4608-A490-79D9D95EB944",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 51
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "contrast" : 1,
+          "image" : "",
+          "scale" : 1.6,
+          "source" : "colors",
+          "speed" : 0.03,
+          "warp" : 0.8
+        },
+        "type" : "morph"
+      },
+      "id" : "16178560-0642-47C8-A51E-7D1AB44336EA",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Morphing colour",
+      "opacity" : 0.25,
+      "seed" : 52
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 180,
+          "colors" : "palette",
+          "density" : 300,
+          "depth" : 0.6,
+          "glint" : 0.4,
+          "size" : 0.002,
+          "sizeVariety" : 0.8,
+          "speed" : 0.05,
+          "twinkle" : 0.5
+        },
+        "type" : "stars"
+      },
+      "id" : "2A74AB0F-07E3-4235-AF2B-1DE49E1E706E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Starfield",
+      "opacity" : 1,
+      "seed" : 53
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Starry night",
+  "palette" : [
+    "#0D0818",
+    "#2A1840",
+    "#5B2E6E",
+    "#C0607A",
+    "#F5C6A0"
+  ],
+  "version" : 4
+}
