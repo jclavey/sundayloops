@@ -95,7 +95,7 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         let dir = imageTempDir()
         let src = dir.appending(path: "Stained glass.png")
         try makeImageFile(src, width: 300, height: 200)
-        let folder = dir.appending(path: "P.mbg/assets")
+        let folder = dir.appending(path: "assets")
         let name = try ImageAssets.importImage(from: src, into: folder)
         #expect(name.hasPrefix("Stained glass-") && name.hasSuffix(".png"))
         #expect(try Data(contentsOf: folder.appending(path: name)) == Data(contentsOf: src))
@@ -138,8 +138,11 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         #expect(pixelSize(dir.appending(path: "assets").appending(path: name)) != nil || !asked)
     }
 
-    @Test func assetFolderOfPackageOrJSON() {
-        #expect(ImageAssets.folder(forProjectAt: URL(fileURLWithPath: "/a/P.mbg")).path == "/a/P.mbg/assets")
+    @Test func assetFolderOfProjectFileOrJSON() {
+        let a = ImageAssets.folder(forProjectAt: URL(fileURLWithPath: "/a/P.sundayloop"))
+        #expect(a.path.hasPrefix(URL.cachesDirectory.appending(path: "SundayLoops/Open").path) && a.lastPathComponent == "assets")
+        #expect(a == ImageAssets.folder(forProjectAt: URL(fileURLWithPath: "/a/./P.sundayloop")), "the same file, the same folder")
+        #expect(a != ImageAssets.folder(forProjectAt: URL(fileURLWithPath: "/b/P.sundayloop")), "another file, another folder")
         #expect(ImageAssets.folder(forProjectAt: URL(fileURLWithPath: "/a/p.json")).path == "/a/assets")
     }
 
@@ -152,10 +155,14 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         try ProjectFile.save(p, to: json)
         try FileManager.default.createDirectory(at: dir.appending(path: "assets"), withIntermediateDirectories: true)
         try Data("img".utf8).write(to: dir.appending(path: "assets/a.png"))
-        let pkg = dir.appending(path: "P.mbg")
-        try ProjectFile.save(try ProjectFile.load(from: json), to: pkg, assetsFrom: json)
-        #expect(try Data(contentsOf: pkg.appending(path: "assets/a.png")) == Data("img".utf8))
-        #expect(try ProjectFile.load(from: pkg) == p)
+        let file = dir.appending(path: "P.sundayloop")
+        try ProjectFile.save(try ProjectFile.load(from: json), to: file, assetsFrom: json)
+        #expect(try archived(file).contains("assets/a.png"))
+        // Reading it unpacks the images again if the working folder was cleared.
+        let working = ImageAssets.folder(forProjectAt: file)
+        try FileManager.default.removeItem(at: working)
+        #expect(try ProjectFile.load(from: file) == p)
+        #expect(try Data(contentsOf: working.appending(path: "a.png")) == Data("img".utf8))
     }
 }
 
@@ -173,30 +180,34 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
     }
 
-    @Test func savingLinksImagesInsteadOfCopying() throws {
+    @Test func saveAsCarriesImagesAndLinksTheWorkingCopies() throws {
         let dir = imageTempDir()
-        let a = dir.appending(path: "A.mbg"), b = dir.appending(path: "B.mbg")
+        let a = dir.appending(path: "A.sundayloop"), b = dir.appending(path: "B.sundayloop")
         let p = project(using: "photo.jpg")
         try ProjectFile.save(p, to: a)
-        try Data(repeating: 7, count: 100_000).write(to: a.appending(path: "assets/photo.jpg"))
-        let original = inode(a.appending(path: "assets/photo.jpg"))
-        // Autosave to the same package, then Save As beside it: the same file, not a copy.
+        let wa = ImageAssets.folder(forProjectAt: a), wb = ImageAssets.folder(forProjectAt: b)
+        try FileManager.default.createDirectory(at: wa, withIntermediateDirectories: true)
+        try Data(repeating: 7, count: 100_000).write(to: wa.appending(path: "photo.jpg"))
+        // Autosave, then Save As beside it: both files hold the image; the copy's working folder links it.
         try ProjectFile.save(p, to: a, assetsFrom: a)
         try ProjectFile.save(p, to: b, assetsFrom: a)
-        #expect(original != nil)
-        #expect(inode(a.appending(path: "assets/photo.jpg")) == original)
-        #expect(inode(b.appending(path: "assets/photo.jpg")) == original)
-        #expect(try Data(contentsOf: b.appending(path: "assets/photo.jpg")).count == 100_000)
+        for f in [a, b] { #expect(try archived(f).contains("assets/photo.jpg")) }
+        #expect(inode(wb.appending(path: "photo.jpg")) == inode(wa.appending(path: "photo.jpg")))
+        try FileManager.default.removeItem(at: wb)
+        _ = try ProjectFile.load(from: b)
+        #expect(try Data(contentsOf: wb.appending(path: "photo.jpg")).count == 100_000)
     }
 
-    @Test func packagesKeepUnusedImagesForUndo() throws {
+    @Test func projectFilesKeepUnusedImagesForUndo() throws {
         // A save never drops an image: undo could bring back the layer that used it.
         let dir = imageTempDir()
-        let a = dir.appending(path: "A.mbg")
+        let a = dir.appending(path: "A.sundayloop")
         try ProjectFile.save(project(using: "new.png"), to: a)
-        for n in ["new.png", "old.png"] { try Data(n.utf8).write(to: a.appending(path: "assets/\(n)")) }
+        let w = ImageAssets.folder(forProjectAt: a)
+        try FileManager.default.createDirectory(at: w, withIntermediateDirectories: true)
+        for n in ["new.png", "old.png"] { try Data(n.utf8).write(to: w.appending(path: n)) }
         try ProjectFile.save(project(using: "new.png"), to: a, assetsFrom: a)
-        #expect(names(a.appending(path: "assets")) == ["new.png", "old.png"])
+        #expect(try archived(a) == ["project.json", "assets/new.png", "assets/old.png"])
     }
 
     @Test func savingFromJSONTakesOnlyItsOwnImages() throws {
@@ -207,14 +218,14 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         try ProjectFile.save(p, to: json)
         try FileManager.default.createDirectory(at: dir.appending(path: "assets"), withIntermediateDirectories: true)
         for n in ["mine.png", "someone-elses.png", ".DS_Store"] { try Data(n.utf8).write(to: dir.appending(path: "assets/\(n)")) }
-        let pkg = dir.appending(path: "One.mbg")
-        try ProjectFile.save(p, to: pkg, assetsFrom: json)
-        #expect(names(pkg.appending(path: "assets")) == ["mine.png"])
+        let file = dir.appending(path: "One.sundayloop")
+        try ProjectFile.save(p, to: file, assetsFrom: json)
+        #expect(try archived(file) == ["project.json", "assets/mine.png"])
     }
 
     @Test func bringImagesCopiesWhatTheProjectUses() throws {
         let dir = imageTempDir()
-        let from = dir.appending(path: "assets"), to = dir.appending(path: "U.mbg/assets")
+        let from = dir.appending(path: "assets"), to = dir.appending(path: "U/assets")
         try FileManager.default.createDirectory(at: from, withIntermediateDirectories: true)
         for n in ["mine.png", "other.png"] { try Data(n.utf8).write(to: from.appending(path: n)) }
         try ImageAssets.bringImages(of: project(using: "mine.png"), from: from, to: to)
@@ -226,8 +237,8 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         #expect(try Data(contentsOf: to.appending(path: "mine.png")) == Data("kept".utf8))
         #expect(names(to) == ["mine.png"])
         // Nothing to bring: the folder isn't even created.
-        try ImageAssets.bringImages(of: Project.milestoneSample(), from: from, to: dir.appending(path: "V.mbg/assets"))
-        #expect(!FileManager.default.fileExists(atPath: dir.appending(path: "V.mbg").path))
+        try ImageAssets.bringImages(of: Project.milestoneSample(), from: from, to: dir.appending(path: "V/assets"))
+        #expect(!FileManager.default.fileExists(atPath: dir.appending(path: "V").path))
     }
 
     @Test func removeUnusedKeepsOnlyWhatLayersUse() throws {
@@ -252,4 +263,9 @@ func pixelSize(_ url: URL) -> (Int, Int)? {
         p.addLayer(Layer(name: "Empty", content: LayerContent(.image)))
         #expect(p.images == ["a.png", "b.png"])
     }
+}
+
+/// The entries in a project file.
+func archived(_ url: URL) throws -> Set<String> {
+    Set(try ZipArchive.items(in: Data(contentsOf: url)).map(\.name))
 }

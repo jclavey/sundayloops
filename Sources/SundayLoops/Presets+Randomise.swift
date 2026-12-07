@@ -106,7 +106,7 @@ extension AppModel {
     }
 }
 
-/// Thumbnails for presets: the user's from their packages, built-ins rendered once.
+/// Thumbnails for presets: the user's from their files, built-ins rendered once.
 @MainActor
 final class PresetThumbnails {
     static let shared = PresetThumbnails()
@@ -117,7 +117,7 @@ final class PresetThumbnails {
         if let img = cache[key] { return img }
         var img: NSImage?
         if let url = preset.url {
-            img = NSImage(contentsOf: url.appending(path: "thumbnail.png"))
+            img = ProjectFile.thumbnail(forProjectAt: url).flatMap(NSImage.init(data:))
         } else if let png = renderer?.thumbnailPNG(preset.project) {
             img = NSImage(data: png)
         }

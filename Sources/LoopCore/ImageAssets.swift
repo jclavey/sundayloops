@@ -21,10 +21,11 @@ public enum ImageAssets {
     /// leaves room to pan and zoom at 1080p.
     public static let maxPixels = 4096
 
-    /// Where a project's images live: inside a `.mbg` package, or beside a bare JSON file.
+    /// Where a project's images are while it's open: the working folder of a
+    /// `.sundayloop` file (see `ProjectFile`), or the `assets/` folder beside a bare JSON file.
     public static func folder(forProjectAt url: URL) -> URL {
-        ProjectFile.isPackage(url)
-            ? url.appending(path: ProjectFile.assetsName)
+        ProjectFile.isProjectFile(url)
+            ? ProjectFile.workingFolder(for: url).appending(path: ProjectFile.assetsName)
             : url.deletingLastPathComponent().appending(path: ProjectFile.assetsName)
     }
 
@@ -93,7 +94,7 @@ public enum ImageAssets {
 
     /// Copies the images `project` uses from `from` into `to` (creating it),
     /// skipping any already there. For bringing a bare JSON project's images
-    /// into the package it will be saved as.
+    /// into the project file it will be saved as.
     public static func bringImages(of project: Project, from: URL, to: URL) throws {
         let names = Set(project.images)
         guard !names.isEmpty else { return }

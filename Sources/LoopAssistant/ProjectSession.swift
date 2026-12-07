@@ -20,12 +20,12 @@ public protocol ProjectSession: AnyObject {
     func importImage(_ url: URL) throws -> String
 }
 
-/// A `.mbg` package (or bare project JSON) on disk, edited with the app
+/// A `.sundayloop` project file (or bare project JSON) on disk, edited with the app
 /// closed. The file is read afresh for each request, so edits made in
 /// between (by hand, or by the app) aren't lost, and written after each change.
 public final class FileSession: ProjectSession {
     public let url: URL
-    /// Renders the thumbnail stored in a package.
+    /// Renders the thumbnail stored in a project file.
     let thumbnail: (Project) -> Data?
 
     public var fileURL: URL? { url }
@@ -39,7 +39,7 @@ public final class FileSession: ProjectSession {
 
     public func commit(_ project: Project, replacing before: Project?, action: String) throws {
         if let before, (try? current()) != before { throw ToolError.changedMeanwhile }
-        let thumb = ProjectFile.isPackage(url) ? thumbnail(project) : nil
+        let thumb = ProjectFile.isProjectFile(url) ? thumbnail(project) : nil
         let exists = FileManager.default.fileExists(atPath: url.path)
         try ProjectFile.save(project, to: url, thumbnailPNG: thumb, assetsFrom: exists ? url : nil)
     }

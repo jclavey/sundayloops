@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 ///
 /// - At launch no project is open: the start screen offers New, Open and the
 ///   recent projects (`--new` skips it and starts a new project).
-/// - A saved project autosaves to its `.mbg` package a moment after each change.
+/// - A saved project autosaves to its `.sundayloop` file a moment after each change.
 /// - An untitled project autosaves to Application Support, so nothing is lost
 ///   on quit; if it has changes it's offered on the start screen, and
 ///   replacing it (New, a preset, importing JSON) first offers to save it.
@@ -29,7 +29,7 @@ extension AppModel {
     }
 
     static var projectType: UTType {
-        UTType(ProjectFile.typeIdentifier) ?? UTType(filenameExtension: ProjectFile.fileExtension, conformingTo: .package) ?? .package
+        UTType(ProjectFile.typeIdentifier) ?? UTType(filenameExtension: ProjectFile.fileExtension, conformingTo: .data) ?? .data
     }
 
     // MARK: Recent projects
@@ -110,7 +110,7 @@ extension AppModel {
         })
     }
 
-    /// Writes the project now: to its package, or to the untitled autosave.
+    /// Writes the project now: to its file, or to the untitled autosave.
     func autosave() {
         autosaveTaskCancel()
         // The start screen's placeholder is never written.
@@ -227,10 +227,8 @@ extension AppModel {
     func openProject() {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
-        // Outside the .app, macOS doesn't know .mbg is a package, so it's a folder to choose.
-        panel.canChooseDirectories = true
+        panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.treatsFilePackagesAsDirectories = false
         let filter = OpenFilter()
         panel.delegate = filter
         panel.message = "Choose a \(AppInfo.name) project (.\(ProjectFile.fileExtension)) or project JSON"
@@ -250,10 +248,10 @@ extension AppModel {
             let p = try ProjectFile.load(from: url)
             if ext == "json" {
                 // Its images are in an assets folder beside it: bring the ones
-                // it uses into the untitled package, before anything renders.
+                // it uses into the untitled project, before anything renders.
                 try ImageAssets.bringImages(of: p, from: ImageAssets.folder(forProjectAt: url),
                                             to: ImageAssets.folder(forProjectAt: Self.untitledURL))
-                // Imported: becomes an untitled project, saved as a package when the user saves.
+                // Imported: becomes an untitled project, saved as a project file when the user saves.
                 replace(with: p, url: nil)
                 isEdited = true
                 autosave()
@@ -282,8 +280,7 @@ extension AppModel {
     }
 }
 
-/// Lets the open panel pick `.mbg` packages (folders when run outside the
-/// .app) and project JSON, and browse other folders.
+/// Lets the open panel pick `.sundayloop` files and project JSON, and browse folders.
 final class OpenFilter: NSObject, NSOpenSavePanelDelegate {
     func panel(_ sender: Any, shouldEnable url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()

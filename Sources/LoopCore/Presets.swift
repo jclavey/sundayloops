@@ -2,7 +2,7 @@ import Foundation
 
 // Presets: whole designs to start from, and single layers to add. Built-in
 // presets are made in code from the layer types and palettes, with no image
-// files. The user's own are saved as `.mbg` packages in Application Support.
+// files. The user's own are saved as `.sundayloop` project files in Application Support.
 
 public struct Preset: Identifiable, Sendable {
     public enum Kind: String, Sendable { case project, layer }
@@ -171,7 +171,7 @@ extension Grade {
     }
 }
 
-/// The user's own presets: `.mbg` packages in `Projects/` and `Layers/`
+/// The user's own presets: `.sundayloop` files in `Projects/` and `Layers/`
 /// under `folder`, so they keep their images and thumbnails.
 public struct UserPresets: Sendable {
     public var folder: URL
@@ -235,10 +235,7 @@ public struct UserPresets: Sendable {
         }
         var p = project
         p.name = clean
-        try ProjectFile.save(p, to: url, thumbnailPNG: thumbnailPNG)
-        if let images, !p.images.isEmpty {
-            try ImageAssets.bringImages(of: p, from: images, to: ImageAssets.folder(forProjectAt: url))
-        }
+        try ProjectFile.save(p, to: url, thumbnailPNG: thumbnailPNG, images: images, only: Set(p.images))
         return Preset(id: "user/\(kind.rawValue)/\(clean)", name: clean, group: "Yours", summary: "",
                       kind: kind, project: p, url: url)
     }

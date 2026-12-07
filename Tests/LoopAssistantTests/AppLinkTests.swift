@@ -36,11 +36,11 @@ final class FakeApp {
     let path = socketPath()
     let tools = AssistantTools()
     let server: AssistantSocketServer
-    var file: URL { dir.file("App.mbg") }
+    var file: URL { dir.file("App.sundayloop") }
 
     init() throws {
         tools.checksComfort = false
-        let r = tools.call("create_project", ["path": .string(dir.file("App.mbg").path)], context: ToolContext())
+        let r = tools.call("create_project", ["path": .string(dir.file("App.sundayloop").path)], context: ToolContext())
         #expect(!r.isError, "\(r.text)")
         server = AssistantSocketServer(path: path, tools: tools)
         try server.start()
@@ -78,7 +78,7 @@ final class FakeApp {
         local.checksComfort = false
         let router = AssistantRouter(tools: local, socketPath: app.path, name: "s", version: "1", send: out.append)
         router.handle(callLine(1, "get_project"))
-        #expect(text(out.replies[0]).contains("App.mbg"))
+        #expect(text(out.replies[0]).contains("App.sundayloop"))
 
         app.server.stop()
         router.handle(callLine(2, "get_project"))

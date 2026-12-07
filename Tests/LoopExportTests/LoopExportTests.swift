@@ -88,11 +88,11 @@ func smallProject(fps: Int = 30, duration: Double = 3) -> Project {
         p.export.resolution = .p540
         p.export.fps = 30
 
-        let pkg = tempURL("Round trip.mbg")
+        let pkg = tempURL("Round trip.sundayloop")
         try ProjectFile.save(p, to: pkg, thumbnailPNG: renderer.thumbnailPNG(p))
         let back = try ProjectFile.load(from: pkg)
         #expect(back == p)
-        #expect(FileManager.default.fileExists(atPath: pkg.appending(path: "thumbnail.png").path))
+        #expect(ProjectFile.thumbnail(forProjectAt: pkg) != nil)
 
         let plan = back.loopPlan()
         #expect(plan.duration >= Variety.shorter.range.lowerBound && plan.duration <= Variety.shorter.range.upperBound)

@@ -120,7 +120,7 @@ private struct RecentRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Thumbnail(image: ProjectFile.thumbnailURL(forProjectAt: url).flatMap(NSImage.init(contentsOf:)))
+                Thumbnail(image: ProjectFile.thumbnail(forProjectAt: url).flatMap(NSImage.init(data:)))
                     .frame(width: 112)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.body.weight(.medium)).lineLimit(1)

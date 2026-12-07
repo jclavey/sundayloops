@@ -24,7 +24,7 @@ func makeTools(_ dir: TempDir, comfort: Bool = false, background: String = "grad
     t.checksComfort = comfort
     // Not the user's own palettes: a choice for new projects there would change these projects.
     t.userPalettes = UserPalettes(folder: dir.file("Palettes"))
-    let r = t.call("create_project", ["path": .string(dir.file("Test.mbg").path), "background": .string(background)], context: ToolContext())
+    let r = t.call("create_project", ["path": .string(dir.file("Test.sundayloop").path), "background": .string(background)], context: ToolContext())
     #expect(!r.isError, "\(r.text)")
     return t
 }
@@ -95,8 +95,8 @@ extension AssistantTools {
     @Test func layersAreAddedChangedMovedAndRemovedInTheFile() throws {
         let dir = TempDir()
         let t = try makeTools(dir)
-        let url = dir.file("Test.mbg")
-        #expect(FileManager.default.fileExists(atPath: url.appending(path: "thumbnail.png").path))
+        let url = dir.file("Test.sundayloop")
+        #expect(ProjectFile.thumbnail(forProjectAt: url) != nil)
 
         var r = t.call("add_layer", ["type": "snow", "settings": ["density": 60, "colors": ["#FFFFFF"]], "opacity": 0.7, "blend_mode": "screen"])
         #expect(!r.isError, "\(r.text)")
@@ -261,7 +261,7 @@ extension AssistantTools {
         r = t.call("update_layer", ["layer": 0, "type": "image", "settings": ["image": .string(name)]])
         #expect(!r.isError, "\(r.text)")
         #expect(try t.project().images == [name])
-        #expect(FileManager.default.fileExists(atPath: dir.file("Test.mbg").appending(path: "assets/\(name)").path))
+        #expect(try archived(dir.file("Test.sundayloop")).contains("assets/\(name)"))
     }
 
     // MARK: Copies
@@ -280,27 +280,27 @@ extension AssistantTools {
         #expect(!t.call("update_layer", ["layer": 0, "type": "image", "settings": ["image": .string(used)]]).isError)
         let original = try t.project()
 
-        var r = t.call("save_as", ["path": .string(dir.file("Copy.mbg").path)])
+        var r = t.call("save_as", ["path": .string(dir.file("Copy.sundayloop").path)])
         #expect(!r.isError, "\(r.text)")
-        #expect(t.session?.fileURL?.path == dir.file("Copy.mbg").path)
+        #expect(t.session?.fileURL?.path == dir.file("Copy.sundayloop").path)
         var copy = try t.project()
         #expect(copy.name == "Copy")
         copy.name = original.name
         #expect(copy == original)
-        let assets = try FileManager.default.contentsOfDirectory(atPath: dir.file("Copy.mbg").appending(path: "assets").path)
-        #expect(assets == [used], "only the images it uses")
-        #expect(FileManager.default.fileExists(atPath: dir.file("Copy.mbg").appending(path: "thumbnail.png").path))
+        let entries = try archived(dir.file("Copy.sundayloop"))
+        #expect(entries.filter { $0.hasPrefix("assets/") } == ["assets/\(used)"], "only the images it uses")
+        #expect(entries.contains("thumbnail.png"))
 
         // Changes go to the copy; the original is as it was.
         #expect(!t.call("add_layer", ["type": "snow"]).isError)
-        #expect(try Project.load(from: dir.file("Test.mbg")) == original)
-        #expect(try Project.load(from: dir.file("Copy.mbg")).layers.count == 2)
+        #expect(try Project.load(from: dir.file("Test.sundayloop")) == original)
+        #expect(try Project.load(from: dir.file("Copy.sundayloop")).layers.count == 2)
 
-        r = t.call("save_as", ["path": .string(dir.file("Test.mbg").path)])
+        r = t.call("save_as", ["path": .string(dir.file("Test.sundayloop").path)])
         #expect(r.isError && r.text.contains("already exists"), "\(r.text)")
         r = t.call("save_as", ["path": .string(dir.file("Variant.json").path), "name": "Variant B", "open": false])
         #expect(!r.isError, "\(r.text)")
-        #expect(t.session?.fileURL?.path == dir.file("Copy.mbg").path, "still on the copy")
+        #expect(t.session?.fileURL?.path == dir.file("Copy.sundayloop").path, "still on the copy")
         #expect(try Project.load(from: dir.file("Variant.json")).name == "Variant B")
         #expect(FileManager.default.fileExists(atPath: dir.file("assets/\(used)").path), "a bare JSON file's images go beside it")
     }
@@ -418,7 +418,7 @@ extension AssistantTools {
         #expect(info["layers"]?.array?[1]["settings"]?["speed"] == 0.1)
         #expect(info["layers"]?.array?[1]["loop"]?.string?.contains("2 cycles") == true)
         #expect(info["loop"]?["duration"] == 20)
-        #expect(info["file"]?.string == dir.file("Test.mbg").path)
+        #expect(info["file"]?.string == dir.file("Test.sundayloop").path)
     }
 
     @Test func stillsAreReturnedAsImages() throws {
@@ -548,7 +548,7 @@ final class Lines: @unchecked Sendable {
         #expect(mine?["group"]?.string == "Yours" && mine?["colors"]?.array?.count == 4)
         #expect(list["newProjectsStartWith"]?.string == "user/CCD Christmas 2026")
         // A new project without a preset starts with it.
-        r = t.call("create_project", ["path": .string(dir.file("New.mbg").path)])
+        r = t.call("create_project", ["path": .string(dir.file("New.sundayloop").path)])
         #expect(!r.isError, "\(r.text)")
         #expect(try t.session!.current().palette.map(\.hex) == brand)
         // set_palette by name, case ignored; a built-in by name too.
@@ -586,16 +586,16 @@ final class Lines: @unchecked Sendable {
         #expect(list["builtIn"]?.array?.count == Presets.builtIn.count)
         #expect(list["yours"]?.array?.isEmpty == true)
 
-        var r = t.call("create_project", ["path": .string(dir.file("A.mbg").path), "preset": "golden-bokeh"])
+        var r = t.call("create_project", ["path": .string(dir.file("A.sundayloop").path), "preset": "golden-bokeh"])
         #expect(!r.isError, "\(r.text)")
         var p = try t.project()
         #expect(p.name == "A")
         #expect(p.layers.map(\.content.type.id) == ["gradient", "bokeh", "dust"])
         #expect(p.palette == Palettes.find("midnight-gold")!.colors)
 
-        r = t.call("create_project", ["path": .string(dir.file("B.mbg").path), "preset": "neon", ])
+        r = t.call("create_project", ["path": .string(dir.file("B.sundayloop").path), "preset": "neon", ])
         #expect(r.isError && r.text.contains("golden-bokeh"), "\(r.text)")
-        r = t.call("create_project", ["path": .string(dir.file("B.mbg").path), "preset": "golden-bokeh", "background": "mesh"])
+        r = t.call("create_project", ["path": .string(dir.file("B.sundayloop").path), "preset": "golden-bokeh", "background": "mesh"])
         #expect(r.isError && r.text.contains("not both"))
 
         // Save the bokeh as a layer preset and the project as a project preset.
@@ -607,7 +607,7 @@ final class Lines: @unchecked Sendable {
         #expect(yours.compactMap { $0["id"]?.string } == ["user/project/My bokeh", "user/layer/Soft lights"])
 
         // Use them.
-        r = t.call("create_project", ["path": .string(dir.file("C.mbg").path), "preset": "user/project/My bokeh"])
+        r = t.call("create_project", ["path": .string(dir.file("C.sundayloop").path), "preset": "user/project/My bokeh"])
         #expect(!r.isError, "\(r.text)")
         #expect(try t.project().layers.map(\.content) == p.layers.map(\.content))
         r = t.call("add_layer", ["preset": "user/layer/Soft lights", "opacity": 0.3])
@@ -623,7 +623,7 @@ final class Lines: @unchecked Sendable {
         let dir = TempDir()
         let t = tools(dir)
         t.checksComfort = true
-        #expect(!t.call("create_project", ["path": .string(dir.file("R.mbg").path), "preset": "midnight-silk"]).isError)
+        #expect(!t.call("create_project", ["path": .string(dir.file("R.sundayloop").path), "preset": "midnight-silk"]).isError)
         #expect(!t.call("update_layer", ["layer": 1, "settings": [:]]).isError)
         let before = try t.project()
         var lockedP = before
@@ -662,4 +662,9 @@ final class Lines: @unchecked Sendable {
         #expect(r.text.contains("off"))
         #expect(try JSON.parse(t.call("get_project").text)["grade"]?["textSafe"] == "off")
     }
+}
+
+/// The entries in a project file.
+func archived(_ url: URL) throws -> Set<String> {
+    Set(try ZipArchive.items(in: Data(contentsOf: url)).map(\.name))
 }
