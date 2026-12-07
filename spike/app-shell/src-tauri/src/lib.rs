@@ -50,7 +50,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             run_config, save_result, quit, examples_dir,
             files::read_project, files::untitled_path, files::save_project, files::bring_images,
-            files::read_file, files::write_asset, files::list_assets, files::remove_unused
+            files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app-shell spike");

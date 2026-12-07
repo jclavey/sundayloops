@@ -145,6 +145,17 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into()
 }
 
+/// Writes a file (an exported movie), replacing any there, by way of a temporary file beside it.
+#[tauri::command]
+pub fn write_file(request: tauri::ipc::Request) -> Result<(), String> {
+    let path = request.headers().get("path").and_then(|v| v.to_str().ok()).map(percent_decode).ok_or("missing path")?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("expected raw bytes".into()) };
+    let dest = PathBuf::from(&path);
+    let tmp = dest.with_extension(format!("{}.tmp", stamp()));
+    fs::write(&tmp, bytes).map_err(err)?;
+    fs::rename(&tmp, &dest).map_err(err)
+}
+
 /// The image files in an assets folder.
 #[tauri::command]
 pub fn list_assets(folder: String) -> Vec<String> {

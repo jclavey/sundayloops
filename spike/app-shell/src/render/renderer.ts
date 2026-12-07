@@ -214,6 +214,14 @@ export class Renderer {
     this.bindDirty = false;
   }
 
+  /** Frees this renderer's buffers and textures (the device and others' are kept). */
+  release() {
+    this.resources.forEach((r) => { r.settings.destroy(); r.uniforms.destroy(); });
+    this.textures.forEach((t) => t.destroy());
+    this.imageCache.forEach((p) => void p.then((t) => t?.destroy()));
+    this.resources = []; this.textures = []; this.layers = []; this.size = null; this.shapeKey = "";
+  }
+
   /** Encodes the stack at `phase`; returns the texture holding the result, or null if there's nothing to draw. */
   encode(phase: number, width: number, height: number, encoder: GPUCommandEncoder): GPUTexture | null {
     if (this.layers.length === 0) return null;

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The project's own settings: palette and loop.
   import { palettes } from "../core/declarations";
-  import type { Variety } from "../core/project";
+  import { frameRates, type ExportSettings, type Variety } from "../core/project";
   import type { Editor } from "./editor.svelte";
 
   let { editor }: { editor: Editor } = $props();
@@ -44,6 +44,22 @@
       oninput={(e) => editor.setProject({ loop: { ...p.loop, motionIntensity: +e.currentTarget.value } }, "Motion Intensity")} onchange={() => editor.endEdit()} />
       <span class="value">{p.loop.motionIntensity.toFixed(2)}×</span></div></div>
   <p class="note">Loop: {editor.plan.duration.toFixed(2)}s, {editor.plan.frameCount} frames at {editor.plan.fps} fps.</p>
+</section>
+
+<section>
+  <h3>Export</h3>
+  <div class="row"><label for="exp-res">Size</label>
+    <select id="exp-res" value={p.export.resolution} onchange={(e) => { editor.setProject({ export: { ...p.export, resolution: e.currentTarget.value as ExportSettings["resolution"] } }, "Export Size"); editor.endEdit(); }}>
+      <option value="p1080">1080p</option><option value="p900">900p</option><option value="p720">720p</option><option value="p540">540p</option>
+    </select></div>
+  <div class="row"><label for="exp-fps">Frame rate</label>
+    <select id="exp-fps" value={String(p.export.fps)} onchange={(e) => { editor.setProject({ export: { ...p.export, fps: +e.currentTarget.value } }, "Frame Rate"); editor.endEdit(); }}>
+      {#each frameRates as f (f)}<option value={String(f)}>{f} fps</option>{/each}
+    </select></div>
+  <div class="row"><label for="exp-q">Quality</label>
+    <select id="exp-q" value={p.export.quality} onchange={(e) => { editor.setProject({ export: { ...p.export, quality: e.currentTarget.value as ExportSettings["quality"] } }, "Quality"); editor.endEdit(); }}>
+      <option value="standard">Standard</option><option value="high">High</option><option value="maximum">Maximum</option>
+    </select></div>
 </section>
 
 <style>

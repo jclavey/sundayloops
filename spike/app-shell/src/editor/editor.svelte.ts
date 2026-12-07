@@ -14,7 +14,8 @@ import { loopPlan, type LoopPlan } from "../core/solver";
 import { SnapshotUndo } from "../core/undo";
 import { httpAssets, type AssetSource } from "../files/assets";
 
-export type SceneSink = (scene: Scene, changedAt: number) => void;
+/** `opened`: a new project (its first frame waits for shaders and images), not an edit. */
+export type SceneSink = (scene: Scene, changedAt: number, opened?: boolean) => void;
 
 export class Editor {
   project = $state.raw<Project>(undefined as unknown as Project);
@@ -49,7 +50,7 @@ export class Editor {
     this.selected = p.layers.at(-1)?.id ?? "project";
     this.history.clear();
     this.version++;
-    this.sink(buildScene(p, this.plan), performance.now());
+    this.sink(buildScene(p, this.plan), performance.now(), true);
   }
 
   async refreshAssets() { this.assetNames = await this.assets.list(); }

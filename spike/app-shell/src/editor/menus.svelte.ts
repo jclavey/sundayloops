@@ -7,7 +7,7 @@ import type { Document } from "../files/document";
 
 export const examples = ["gradient-snow", "heavy", "sprites", "embers", "linear-gradient"];
 
-export async function installMenus(editor: Editor, doc: Document) {
+export async function installMenus(editor: Editor, doc: Document, actions: { exportVideo: () => void }) {
   if (!("__TAURI_INTERNALS__" in window)) return;
   const { invoke } = await import("@tauri-apps/api/core");
   const examplesDir = await invoke<string>("examples_dir");
@@ -33,6 +33,7 @@ export async function installMenus(editor: Editor, doc: Document) {
     await MenuItem.new({ text: "Save", accelerator: "CmdOrCtrl+S", action: () => void doc.save() }),
     await MenuItem.new({ text: "Save As…", accelerator: "CmdOrCtrl+Shift+S", action: () => void doc.saveAs() }),
     await PredefinedMenuItem.new({ item: "Separator" }),
+    await MenuItem.new({ text: "Export Video…", accelerator: "CmdOrCtrl+E", action: () => actions.exportVideo() }),
     await MenuItem.new({ text: "Import Image…", accelerator: "CmdOrCtrl+I", action: async () => {
       // Into the selected layer's first image setting, if it has one.
       const l = editor.layer, spec = l?.content.type.params.find((p) => p.type.kind === "image");

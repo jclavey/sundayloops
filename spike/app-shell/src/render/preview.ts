@@ -10,20 +10,33 @@ import { loadWGSL } from "./wgsl";
 import type { Renderer } from "./renderer";
 
 export interface PreviewStats {
+  /** What the preview is doing; the frame figures are for "playing" only. */
+  state: "playing" | "paused" | "exporting";
   fps: number;
   /** Frames more than 1.5× the median interval in the last half second. */
   late: number;
   /** Display refreshes skipped because the GPU was still busy. */
   skipped: number;
+  /** The longest gap between frames, in ms (gaps over a second are counted as stalls instead). */
   worstMs: number;
+  /** Gaps over a second: the window hidden or not drawn by the system, or the app blocked. */
+  stalls: number;
   /** Change to frame done, median and worst of the last 30 changes (ms). */
   changeMs: number | null;
+  /** The last project opened: from opening to its first frame done (ms). */
+  openMs: number | null;
   changeWorstMs: number | null;
 }
 
 export class Preview {
-  height = 540;
+  private h = 540;
+  get height() { return this.h; }
+  set height(v: number) { if (v !== this.h) { this.h = v; this.dirty = true; } }
   playing = true;
+  /** Draws nothing while set (an export has the GPU). */
+  suspended = false;
+  // While paused, frames are drawn only when something changed.
+  private dirty = true;
   /** Called about twice a second. */
   onStats: (s: PreviewStats) => void = () => {};
 
@@ -56,8 +69,11 @@ export class Preview {
     this.resize = new ResizeObserver(() => {
       this.canvas.width = Math.max(1, Math.round(this.canvas.clientWidth * devicePixelRatio));
       this.canvas.height = Math.max(1, Math.round(this.canvas.clientHeight * devicePixelRatio));
+      this.dirty = true;
     });
     this.resize.observe(canvas);
+    // A hidden window gets no display frames: don't count the gap as a slow frame.
+    document.addEventListener("visibilitychange", this.onVisibility);
   }
 
   static async create(canvas: HTMLCanvasElement, renderer: Renderer): Promise<Preview> {
@@ -70,7 +86,9 @@ export class Preview {
     return p;
   }
 
-  stop() { this.stopped = true; this.resize.disconnect(); }
+  private onVisibility = () => { this.last = 0; };
+
+  stop() { this.stopped = true; this.resize.disconnect(); document.removeEventListener("visibilitychange", this.onVisibility); }
 
   /** The loop's phase now, 0 to 1. */
   phase(duration: number, now = performance.now()): number {
@@ -82,19 +100,32 @@ export class Preview {
     if (!on) this.pausedPhase = this.phase(duration);
     else this.start = performance.now() - this.pausedPhase * duration * 1000;
     this.playing = on;
+    this.dirty = true;
   }
 
   /** A change was made at `t` (performance.now()); call when its scene is applied. */
-  changeApplied(t: number) { this.appliedChanges.push(t); }
+  changeApplied(t: number, opened = false) { (opened ? this.appliedOpens : this.appliedChanges).push(t); this.dirty = true; }
+  private appliedOpens: number[] = [];
+  private openMs: number | null = null;
 
   duration = 20;
 
   private tick(now: number) {
     if (this.stopped) return;
     requestAnimationFrame((t) => this.tick(t));
+    if (this.suspended || !this.playing) {
+      // Not timing frames: only state changes are reported.
+      this.last = 0; this.intervals = []; this.skipped = 0;
+      if (now - this.lastStats > 500) {
+        this.lastStats = now;
+        this.onStats({ state: this.suspended ? "exporting" : "paused", fps: 0, late: 0, skipped: 0, worstMs: 0, stalls: 0, ...this.changeFigures() });
+      }
+      if (this.suspended || !this.dirty) return;
+    }
     if (this.inFlight >= this.maxInFlight) { this.skipped++; return; }
-    if (this.last) this.intervals.push(now - this.last);
-    this.last = now;
+    this.dirty = false;
+    if (this.last && this.playing) this.intervals.push(now - this.last);
+    this.last = this.playing ? now : 0;
 
     const d = this.renderer.device;
     const h = this.height, w = Math.round((h * 16) / 9);
@@ -123,28 +154,37 @@ export class Preview {
     this.inFlight++;
     // Changes whose scene this frame showed: time them to the GPU finishing it.
     const ts = this.appliedChanges.splice(0);
+    const opens = this.appliedOpens.splice(0);
     d.queue.onSubmittedWorkDone().then(() => {
       this.inFlight--;
       const done = performance.now();
+      for (const t of opens) this.openMs = done - t;
       for (const t of ts) this.changes.push(done - t);
       if (this.changes.length > 30) this.changes.splice(0, this.changes.length - 30);
     });
 
-    if (now - this.lastStats > 500 && this.intervals.length > 5) {
-      const s = [...this.intervals].sort((a, b) => a - b);
-      const median = s[Math.floor(s.length / 2)];
-      const c = [...this.changes].sort((a, b) => a - b);
+    if (this.playing && now - this.lastStats > 500 && this.intervals.length > 5) {
+      const frames = this.intervals.filter((x) => x <= 1000);
+      const stalls = this.intervals.length - frames.length;
+      const s = [...frames].sort((a, b) => a - b);
+      const median = s[Math.floor(s.length / 2)] ?? 0;
       this.onStats({
-        fps: 1000 / (this.intervals.reduce((a, b) => a + b, 0) / this.intervals.length),
-        late: this.intervals.filter((x) => x > median * 1.5).length,
+        state: "playing",
+        fps: frames.length ? 1000 / (frames.reduce((a, b) => a + b, 0) / frames.length) : 0,
+        late: frames.filter((x) => x > median * 1.5).length,
         skipped: this.skipped,
-        worstMs: s[s.length - 1],
-        changeMs: c.length ? c[Math.floor(c.length / 2)] : null,
-        changeWorstMs: c.length ? c[c.length - 1] : null,
+        worstMs: s[s.length - 1] ?? 0,
+        stalls,
+        ...this.changeFigures(),
       });
       this.intervals = [];
       this.skipped = 0;
       this.lastStats = now;
     }
+  }
+
+  private changeFigures() {
+    const c = [...this.changes].sort((a, b) => a - b);
+    return { changeMs: c.length ? c[Math.floor(c.length / 2)] : null, changeWorstMs: c.length ? c[c.length - 1] : null, openMs: this.openMs };
   }
 }
