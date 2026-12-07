@@ -230,6 +230,49 @@ export async function preview(scene, canvas, { seconds = 6, heights = [360, 540,
 
 // ---------------------------------------------------------------------------
 
+/// Reading frames back to the CPU, as wgpu-bench's readback does: one 1080p
+/// frame (render, copy, map; median of 20 after 3 warm-up), and every frame
+/// of the loop at 192x108 (as the brightness and flashing checks render it),
+/// read back in batches of 60.
+export async function readback(scene) {
+  const r = await renderer(scene, "rgba16float");
+  const d = r.device;
+  const full = [];
+  for (let i = 0; i < 23; i++) {
+    const t0 = performance.now();
+    const enc = d.createCommandEncoder();
+    const tex = r.encode(i / 23, 1920, 1080, enc);
+    const buf = d.createBuffer({ size: 1920 * 8 * 1080, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    enc.copyTextureToBuffer({ texture: tex }, { buffer: buf, bytesPerRow: 1920 * 8 }, [1920, 1080]);
+    d.queue.submit([enc.finish()]);
+    await buf.mapAsync(GPUMapMode.READ);
+    const bytes = new Uint8Array(buf.getMappedRange().slice(0));
+    buf.destroy();
+    if (bytes.length && i >= 3) full.push(performance.now() - t0);
+  }
+  const n = scene.frameCount, w = 192, h = 108, frame = w * 8 * h, batch = 60;
+  const buf = d.createBuffer({ size: frame * batch, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  let sum = 0;
+  const t0 = performance.now();
+  for (let i = 0; i < n; i += batch) {
+    const count = Math.min(batch, n - i);
+    for (let j = 0; j < count; j++) {
+      const enc = d.createCommandEncoder();
+      const tex = r.encode((i + j) / n, w, h, enc);
+      enc.copyTextureToBuffer({ texture: tex }, { buffer: buf, offset: frame * j, bytesPerRow: w * 8 }, [w, h]);
+      d.queue.submit([enc.finish()]);
+    }
+    await buf.mapAsync(GPUMapMode.READ);
+    const bytes = new Uint8Array(buf.getMappedRange(), 0, frame * count);
+    for (let k = 0; k < bytes.length; k += 4096) sum = (sum * 31 + bytes[k]) >>> 0;
+    buf.unmap();
+  }
+  const loopMs = performance.now() - t0;
+  buf.destroy();
+  return { adapter: r.info, fullFrame1080pMedianMs: r3(median(full)), smallLoopFrames: n, smallLoopMs: r3(loopMs),
+           smallLoopMsPerFrame: r3(loopMs / n), checksum: sum };
+}
+
 /// Export as the Mac app does: 16-bit float render, our own dither and
 /// Rec. 709 video-range conversion, hardware H.264 (via WebCodecs), a 1 s
 /// primer from the loop's end that's encoded first and dropped, a keyframe

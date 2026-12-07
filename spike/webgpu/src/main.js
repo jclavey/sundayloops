@@ -40,6 +40,7 @@ async function run(test, sceneName, variant = {}) {
       case "mips": result = await T.mips(scene, post); break;
       case "parity": result = await T.parity(scene, post); break;
       case "loop": result = await T.loopCheck(scene); break;
+      case "readback": result = await T.readback(scene); break;
       case "bench": result = await T.bench(scene, { batch: +(q.get("batch") ?? 240),
         ...(q.get("benchHeights") ? { heights: q.get("benchHeights").split(",").map(Number) } : {}) }); break;
       case "preview": result = await T.preview(scene, canvas, {
