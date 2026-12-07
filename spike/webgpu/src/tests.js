@@ -322,3 +322,29 @@ export async function exportVideo(scene, { primerSeconds = 1, dither = 1, grain 
     seconds: r3(seconds), fps: Math.round(total / seconds), gpuWaitSeconds: r3(gpuWaitMs / 1000),
     bytes: file.byteLength, bitrateMbps: r3((file.byteLength * 8) / (N / fps) / 1e6), targetMbps: bitrate / 1e6, file };
 }
+
+/// Each mipmap level of the scene's first image, posted as raw RGBA8, to
+/// compare with Metal's generateMipmaps.
+export async function mips(scene, post) {
+  const r = await Renderer.create();
+  const layer = scene.layers.find((l) => Object.values(l.values).some((v) => typeof v === "string"));
+  const file = Object.values(layer.values).find((v) => typeof v === "string");
+  const tex = await r.image(scene.id, file);
+  const d = r.device, levels = [];
+  for (let l = 0; l < tex.mipLevelCount; l++) {
+    const w = Math.max(1, tex.width >> l), h = Math.max(1, tex.height >> l);
+    const bpr = Math.ceil((w * 4) / 256) * 256;
+    const buf = d.createBuffer({ size: bpr * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const enc = d.createCommandEncoder();
+    enc.copyTextureToBuffer({ texture: tex, mipLevel: l }, { buffer: buf, bytesPerRow: bpr }, [w, h]);
+    d.queue.submit([enc.finish()]);
+    await buf.mapAsync(GPUMapMode.READ);
+    const padded = new Uint8Array(buf.getMappedRange());
+    const out = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) out.set(padded.subarray(y * bpr, y * bpr + w * 4), y * w * 4);
+    await post(`mips/web-${l}.raw`, out);
+    buf.destroy();
+    levels.push([w, h]);
+  }
+  return { file, levels };
+}

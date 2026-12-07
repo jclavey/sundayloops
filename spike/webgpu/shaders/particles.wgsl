@@ -1,9 +1,9 @@
 // Port of Shaders/Particles.h. See that file for how particles loop.
 //
-// WGSL has no templates or overloads, so the shape isn't a parameter: each
-// particle type defines
-//   fn particle_shade(q: Particle, lab: vec3f) -> vec4f
-// returning colour (Oklab, xyz) and coverage (w). Most return vec4f(lab, coverage).
+// WGSL has no templates or overloads, so the shape isn't a parameter. The
+// core calls `particle_shade(q, lab)`, colour (Oklab, xyz) and coverage (w).
+// Most types include particle-default-shade.wgsl and define only
+// `particle_coverage(q)`; sprites defines `particle_shade` itself.
 
 //#include "common.wgsl"
 

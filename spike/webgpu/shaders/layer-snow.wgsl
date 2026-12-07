@@ -1,5 +1,6 @@
 //#include "layer.wgsl"
 //#include "particles.wgsl"
+//#include "particle-default-shade.wgsl"
 
 // Settings: LoopCore/LayerTypes/Snow.swift
 struct SnowParams {
@@ -16,11 +17,11 @@ struct SnowParams {
 }
 @group(0) @binding(3) var<uniform> m: SnowParams;
 
-// The flake's shape (SnowFlake in layer-snow.metal).
-fn particle_shade(q: Particle, lab: vec3f) -> vec4f {
-    let d = length(q.d);
+// The flake's shape (SnowFlake in layer-snow.metal). Near flakes are a
+// little softer, as if slightly out of focus.
+fn particle_coverage(q: Particle) -> f32 {
     let soft = saturate(m.softness * mix(0.8, 1.0, q.z));
-    return vec4f(lab, 1.0 - sstep(q.radius * (1.0 - soft), q.radius, d));
+    return 1.0 - sstep(q.radius * (1.0 - soft), q.radius, length(q.d));
 }
 
 @compute @workgroup_size(16, 16)

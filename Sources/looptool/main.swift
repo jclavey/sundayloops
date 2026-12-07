@@ -20,7 +20,7 @@ usage:
       --duration S (locks the length)  --keyframes SECONDS|none  --force  --psnr  [dither options]
   looptool verify <project.json> <file.mp4> [--psnr] [dither options]
   looptool bench <project.json> [--height H]         GPU time per frame
-  looptool scene <project.json> <out-folder> [--height H] [--phases 0,0.5]
+  looptool scene <project.json> <out-folder> [--height H] [--phases 0,0.5] [--fps F]
                                                      WebGPU spike: settings by name and Metal reference frames
   looptool banding <project.json> <file.mp4|-> [--frames 0,45] [--blur R] [dither options]
                                                      low-frequency error vs ideal ("-": before encoding)
@@ -180,8 +180,10 @@ case "scene":
     // frames from Metal to compare the WebGPU port against.
     let height = Int(option("--height") ?? "540") ?? 540
     let phases = (option("--phases") ?? "0,0.37,0.81").split(separator: ",").compactMap { Double($0) }
+    let overrides = exportOverrides()
     guard args.count == 2 else { fail(usage) }
-    let p = loadProject(args[0])
+    var p = loadProject(args[0])
+    overrides(&p)
     let out = URL(fileURLWithPath: args[1])
     try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
     let plan = p.loopPlan()
@@ -200,7 +202,13 @@ case "scene":
                 if cs.count == 1 { cs.append(cs[0]) }
                 values[spec.id] = cs.map { c in let l = Oklab.fromRGB(c); return [l.x, l.y, l.z, 0] }
                 values[spec.id + "Count"] = cs.count
-            case .image: break
+            case .image:
+                // The file goes beside scene.json, for the page to load by name.
+                guard let name = content.image(spec.id), let folder = assetFolder else { break }
+                values[spec.id] = name
+                let dst = out.appendingPathComponent(name)
+                try? FileManager.default.removeItem(at: dst)
+                try? FileManager.default.copyItem(at: folder.appendingPathComponent(name), to: dst)
             }
         }
         values["loopCycles"] = content.signedCycles(plan.cycles(for: layer.id))

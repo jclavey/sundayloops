@@ -35,6 +35,7 @@ async function run(test, sceneName, variant = {}) {
   try {
     switch (test) {
       case "hash": result = await T.hashCheck(); break;
+      case "mips": result = await T.mips(scene, post); break;
       case "parity": result = await T.parity(scene, post); break;
       case "loop": result = await T.loopCheck(scene); break;
       case "bench": result = await T.bench(scene); break;

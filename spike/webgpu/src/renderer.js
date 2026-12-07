@@ -36,7 +36,13 @@ export class Renderer {
     if (errors.length) throw new Error(`${type}: ` + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
     const t0 = performance.now();
     const pipeline = await this.device.createComputePipelineAsync({ layout: "auto", compute: { module, entryPoint: shader } });
-    const k = { pipeline, layout: settingsLayout(code), compileMs: performance.now() - t0 };
+    // Image settings: texture_2d bindings named after the setting (all but
+    // `src`), and the shared sampler, as the Metal renderer binds by name.
+    const images = [...code.matchAll(/@group\(0\)\s*@binding\((\d+)\)\s*var\s+(\w+)\s*:\s*texture_2d<f32>/g)]
+      .filter((m) => m[2] !== "src").map((m) => ({ binding: +m[1], name: m[2] }));
+    const sampler = code.match(/@group\(0\)\s*@binding\((\d+)\)\s*var\s+imageSampler\s*:\s*sampler/);
+    const k = { pipeline, layout: settingsLayout(code), images, samplerBinding: sampler ? +sampler[1] : null,
+                compileMs: performance.now() - t0 };
     this.kernels.set(type, k);
     return k;
   }
@@ -53,13 +59,83 @@ export class Renderer {
       const settings = this.device.createBuffer({ size: bytes.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
       this.device.queue.writeBuffer(settings, 0, bytes);
       const uniforms = this.device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      this.layerBuffers.push({ settings, uniforms });
+      const images = [];
+      for (const img of k.images) {
+        const file = l.values[img.name];
+        images.push({ binding: img.binding, texture: (file && await this.image(scene.id, file)) || this.placeholder() });
+      }
+      this.layerBuffers.push({ settings, uniforms, images });
     }
     this.size = null;
     if (this.timestamps) {
       this.querySet = this.device.createQuerySet({ type: "timestamp", count: 2 });
       this.queryResolve = this.device.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // Images (ImageTextures.swift): display-encoded RGBA8 with premultiplied
+  // alpha, fully mipmapped. Cached by file.
+
+  async image(sceneId, file) {
+    this.imageCache ??= new Map();
+    const key = `${sceneId}/${file}`;
+    if (!this.imageCache.has(key)) this.imageCache.set(key, this.loadImage(`scenes/${key}`));
+    return this.imageCache.get(key);
+  }
+
+  async loadImage(url) {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    // Decoded unpremultiplied, then premultiplied by the copy into the
+    // texture, as the Mac draws into a premultiplied sRGB bitmap.
+    const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "default" });
+    const w = Math.min(bmp.width, 8192), h = Math.min(bmp.height, 8192);
+    const levels = Math.floor(Math.log2(Math.max(w, h))) + 1;
+    const d = this.device;
+    const tex = d.createTexture({ size: [w, h], format: "rgba8unorm", mipLevelCount: levels,
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING });
+    d.queue.copyExternalImageToTexture({ source: bmp }, { texture: tex, premultipliedAlpha: true, colorSpace: "srgb" }, [w, h]);
+    await this.mipmaps(tex, levels);
+    return tex;
+  }
+
+  async mipmaps(tex, levels) {
+    const d = this.device;
+    if (!this.mipPipeline) {
+      const module = d.createShaderModule({ code: await loadWGSL("mipmap.wgsl") });
+      const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
+      if (errors.length) throw new Error("mipmap.wgsl: " + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
+      this.mipPipeline = d.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "mip" } });
+    }
+    const enc = d.createCommandEncoder();
+    for (let l = 1; l < levels; l++) {
+      const w = Math.max(1, tex.width >> l), h = Math.max(1, tex.height >> l);
+      const pass = enc.beginComputePass();
+      pass.setPipeline(this.mipPipeline);
+      pass.setBindGroup(0, d.createBindGroup({ layout: this.mipPipeline.getBindGroupLayout(0), entries: [
+        { binding: 0, resource: tex.createView({ baseMipLevel: l - 1, mipLevelCount: 1 }) },
+        { binding: 1, resource: tex.createView({ baseMipLevel: l, mipLevelCount: 1 }) }] }));
+      pass.dispatchWorkgroups(Math.ceil(w / 8), Math.ceil(h / 8));
+      pass.end();
+    }
+    d.queue.submit([enc.finish()]);
+  }
+
+  /// A layer with no image, or a missing file: dark grey, as on the Mac.
+  placeholder() {
+    if (!this._placeholder) {
+      this._placeholder = this.device.createTexture({ size: [1, 1], format: "rgba8unorm",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+      this.device.queue.writeTexture({ texture: this._placeholder }, new Uint8Array([24, 24, 24, 255]), { bytesPerRow: 4 }, [1, 1]);
+    }
+    return this._placeholder;
+  }
+
+  sampler() {
+    this._sampler ??= this.device.createSampler({ magFilter: "linear", minFilter: "linear", mipmapFilter: "linear",
+      addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge" });
+    return this._sampler;
   }
 
   targets(width, height) {
@@ -79,6 +155,8 @@ export class Renderer {
           { binding: 1, resource: this.textures[i % 2].createView() },
           { binding: 2, resource: { buffer: this.layerBuffers[i].uniforms } },
           { binding: 3, resource: { buffer: this.layerBuffers[i].settings } },
+          ...(k.samplerBinding != null ? [{ binding: k.samplerBinding, resource: this.sampler() }] : []),
+          ...this.layerBuffers[i].images.map((im) => ({ binding: im.binding, resource: im.texture.createView() })),
         ],
       });
     });
