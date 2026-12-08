@@ -1,0 +1,57 @@
+<script lang="ts">
+  // Loop length: chosen by the loop solver from the variety and the layers'
+  // speeds, or locked (LoopLengthControls). With the size, it's what the export will be.
+  import { estimatedBytes } from "../core/project";
+  import { isAdjusted, maxDurationLimit, minDuration, varietyLabel, varietyRange } from "../core/solver";
+  import type { Variety } from "../core/project";
+  import Icon from "../ui/Icon.svelte";
+  import type { AppState } from "./app.svelte";
+  import { sizeText } from "./format";
+
+  let { app }: { app: AppState } = $props();
+  const editor = $derived(app.editor);
+  const loop = $derived(editor.project.loop);
+  const plan = $derived(editor.plan);
+  const locked = $derived(loop.lockedDuration !== undefined);
+  const range = $derived(varietyRange(loop.variety));
+  const outside = $derived(!locked && loop.maxDuration === undefined && (plan.duration < range[0] - 1e-9 || plan.duration > range[1] + 1e-9));
+  const adjusted = $derived(editor.project.layers.filter((l) => isAdjusted(plan, l.id)));
+  /** The offered maximums, plus the project's own if it's another value (set by the assistant, say). */
+  const maxChoices = $derived([...new Set([10, 15, 20, 30, 45, ...(loop.maxDuration !== undefined ? [loop.maxDuration] : [])])].sort((a, b) => a - b));
+  const setLocked = (d: number) => editor.setLoop({ lockedDuration: Math.min(Math.max(Math.round(d * 2) / 2, minDuration), maxDurationLimit) }, "Loop Length");
+</script>
+
+<div class="loop">
+  {#if locked}
+    <div class="stepper">
+      <button class="icon-btn" title="Shorter" disabled={loop.lockedDuration! <= minDuration} onclick={() => { setLocked(loop.lockedDuration! - 0.5); editor.endEdit(); }}><Icon name="minus" size={12} /></button>
+      <button class="icon-btn" title="Longer" disabled={loop.lockedDuration! >= maxDurationLimit} onclick={() => { setLocked(loop.lockedDuration! + 0.5); editor.endEdit(); }}><Icon name="plus" size={12} /></button>
+    </div>
+  {:else}
+    <select aria-label="Length" title="Shorter about 10s, Balanced about 20s, Longer about 30s" value={loop.variety}
+      onchange={(e) => { editor.endEdit(); editor.setLoop({ variety: e.currentTarget.value as Variety }, "Loop Length"); editor.endEdit(); }}>
+      {#each ["shorter", "balanced", "longer"] as const as v (v)}<option value={v}>{varietyLabel[v]}</option>{/each}
+    </select>
+    <select aria-label="At most" title="Keeps the loop at or under this length (smaller files); speeds are adjusted to fit if needed"
+      value={loop.maxDuration === undefined ? "" : String(loop.maxDuration)}
+      onchange={(e) => { const v = e.currentTarget.value; editor.endEdit(); editor.setLoop({ maxDuration: v ? +v : undefined }, "Maximum Length"); editor.endEdit(); }}>
+      <option value="">No max</option>
+      {#each maxChoices as m (m)}<option value={String(m)}>Max {m}s</option>{/each}
+    </select>
+  {/if}
+  <span class="label tabular">Loop: {plan.duration.toFixed(1)}s, {sizeText(estimatedBytes(editor.project.export, plan.duration))}</span>
+  {#if outside}
+    <span class="muted" title={`No length in the ${varietyLabel[loop.variety]} range (${range[0].toFixed(0)}–${range[1].toFixed(0)}s) fits every layer's speed, so the loop is longer. Speed up the slow layers or lock the length.`}>(longer, to fit the speeds)</span>
+  {/if}
+  {#if adjusted.length}
+    <span class="warn-text" title={`Speed changed by more than 5% to fit the loop: ${adjusted.map((l) => l.name).join(", ")}`}><Icon name="warning" size={14} /></span>
+  {/if}
+  <button class="btn small" class:on={locked} title={locked ? "Unlock the loop length" : "Lock the loop length while editing"}
+    onclick={() => editor.setLengthLocked(!locked)}><Icon name={locked ? "lock" : "unlock"} size={13} /></button>
+</div>
+
+<style>
+  .loop { display: flex; align-items: center; gap: 8px; }
+  .stepper { display: flex; gap: 1px; background: var(--raised); border-radius: var(--radius); }
+  .label { white-space: nowrap; }
+</style>

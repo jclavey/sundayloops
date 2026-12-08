@@ -2,8 +2,8 @@
 // Grade.swift, LayerStack.swift). Plain immutable data: edits return a new
 // project, so undo can keep snapshots.
 
-import { linkedContent, makeContent, resolved, scaledMotion, images as contentImages, type LayerContent } from "./content";
-import { standardPalette, type BlendMode, type LayerType } from "./declarations";
+import { link, linkedContent, makeContent, resolved, scaledMotion, images as contentImages, type LayerContent } from "./content";
+import { findType, standardPalette, type BlendMode, type LayerType } from "./declarations";
 
 export const currentVersion = 4;
 
@@ -156,3 +156,42 @@ export function canMove(p: Project, id: string, delta: number): boolean {
   const i = indexOf(p, id);
   return i > 0 && i + delta >= 1 && i + delta < p.layers.length;
 }
+
+/** More overlays than this and the preview may stutter (export is unaffected). */
+export const softLayerLimit = 8;
+export const overLayerLimit = (p: Project) => p.layers.length - 1 > softLayerLimit;
+
+/** What File › New starts with (Project.starter): a gradient and a morphing
+ *  colour. Given a palette (the one chosen for new projects), it takes it and
+ *  its layers follow it. */
+export function starterProject(palette?: readonly string[]): Project {
+  const gradient = findTypeOrThrow("gradient"), morph = findTypeOrThrow("morph");
+  let layers: Layer[] = [
+    { ...newLayer(gradient), name: "Background" },
+    { ...newLayer(morph), name: "Morphing colour", opacity: 0.55, blendMode: "screen", seed: 7,
+      content: makeContent(morph, { colors: ["#000000", "#355979", "#CEA753"] }) },
+  ];
+  if (palette) {
+    layers = layers.map((l) => ({ ...l, content: l.content.type.params.reduce((c, spec) =>
+      spec.type.kind === "colors" ? link(c, spec.id, true, [...palette]) : c, l.content) }));
+  }
+  return { ...newProject("Untitled", layers), ...(palette ? { palette: [...palette] } : {}) };
+}
+
+function findTypeOrThrow(id: string): LayerType {
+  const t = findType(id);
+  if (!t) throw new Error(`No layer type ${id}`);
+  return t;
+}
+
+/** "1080p" */
+export const resolutionLabel = (r: Resolution) => `${resolutionSize[r][1]}p`;
+
+/** The export's file name, such as `Advent Glow 1080p60 18s.mp4` (ExportSettings.fileName). */
+export function exportFileName(p: Project, duration: number): string {
+  const secs = Math.round(duration) === duration ? String(duration) : duration.toFixed(1);
+  return `${p.name || "Untitled"} ${resolutionLabel(p.export.resolution)}${p.export.fps} ${secs}s.mp4`;
+}
+
+/** The export's size at its nominal bitrate, in bytes. */
+export const estimatedBytes = (e: ExportSettings, duration: number) => Math.trunc((bitrate(e) * duration) / 8);

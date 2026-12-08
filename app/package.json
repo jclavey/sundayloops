@@ -25,7 +25,9 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@internationalized/date": "^3.12.4",
     "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-dialog": "^2.9.0"
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "bits-ui": "^2.24.0"
   }
 }

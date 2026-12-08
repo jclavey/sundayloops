@@ -28,6 +28,9 @@ export interface PreviewStats {
   changeWorstMs: number | null;
 }
 
+/** The preview's frame rate limit while playing (Hz). */
+export const maxPreviewFps = 60;
+
 export class Preview {
   private h = 540;
   get height() { return this.h; }
@@ -50,6 +53,8 @@ export class Preview {
   private frame = 0;
   private intervals: number[] = [];
   private last = 0;
+  /** When the next frame is due while playing (0: draw at the next refresh). */
+  private due = 0;
   private lastStats = 0;
   private changes: number[] = [];
   private appliedChanges: number[] = [];
@@ -90,16 +95,44 @@ export class Preview {
 
   stop() { this.stopped = true; this.resize.disconnect(); document.removeEventListener("visibilitychange", this.onVisibility); }
 
-  /** The loop's phase now, 0 to 1. */
+  /** Plays the last second and the first second, repeatedly (Check seam). */
+  private seam = false;
+
+  /** The loop's phase now, 0 to 1. A pure function of the clock: nothing accumulates. */
   phase(duration: number, now = performance.now()): number {
-    return this.playing ? (((now - this.start) / 1000 / duration) % 1 + 1) % 1 : this.pausedPhase;
+    if (!this.playing) return this.pausedPhase;
+    const elapsed = (now - this.start) / 1000;
+    if (this.seam) {
+      const window = Math.min(1, duration / 2);
+      const t = (elapsed % (2 * window)) - window;
+      return ((t / duration + 1) % 1 + 1) % 1;
+    }
+    return ((elapsed / duration) % 1 + 1) % 1;
   }
 
   setPlaying(on: boolean, duration: number) {
     if (on === this.playing) return;
     if (!on) this.pausedPhase = this.phase(duration);
-    else this.start = performance.now() - this.pausedPhase * duration * 1000;
+    else this.start = performance.now() - (this.seam ? 0 : this.pausedPhase * duration * 1000);
     this.playing = on;
+    this.dirty = true;
+  }
+
+  get checkingSeam() { return this.seam; }
+
+  /** Check seam on or off; turning it on plays. */
+  setCheckSeam(on: boolean, duration: number) {
+    if (!on && this.seam && this.playing) this.pausedPhase = this.phase(duration);
+    this.seam = on;
+    this.playing = false;
+    this.setPlaying(true, duration);
+  }
+
+  /** Shows one phase, paused (the scrubber). */
+  scrub(phase: number) {
+    this.seam = false;
+    this.playing = false;
+    this.pausedPhase = Math.min(Math.max(phase, 0), 0.9999);
     this.dirty = true;
   }
 
@@ -122,7 +155,16 @@ export class Preview {
       }
       if (this.suspended || !this.dirty) return;
     }
+    // At most 60 frames a second while playing: the loops are 60 or 30 fps, and
+    // drawing every refresh of a 120 Hz screen doubled the GPU's work for nothing.
+    // Due times step by 1/60 s, so faster screens (144 Hz) average 60 too.
+    // The slot is taken only by a frame that is drawn: one held back because the
+    // GPU is busy draws at the next refresh, not the next slot (the Intel GPU fell
+    // from 50 to 40 fps at 1080p on a 120 Hz screen when skipped ticks used it).
+    const paced = this.playing && !this.suspended;
+    if (paced && this.due && now < this.due - 1) return;
     if (this.inFlight >= this.maxInFlight) { this.skipped++; return; }
+    this.due = paced ? Math.max((this.due || now) + 1000 / maxPreviewFps, now - 1000 / maxPreviewFps) : 0;
     this.dirty = false;
     if (this.last && this.playing) this.intervals.push(now - this.last);
     this.last = this.playing ? now : 0;

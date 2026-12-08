@@ -8,7 +8,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { encodeProject } from "../core/file";
 import type { Editor } from "../editor/editor.svelte";
-import type { Document } from "./document";
+import type { Document } from "./document.svelte";
 
 export async function checkFiles(doc: Document, editor: Editor, dir: string) {
   const out: Record<string, unknown> = {};

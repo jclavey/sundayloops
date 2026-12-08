@@ -1,95 +1,100 @@
 <script lang="ts">
-  // One setting's control, generated from its declaration.
+  // The control for one setting, chosen by its kind (ParamControl.swift).
   import type { ParamSpec } from "../core/declarations";
-  import { colors as contentColors, isLinked } from "../core/content";
+  import { colors as contentColors, image, isLinked } from "../core/content";
   import type { Layer } from "../core/project";
+  import { displayName } from "../files/assets";
+  import Icon from "../ui/Icon.svelte";
+  import Menu from "../ui/Menu.svelte";
+  import Segmented from "../ui/Segmented.svelte";
+  import Slider from "../ui/Slider.svelte";
+  import Switch from "../ui/Switch.svelte";
+  import ColorWells from "./ColorWells.svelte";
   import type { Editor } from "./editor.svelte";
   import { formatValue, stepFor } from "./format";
-  import { displayName } from "../files/assets";
 
-  let { editor, layer, spec }: { editor: Editor; layer: Layer; spec: ParamSpec } = $props();
+  let { editor, layer, spec, disabled = false, chooseImage }: {
+    editor: Editor; layer: Layer; spec: ParamSpec; disabled?: boolean; chooseImage?: () => Promise<string | undefined>;
+  } = $props();
 
   const value = $derived(layer.content.params[spec.id]);
   const set = (v: number | string | string[] | boolean) => editor.setSetting(layer.id, spec.id, v, spec.label);
   const done = () => editor.endEdit();
+  const once = (v: number | string | string[] | boolean) => { done(); set(v); done(); };
   const t = $derived(spec.type);
+  const id = $derived(`${layer.id}-${spec.id}`);
 </script>
 
-<div class="row">
-  <label for={`${layer.id}-${spec.id}`}>{spec.label}</label>
-  {#if t.kind === "number"}
-    <div class="slider">
-      <input id={`${layer.id}-${spec.id}`} type="range" min={t.min} max={t.max} step={stepFor(t.format)}
-        value={value as number} oninput={(e) => set(+e.currentTarget.value)} onchange={done} />
-      <span class="value">{formatValue(t.format, value as number)}</span>
-    </div>
-  {:else if t.kind === "signedSpeed"}
-    {@const v = value as number}
-    <div class="stack">
-      <select id={`${layer.id}-${spec.id}`} value={v === 0 ? "still" : v > 0 ? "a" : "b"}
-        onchange={(e) => { const d = e.currentTarget.value; set(d === "still" ? 0 : (d === "a" ? 1 : -1) * Math.max(Math.abs(v), t.min)); done(); }}>
-        <option value="still">Still</option>
-        <option value="a">{t.directions[0]}</option>
-        <option value="b">{t.directions[1]}</option>
-      </select>
-      {#if v !== 0}
-        <div class="slider">
-          <input type="range" min={t.min} max={t.max} step={stepFor(t.format)} value={Math.abs(v)}
-            oninput={(e) => set(Math.sign(v) * +e.currentTarget.value)} onchange={done} />
-          <span class="value">{formatValue(t.format, Math.abs(v))}</span>
-        </div>
-      {/if}
-    </div>
-  {:else if t.kind === "choice"}
-    <select id={`${layer.id}-${spec.id}`} value={value as string} onchange={(e) => { set(e.currentTarget.value); done(); }}>
-      {#each t.choices as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
-    </select>
-  {:else if t.kind === "toggle"}
-    <input id={`${layer.id}-${spec.id}`} type="checkbox" checked={value as boolean} onchange={(e) => { set(e.currentTarget.checked); done(); }} />
-  {:else if t.kind === "image"}
-    <select id={`${layer.id}-${spec.id}`} value={value as string} onchange={async (e) => {
-        const sel = e.currentTarget, v = sel.value;
-        if (v === "__import__") {
-          sel.value = value as string;
-          const name = await editor.importImage?.();
-          if (name) { set(name); done(); }
-        } else { set(v); done(); }
-      }}>
-      <option value="">None</option>
-      {#each editor.assetNames as a (a)}<option value={a}>{displayName(a)}</option>{/each}
-      {#if value && !editor.assetNames.includes(value as string)}<option value={value as string}>{displayName(value as string)} (missing)</option>{/if}
-      {#if editor.importImage}<option value={"__import__"}>Import image…</option>{/if}
-    </select>
-  {:else if t.kind === "colors"}
-    {@const linked = isLinked(layer.content, spec.id)}
-    {@const cs = contentColors(layer.content, spec.id, [...editor.project.palette])}
-    <div class="stack">
-      <label class="check"><input type="checkbox" checked={linked} onchange={(e) => editor.linkColors(layer.id, spec.id, e.currentTarget.checked)} /> Follow palette</label>
-      <div class="swatches">
-        {#each cs as c, i (i)}
-          <input type="color" value={c.toLowerCase()} disabled={linked}
-            oninput={(e) => { const next = [...cs]; next[i] = e.currentTarget.value.toUpperCase(); set(next); }} onchange={done} />
-        {/each}
-        {#if !linked && cs.length < t.max}
-          <button class="small" onclick={() => { set([...cs, cs[cs.length - 1]]); done(); }} title="Add a colour">+</button>
-        {/if}
-        {#if !linked && cs.length > t.min}
-          <button class="small" onclick={() => { set(cs.slice(0, -1)); done(); }} title="Remove the last colour">−</button>
-        {/if}
-      </div>
-    </div>
+{#if t.kind === "number"}
+  <Slider {id} label={spec.label} value={value as number} min={t.min} max={t.max} step={stepFor(t.format)} {disabled}
+    text={formatValue(t.format, value as number)} input={set} change={done} />
+{:else if t.kind === "signedSpeed"}
+  {@const v = value as number}
+  <Segmented label={spec.label} {disabled} value={v === 0 ? 0 : v > 0 ? 1 : -1}
+    options={[{ value: 0, label: "Still" }, { value: 1, label: t.directions[0] }, { value: -1, label: t.directions[1] }]}
+    change={(d) => once(d * (v !== 0 ? Math.abs(v) : t.min + (t.max - t.min) / 5))} />
+  {#if v !== 0}
+    <Slider {id} label={spec.label} value={Math.abs(v)} min={t.min} max={t.max} step={stepFor(t.format)} {disabled}
+      text={formatValue(t.format, Math.abs(v))} input={(x) => set(Math.sign(v) * x)} change={done} />
   {/if}
-</div>
+{:else if t.kind === "choice"}
+  {#if t.choices.length <= 3}
+    <div class="labelled"><span>{spec.label}</span>
+      <Segmented label={spec.label} {disabled} value={value as string} options={t.choices.map((c) => ({ value: c.id, label: c.label }))} change={(c) => once(c)} /></div>
+  {:else}
+    <div class="labelled"><label for={id}>{spec.label}</label>
+      <select {id} {disabled} value={value as string} onchange={(e) => once(e.currentTarget.value)}>
+        {#each t.choices as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
+      </select></div>
+  {/if}
+{:else if t.kind === "toggle"}
+  <label class="check"><input type="checkbox" {disabled} checked={value as boolean} onchange={(e) => once(e.currentTarget.checked)} /> {spec.label}</label>
+{:else if t.kind === "colors"}
+  {@const linked = isLinked(layer.content, spec.id)}
+  {@const cs = contentColors(layer.content, spec.id, [...editor.project.palette])}
+  <div class="colour-head">
+    <span>{spec.label}</span>
+    <span class="caption">Palette</span>
+    <Switch label="Follow the palette" checked={linked} {disabled} change={(on) => editor.linkColors(layer.id, spec.id, on)}
+      title="Follow the project palette. Turn off to choose this layer's own colours." />
+  </div>
+  {#if linked}
+    <div class="swatches" title="From the palette (Project tab). Turn off Palette to choose this layer's own colours.">
+      {#each cs as c, i (i)}<span class="swatch" style:background={c}></span>{/each}
+    </div>
+  {:else}
+    <ColorWells colors={cs} min={t.min} max={t.max} {disabled} input={set} change={done} />
+  {/if}
+{:else if t.kind === "image"}
+  {@const name = image(layer.content, spec.id)}
+  {@const others = editor.assetNames.filter((a) => a !== name)}
+  <div class="image-head">
+    <span>{spec.label}</span>
+    <span class="spacer"></span>
+    {#if name}<button class="btn small" {disabled} onclick={() => once("")}>Clear</button>{/if}
+    {#if others.length}
+      <Menu class="btn small" title="Use an image already in this project" {disabled} align="end"
+        entries={() => others.map((a) => ({ label: displayName(a), action: () => once(a) }))}><Icon name="image" size={13} /></Menu>
+    {/if}
+    {#if chooseImage}
+      <button class="btn small" {disabled} onclick={async () => { const n = await chooseImage(); if (n) once(n); }}>{name ? "Replace…" : "Choose…"}</button>
+    {/if}
+  </div>
+  {#if name}
+    <div class="caption file" title={name}>{displayName(name)}</div>
+    {#if !editor.assetNames.includes(name)}<div class="caption warn-text">Missing from this project's assets.</div>{/if}
+  {:else}
+    <div class="caption">No image chosen. You can also drop one on the window.</div>
+  {/if}
+{/if}
 
 <style>
-  .row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; margin: 0.3rem 0; }
-  label { color: #aaa; }
-  .slider { display: flex; align-items: center; gap: 0.5rem; }
-  .slider input { flex: 1; min-width: 0; }
-  .value { flex: none; width: 3.8rem; text-align: right; font-variant-numeric: tabular-nums; color: #ddd; }
-  .stack { display: flex; flex-direction: column; gap: 0.3rem; }
-  .swatches { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
-  input[type="color"] { width: 2.2rem; height: 1.6rem; padding: 0; border: 1px solid #444; background: none; }
-  .check { display: flex; gap: 0.3rem; align-items: center; }
-  .small { width: 1.6rem; height: 1.6rem; padding: 0; }
+  .labelled { display: flex; flex-direction: column; gap: 4px; }
+  .check { display: flex; gap: 0.45rem; align-items: center; }
+  .colour-head, .image-head { display: flex; align-items: center; gap: 6px; }
+  .colour-head > span:first-child { flex: 1; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatch { width: 34px; height: 20px; border-radius: 4px; box-shadow: 0 0 0 1px #ffffff33 inset; }
+  .spacer { flex: 1; }
+  .file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -4px; }
 </style>

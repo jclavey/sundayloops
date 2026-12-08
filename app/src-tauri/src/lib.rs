@@ -8,13 +8,16 @@
 // query-string form. Results are written to SUNDAYLOOPS_RESULTS (by default
 // app/results when built here, else Documents/SundayLoops Check Results),
 // and the app quits when SUNDAYLOOPS_QUIT is set. On Windows,
-// SUNDAYLOOPS_GPU=high or low asks WebView2 for that GPU.
+// the app asks WebView2 for the discrete GPU; SUNDAYLOOPS_GPU=low asks for
+// the integrated one, and SUNDAYLOOPS_GPU=system leaves it to Windows.
 
+#[cfg(target_os = "macos")]
+mod mac_quit;
 mod files;
 mod scope;
 
 use std::path::{Path, PathBuf};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 use scope::Scope;
@@ -80,7 +83,11 @@ fn examples(app: &tauri::AppHandle) -> PathBuf {
 fn examples_dir(app: tauri::AppHandle) -> String { examples(&app).to_string_lossy().into() }
 
 #[tauri::command]
-fn quit(app: tauri::AppHandle) { app.exit(0); }
+fn quit(app: tauri::AppHandle) {
+    #[cfg(target_os = "macos")]
+    mac_quit::allow();
+    app.exit(0);
+}
 
 // MARK: Dialogs. The path the user picks is allowed (scope.rs) before the page gets it.
 
@@ -94,18 +101,26 @@ fn picked(scope: &Scope, path: Option<tauri_plugin_dialog::FilePath>, extension:
     scope.allow_picked(&p).map(|p| p.to_string_lossy().into())
 }
 
+/// A dialog starting in `directory`, if it's given and still there.
+fn in_folder<R: tauri::Runtime>(d: tauri_plugin_dialog::FileDialogBuilder<R>, directory: Option<String>) -> tauri_plugin_dialog::FileDialogBuilder<R> {
+    match directory.map(PathBuf::from) {
+        Some(dir) if dir.is_dir() => d.set_directory(dir),
+        _ => d,
+    }
+}
+
 /// Open: a project file, or project JSON.
 #[tauri::command]
-async fn pick_project(window: tauri::Window, scope: tauri::State<'_, Scope>) -> Result<Option<String>, ()> {
-    let path = window.dialog().file().set_parent(&window)
+async fn pick_project(window: tauri::Window, scope: tauri::State<'_, Scope>, directory: Option<String>) -> Result<Option<String>, ()> {
+    let path = in_folder(window.dialog().file().set_parent(&window), directory)
         .add_filter("SundayLoops project", &["sundayloop", "json"]).blocking_pick_file();
     Ok(picked(&scope, path, None))
 }
 
 /// Save As: a project file (the extension is added if missing).
 #[tauri::command(rename_all = "camelCase")]
-async fn pick_project_destination(window: tauri::Window, scope: tauri::State<'_, Scope>, file_name: String) -> Result<Option<String>, ()> {
-    let path = window.dialog().file().set_parent(&window).set_file_name(file_name)
+async fn pick_project_destination(window: tauri::Window, scope: tauri::State<'_, Scope>, file_name: String, directory: Option<String>) -> Result<Option<String>, ()> {
+    let path = in_folder(window.dialog().file().set_parent(&window), directory).set_file_name(file_name)
         .add_filter("SundayLoops project", &["sundayloop"]).blocking_save_file();
     Ok(picked(&scope, path, Some("sundayloop")))
 }
@@ -114,16 +129,40 @@ async fn pick_project_destination(window: tauri::Window, scope: tauri::State<'_,
 #[tauri::command]
 async fn pick_image(window: tauri::Window, scope: tauri::State<'_, Scope>) -> Result<Option<String>, ()> {
     let path = window.dialog().file().set_parent(&window)
-        .add_filter("Images", &["png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp"]).blocking_pick_file();
+        .add_filter("Images", &["png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"]).blocking_pick_file();
     Ok(picked(&scope, path, None))
 }
 
 /// Where to export a movie (the extension is added if missing).
 #[tauri::command(rename_all = "camelCase")]
-async fn pick_movie_destination(window: tauri::Window, scope: tauri::State<'_, Scope>, file_name: String) -> Result<Option<String>, ()> {
-    let path = window.dialog().file().set_parent(&window).set_file_name(file_name)
+async fn pick_movie_destination(window: tauri::Window, scope: tauri::State<'_, Scope>, file_name: String, directory: Option<String>) -> Result<Option<String>, ()> {
+    let path = in_folder(window.dialog().file().set_parent(&window), directory).set_file_name(file_name)
         .add_filter("MPEG-4 video", &["mp4"]).blocking_save_file();
     Ok(picked(&scope, path, Some("mp4")))
+}
+
+/// Shows a file in Finder or Explorer (after an export).
+#[tauri::command]
+fn reveal_file(scope: tauri::State<'_, Scope>, path: String) -> Result<(), String> {
+    scope.check(&path)?;
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let r = std::process::Command::new("xdg-open").arg(Path::new(&path).parent().unwrap_or(Path::new("."))).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Files dropped on the window: project files, project JSON and images are
+/// allowed (as if picked in a dialog), then handed to the page.
+fn dropped(window: &tauri::Window, paths: &[PathBuf]) {
+    const KINDS: &[&str] = &["sundayloop", "json", "png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"];
+    let scope = window.state::<Scope>();
+    let allowed: Vec<String> = paths.iter()
+        .filter(|p| p.is_file() && p.extension().is_some_and(|e| KINDS.iter().any(|k| e.eq_ignore_ascii_case(k))))
+        .filter_map(|p| scope.allow_picked(p)).map(|p| p.to_string_lossy().into()).collect();
+    let _ = window.emit("files-dropped", allowed);
 }
 
 /// The scope at launch: the app's own folders, the examples, the files picked before, and check mode's paths.
@@ -146,6 +185,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            mac_quit::install(app.handle().clone());
             app.manage(make_scope(app.handle()));
             // The window is made here (create: false in tauri.conf.json) so WebView2 can be given a GPU.
             let config = app.config().app.windows[0].clone();
@@ -155,22 +196,27 @@ pub fn run() {
             {
                 // Tauri's own default arguments, plus the GPU asked for.
                 let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection");
+                // The discrete GPU unless asked otherwise: WebView2 otherwise picks the integrated
+                // one, several times slower (PLAN: "pass it by default"). "system" leaves it to Windows.
                 match var("SUNDAYLOOPS_GPU").as_str() {
-                    "high" => args.push_str(" --force_high_performance_gpu"),
                     "low" => args.push_str(" --force_low_power_gpu"),
-                    _ => {}
+                    "system" => {}
+                    _ => args.push_str(" --force_high_performance_gpu"),
                 }
                 builder = builder.additional_browser_args(&args);
             }
             builder.build()?;
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event { dropped(window, paths); }
+        })
         .invoke_handler(tauri::generate_handler![
-            run_config, save_result, save_result_bytes, quit, examples_dir,
+            run_config, save_result, save_result_bytes, quit, examples_dir, reveal_file,
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
-            files::user_folders, files::file_exists, files::trash_file
+            files::user_folders, files::file_exists, files::trash_file, files::read_thumbnail
         ])
         .run(tauri::generate_context!())
         .expect("error while running SundayLoops");

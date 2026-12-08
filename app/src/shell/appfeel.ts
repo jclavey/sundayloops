@@ -2,7 +2,8 @@
 // (WebView2 on Windows, WebKit on the Mac and iPad):
 //
 // - No browser context menu. Text fields get the app's own (Cut, Copy, Paste,
-//   Select All) through Tauri's native menu; everything else gets none.
+//   Select All) through Tauri's native menu; the layer list and the preset
+//   gallery have their own; everything else gets none.
 // - Browser keys do nothing: reload (F5, Ctrl/Cmd+R), find (Ctrl+F, F3, Ctrl+G),
 //   print, view source, history, downloads, caret browsing (F7), dev tools
 //   (F12), back and forward (Alt+arrows, the mouse's back and forward buttons)
@@ -30,9 +31,16 @@ function blockedKey(e: KeyboardEvent): boolean {
   return false;
 }
 
-/** Keys the app's own menus use (menus.svelte.ts): left for the menu to handle. */
-const menuKeys = new Set(["n", "o", "s", "e", "i", "d", "z", "q", ...(/Mac/.test(navigator.platform) ? ["h"] : [])]);   // Cmd+H hides on the Mac
-function isMenuKey(e: KeyboardEvent) { return menuKeys.has(e.key.toLowerCase()); }
+/** Key combinations the app's own menus use (menus.svelte.ts), with Cmd or Ctrl: left for the menu to handle. */
+const menuCombos = new Set(["n", "shift+n", "o", "s", "shift+s", "e", "i", "d", "z", "shift+z", "q", "l", "]", "[", "shift+h", "alt+r",
+  "backspace", ...(/Mac/.test(navigator.platform) ? ["h"] : [])]);   // Cmd+H hides on the Mac
+/** The key as the menus name it: by position for letters (Alt changes e.key on the Mac). */
+function comboOf(e: KeyboardEvent) {
+  const c = e.code;
+  const key = c.startsWith("Key") ? c.slice(3).toLowerCase() : c === "BracketLeft" ? "[" : c === "BracketRight" ? "]" : c === "Backspace" ? "backspace" : e.key.toLowerCase();
+  return `${e.shiftKey ? "shift+" : ""}${e.altKey ? "alt+" : ""}${key}`;
+}
+function isMenuKey(e: KeyboardEvent) { return menuCombos.has(comboOf(e)); }
 
 let installed = false;
 
@@ -56,6 +64,8 @@ export function installAppFeel() {
   }, { capture: true });
 
   window.addEventListener("contextmenu", (e) => {
+    // The app's own context menus (ui/ContextMenu.svelte) handle it themselves.
+    if (e.target instanceof Element && e.target.closest("[data-app-context]")) return;
     e.preventDefault();
     if (isEditable(e.target)) void editMenu(e.target);
   }, { capture: true });

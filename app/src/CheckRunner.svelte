@@ -25,10 +25,11 @@
   }
 
   async function runOne(test: string, sceneName: string, q: URLSearchParams) {
-    const scene = await T.loadScene(sceneName);
     say(`${test} (${sceneName})…`);
     let result: Record<string, unknown>;
     try {
+      // The hash check needs no scene (and the interface kit's build has none).
+      const scene = test === "hash" ? null : await T.loadScene(sceneName);
       // Parity's PNGs aren't saved here: the figures are what count.
       const noPost = async () => {};
       switch (test) {

@@ -34,3 +34,7 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Already in the tree through Tauri: used to ask before a system Quit (mac_quit.rs).
+objc2 = "0.6"
