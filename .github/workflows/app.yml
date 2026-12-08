@@ -1,12 +1,14 @@
-# The Tauri app (app/): type check, tests and a release build, on the Mac
-# (universal) and Windows (x64, with an NSIS installer). The builds are kept
-# as artifacts for a week. The renderer checks need a GPU and run by hand
-# (check mode), not here.
+# The Tauri app (app/): type check and tests on the Mac and Windows, for pull
+# requests and pushes to main. The release builds (Mac universal, Windows x64
+# with an NSIS installer) run only for pushes to main, or when started by hand
+# (Actions > App > Run workflow, on any branch), to save CI time. The builds
+# are kept as artifacts for a week. The renderer checks need a GPU and run by
+# hand (check mode), not here.
 name: App
 
 on:
   push:
-    branches: [main, "milestone-s/**"]
+    branches: [main]
     paths: ["app/**", ".github/workflows/app.yml"]
   pull_request:
     paths: ["app/**", ".github/workflows/app.yml"]
@@ -19,6 +21,9 @@ concurrency:
 defaults:
   run:
     working-directory: app
+
+env:
+  BUILD: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 jobs:
   build:
@@ -65,14 +70,16 @@ jobs:
         run: cargo test --lib --manifest-path src-tauri/Cargo.toml
 
       - name: Build
+        if: env.BUILD == 'true'
         run: ${{ matrix.build }}
 
       - name: Zip the Mac app
-        if: matrix.name == 'mac'
+        if: env.BUILD == 'true' && matrix.name == 'mac'
         working-directory: ${{ matrix.output }}
         run: ditto -c -k --keepParent SundayLoops.app SundayLoops-mac.zip && du -h SundayLoops-mac.zip
 
       - uses: actions/upload-artifact@v4
+        if: env.BUILD == 'true'
         with:
           name: SundayLoops-${{ matrix.name }}
           path: |
