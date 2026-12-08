@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "B9F7DDBB-299E-4CF7-9487-C02F24EF3B9D",
+      "id" : "A41C67E0-545B-40D8-98AE-121536D775EA",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -56,7 +56,7 @@
         },
         "type" : "bokeh"
       },
-      "id" : "B8723A6B-9569-41E5-9A45-581C96970CDB",
+      "id" : "2E96DE38-A6DD-40B3-8ECC-741400530BF8",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Bokeh",
@@ -81,7 +81,7 @@
         },
         "type" : "dust"
       },
-      "id" : "B07621C0-051F-488F-A5D5-325CD57FB660",
+      "id" : "84ED758D-D3A0-4DAB-9E4F-6C2E39C0AA14",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Dust",

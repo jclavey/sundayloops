@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "AD6410C7-CB64-4C65-AB79-CE9BD827805A",
+      "id" : "F5A6E7D8-ED46-460F-8BD3-B4AF54949BEC",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -52,7 +52,7 @@
         },
         "type" : "stars"
       },
-      "id" : "66E43630-7AEE-4AE0-9EE8-BC3A1699591E",
+      "id" : "D2E1B8EE-1A3B-4DC4-B294-1A6F7F0AB9E4",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Starfield",
@@ -75,7 +75,7 @@
         },
         "type" : "aurora"
       },
-      "id" : "58D95871-6809-4835-92AB-B6A709BAEC8F",
+      "id" : "946CED08-85AD-49E9-95F8-ECA1CE03896D",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Aurora \/ silk waves",

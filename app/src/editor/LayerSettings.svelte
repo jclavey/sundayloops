@@ -6,7 +6,6 @@
   import type { Layer } from "../core/project";
   import type { Editor } from "./editor.svelte";
   import ParamControl from "./ParamControl.svelte";
-  import { renderableTypes } from "../render/renderer";
 
   let { editor, layer }: { editor: Editor; layer: Layer } = $props();
   const isBackground = $derived(editor.project.layers[0]?.id === layer.id);
@@ -14,9 +13,6 @@
 </script>
 
 <h2>{layer.content.type.name}</h2>
-{#if !renderableTypes.has(layer.content.type.id)}
-  <p class="note">This layer type isn't drawn yet in this version, so it doesn't show in the preview.</p>
-{/if}
 <section>
   <div class="row"><label for="layer-name">Name</label>
     <input id="layer-name" value={layer.name} oninput={(e) => editor.setLayer(layer.id, { name: e.currentTarget.value }, "Rename Layer")} onchange={() => editor.endEdit()} /></div>

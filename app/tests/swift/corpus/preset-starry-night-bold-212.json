@@ -20,63 +20,63 @@
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "drift" : 0.40911031961441036,
-          "points" : 11,
-          "softness" : 0.42,
-          "speed" : 0.018469943546248466
+          "drift" : 0.14622912406921387,
+          "points" : 4,
+          "softness" : 0.8026662921905517,
+          "speed" : 0.031052410428775393
         },
         "type" : "mesh"
       },
-      "id" : "6B0CF82A-E08A-4608-A490-79D9D95EB944",
+      "id" : "9CB495A4-F161-453A-8CF9-BCAEFA8A55C3",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 1549712868
+      "seed" : 3302140659
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "contrast" : 2.1105775547027585,
+          "contrast" : 2.085972385406494,
           "image" : "",
-          "scale" : 3.5484995794296266,
+          "scale" : 0.8700000000000001,
           "source" : "colors",
-          "speed" : 0.03166016924830607,
-          "warp" : 1.2735344886779785
+          "speed" : 0.02341494081433578,
+          "warp" : 1.231586742401123
         },
         "type" : "morph"
       },
-      "id" : "16178560-0642-47C8-A51E-7D1AB44336EA",
+      "id" : "A3ACCF16-F53B-4FE8-B457-0A2AC52E0D4D",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
-      "opacity" : 0.25,
-      "seed" : 2981791954
+      "opacity" : 0.4733036637306213,
+      "seed" : 2987336094
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 324,
+          "angle" : 254,
           "colors" : "palette",
-          "density" : 335,
-          "depth" : 0.9,
-          "glint" : 0.67340407371521,
-          "size" : 0.003696116313934326,
-          "sizeVariety" : 0.9,
-          "speed" : 0.02633793357994261,
-          "twinkle" : 0.5676865816116333
+          "density" : 118,
+          "depth" : 0.3186322689056396,
+          "glint" : 0.9,
+          "size" : 0.004060936079025268,
+          "sizeVariety" : 0.7939764022827149,
+          "speed" : 0.05328375188487864,
+          "twinkle" : 0.5417157888412476
         },
         "type" : "stars"
       },
-      "id" : "2A74AB0F-07E3-4235-AF2B-1DE49E1E706E",
+      "id" : "434C4C8F-447C-43F0-B3A0-839FBF261075",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Starfield",
       "opacity" : 1,
-      "seed" : 3126328363
+      "seed" : 1483436588
     }
   ],
   "loop" : {

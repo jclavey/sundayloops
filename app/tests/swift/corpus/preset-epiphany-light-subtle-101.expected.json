@@ -3,570 +3,591 @@
   "plans" : [
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
-      "frameCount" : 470,
+      "frameCount" : 427,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.000689835532075
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.9994241353617338
       },
       "variant" : "as saved"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
-      "frameCount" : 470,
+      "frameCount" : 427,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.000689835532075
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.9994241353617338
       },
       "variant" : "shorter"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 24,
-      "frameCount" : 941,
+      "frameCount" : 854,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99962640318825757
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.9994241353617338
       },
       "variant" : "longer"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
       "frameCount" : 288,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.6330702177085945
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.4817850895814597
       },
       "variant" : "max 12"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
       "frameCount" : 360,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.3064561741668757
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.1854280716651677
       },
       "variant" : "longer, max 15"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
       "frameCount" : 175,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2.6875669868575729
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2.4385948902826304
       },
       "variant" : "locked 7.3"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
       "frameCount" : 1440,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "variant" : "intensity 0"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 24,
-      "frameCount" : 1176,
+      "frameCount" : 1067,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118043
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99989246907090035
       },
       "variant" : "intensity 0.4"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 24,
-      "frameCount" : 576,
+      "frameCount" : 533,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.0206688860678717
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0008304545015487
       },
       "variant" : "intensity 1.6"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 24,
-      "frameCount" : 470,
+      "frameCount" : 427,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.000689835532075
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.9994241353617338
       },
       "variant" : "intensity 2"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
-      "frameCount" : 490,
+      "frameCount" : 445,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99895624016727613
       },
       "variant" : "as saved"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
-      "frameCount" : 490,
+      "frameCount" : 445,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99895624016727613
       },
       "variant" : "shorter"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 25,
-      "frameCount" : 980,
+      "frameCount" : 889,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0000799254768007
       },
       "variant" : "longer"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
       "frameCount" : 300,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.6330702177085945
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.4817850895814597
       },
       "variant" : "max 12"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
       "frameCount" : 375,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.3064561741668757
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.1854280716651677
       },
       "variant" : "longer, max 15"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
       "frameCount" : 183,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2.6771642913255649
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2.4291558845597696
       },
       "variant" : "locked 7.3"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
       "frameCount" : 1500,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "variant" : "intensity 0"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 25,
-      "frameCount" : 1225,
+      "frameCount" : 1111,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118043
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0003049659640815
       },
       "variant" : "intensity 0.4"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 25,
-      "frameCount" : 600,
+      "frameCount" : 556,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.0206688860678717
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99940541113857428
       },
       "variant" : "intensity 1.6"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 25,
-      "frameCount" : 490,
+      "frameCount" : 445,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99895624016727613
       },
       "variant" : "intensity 2"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
-      "frameCount" : 588,
+      "frameCount" : 533,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0008304545015487
       },
       "variant" : "as saved"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
-      "frameCount" : 588,
+      "frameCount" : 533,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0008304545015487
       },
       "variant" : "shorter"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 30,
-      "frameCount" : 1176,
+      "frameCount" : 1067,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99989246907090046
       },
       "variant" : "longer"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
       "frameCount" : 360,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.6330702177085945
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.4817850895814597
       },
       "variant" : "max 12"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
       "frameCount" : 450,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.3064561741668757
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.1854280716651677
       },
       "variant" : "longer, max 15"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
       "frameCount" : 219,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2.6844989880141283
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2.4358111061613035
       },
       "variant" : "locked 7.3"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
       "frameCount" : 1800,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "variant" : "intensity 0"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 30,
-      "frameCount" : 1470,
+      "frameCount" : 1334,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118043
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.999705082926022
       },
       "variant" : "intensity 0.4"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 30,
-      "frameCount" : 720,
+      "frameCount" : 667,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.0206688860678717
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.999705082926022
       },
       "variant" : "intensity 1.6"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 30,
-      "frameCount" : 588,
+      "frameCount" : 533,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0008304545015487
       },
       "variant" : "intensity 2"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
-      "frameCount" : 980,
+      "frameCount" : 889,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0000799254768007
       },
       "variant" : "as saved"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
-      "frameCount" : 980,
+      "frameCount" : 889,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0000799254768007
       },
       "variant" : "shorter"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 50,
-      "frameCount" : 1960,
+      "frameCount" : 1778,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0000799254768007
       },
       "variant" : "longer"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
       "frameCount" : 600,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.6330702177085945
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.4817850895814597
       },
       "variant" : "max 12"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
       "frameCount" : 750,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.3064561741668757
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.1854280716651677
       },
       "variant" : "longer, max 15"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
       "frameCount" : 365,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2.6844989880141283
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2.4358111061613035
       },
       "variant" : "locked 7.3"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
       "frameCount" : 3000,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "variant" : "intensity 0"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 50,
-      "frameCount" : 2450,
+      "frameCount" : 2223,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118043
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99985498622230728
       },
       "variant" : "intensity 0.4"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 50,
-      "frameCount" : 1200,
+      "frameCount" : 1111,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.0206688860678717
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0003049659640815
       },
       "variant" : "intensity 1.6"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 50,
-      "frameCount" : 980,
+      "frameCount" : 889,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0000799254768007
       },
       "variant" : "intensity 2"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
-      "frameCount" : 1176,
+      "frameCount" : 1067,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99989246907090046
       },
       "variant" : "as saved"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
-      "frameCount" : 1176,
+      "frameCount" : 1067,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99989246907090046
       },
       "variant" : "shorter"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 60,
-      "frameCount" : 2352,
+      "frameCount" : 2134,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99989246907090046
       },
       "variant" : "longer"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
       "frameCount" : 720,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.6330702177085945
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.4817850895814597
       },
       "variant" : "max 12"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
       "frameCount" : 900,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.3064561741668757
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.1854280716651677
       },
       "variant" : "longer, max 15"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
       "frameCount" : 438,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2.6844989880141283
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2.4358111061613035
       },
       "variant" : "locked 7.3"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
       "frameCount" : 3600,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "variant" : "intensity 0"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1
       },
       "fps" : 60,
-      "frameCount" : 2940,
+      "frameCount" : 2667,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118043
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 1.0000799254768005
       },
       "variant" : "intensity 0.4"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 60,
-      "frameCount" : 1440,
+      "frameCount" : 1334,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 1.0206688860678717
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.999705082926022
       },
       "variant" : "intensity 1.6"
     },
     {
       "cycles" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 2
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 2
       },
       "fps" : 60,
-      "frameCount" : 1176,
+      "frameCount" : 1067,
       "speedRatios" : {
-        "373D2880-FE1C-467D-B65F-7D8DD60BC27B" : 0.99983890880118031
+        "5E05DAB7-A93A-4A2B-A9A6-7C4176AF2A3C" : 0.99989246907090046
       },
       "variant" : "intensity 2"
     }
   ],
   "scene" : {
-    "duration" : 19.600000000000001,
+    "duration" : 17.783333333333335,
     "fps" : 60,
-    "frameCount" : 1176,
+    "frameCount" : 1067,
+    "grade" : {
+      "brightness" : 0,
+      "contrast" : 0,
+      "saturation" : 0,
+      "textSafeAmount" : 0,
+      "textSafeArea" : 0,
+      "tint" : [
+        0.62599347968366725,
+        0.01616269925746816,
+        0.080807757898525012,
+        0
+      ],
+      "tintAmount" : 0,
+      "vignette" : 0.29999999999999999,
+      "vignetteColor" : [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
     "layers" : [
       {
         "blendMode" : 0,
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 354986798,
+        "seed" : 1333419039,
         "shader" : "layer_gradient",
         "type" : "gradient",
         "values" : {
-          "angle" : 100,
+          "angle" : 36,
           "colors" : [
             [
               0.32098346058451954,
@@ -584,22 +605,22 @@
           "colorsCount" : 2,
           "kind" : 0,
           "loopCycles" : 0,
-          "radius" : 0.9057674617767334,
+          "radius" : 0.99239580059051513,
           "rotationSpeed" : 0,
-          "x" : 0.38990868091583253,
-          "y" : 0.52856549739837644
+          "x" : 0.51793127536773687,
+          "y" : 0.5616843557357788
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Light streaks",
-        "opacity" : 0.48018863916397092,
-        "seed" : 2908722387,
+        "opacity" : 0.51553044795989988,
+        "seed" : 3751714699,
         "shader" : "layer_streaks",
         "type" : "streaks",
         "values" : {
-          "angle" : 47,
+          "angle" : 7,
           "colors" : [
             [
               0.9397094917245522,
@@ -615,24 +636,24 @@
             ]
           ],
           "colorsCount" : 2,
-          "density" : 13,
-          "length" : 0.63214321422576902,
+          "density" : 9,
+          "length" : 0.59975337100028991,
           "loopCycles" : 1,
-          "speed" : 0.1530858852785778,
-          "thickness" : 0.0025834447383880615
+          "speed" : 0.16871542422566435,
+          "thickness" : 0.0017936602973937991
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Dust",
-        "opacity" : 0.48742265701293946,
-        "seed" : 3524418227,
+        "opacity" : 0.53614178657531741,
+        "seed" : 1836275036,
         "shader" : "layer_dust",
         "type" : "dust",
         "values" : {
-          "angle" : 62,
-          "blur" : 0.40880635261535647,
+          "angle" : 52,
+          "blur" : 0.44377835273742677,
           "colors" : [
             [
               0.9397094917245522,
@@ -648,15 +669,15 @@
             ]
           ],
           "colorsCount" : 2,
-          "density" : 185,
-          "depth" : 0.90680135726928712,
-          "lifetime" : 5.222102165222168,
+          "density" : 319,
+          "depth" : 0.84600710868835449,
+          "lifetime" : 7.281955919265747,
           "loopCycles" : 0,
-          "size" : 0.0018509121131896973,
-          "sizeVariety" : 0.73916588783264159,
-          "speed" : 0.018395598357848878,
-          "sway" : 0.0085269697189331063,
-          "twinkle" : 0.70357532501220699
+          "size" : 0.0031336436414718628,
+          "sizeVariety" : 0.59030451774597159,
+          "speed" : 0.018919844669905813,
+          "sway" : 0.01405805835723877,
+          "twinkle" : 0.54081613540649409
         }
       }
     ]

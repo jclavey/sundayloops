@@ -3,6 +3,7 @@
 // renderer does. One submit per frame, like one command buffer per frame.
 
 import { loadWGSL, settingsLayout, pack } from "./wgsl.js";
+import { imageTexture, mipBlendTexture } from "../render/images";
 
 let shared = null;   // { adapter, device, features }
 let current = null;  // the latest renderer, released when the next is made
@@ -83,6 +84,7 @@ export class Renderer {
       const images = [];
       for (const img of k.images) {
         const file = l.values[img.name];
+        if (img.name === "mipBlend") { images.push({ binding: img.binding, texture: mipBlendTexture(this.device) }); continue; }
         images.push({ binding: img.binding, texture: (file && await this.image(scene.id, file)) || this.placeholder() });
       }
       this.layerBuffers.push({ settings, uniforms, images });
@@ -107,40 +109,7 @@ export class Renderer {
 
   async loadImage(url) {
     const r = await fetch(url);
-    if (!r.ok) return null;
-    // Decoded unpremultiplied, then premultiplied by the copy into the
-    // texture, as the Mac draws into a premultiplied sRGB bitmap.
-    const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "default" });
-    const w = Math.min(bmp.width, 8192), h = Math.min(bmp.height, 8192);
-    const levels = Math.floor(Math.log2(Math.max(w, h))) + 1;
-    const d = this.device;
-    const tex = d.createTexture({ size: [w, h], format: "rgba8unorm", mipLevelCount: levels,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING });
-    d.queue.copyExternalImageToTexture({ source: bmp }, { texture: tex, premultipliedAlpha: true, colorSpace: "srgb" }, [w, h]);
-    await this.mipmaps(tex, levels);
-    return tex;
-  }
-
-  async mipmaps(tex, levels) {
-    const d = this.device;
-    if (!this.mipPipeline) {
-      const module = d.createShaderModule({ code: await loadWGSL("mipmap.wgsl") });
-      const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
-      if (errors.length) throw new Error("mipmap.wgsl: " + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
-      this.mipPipeline = d.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "mip" } });
-    }
-    const enc = d.createCommandEncoder();
-    for (let l = 1; l < levels; l++) {
-      const w = Math.max(1, tex.width >> l), h = Math.max(1, tex.height >> l);
-      const pass = enc.beginComputePass();
-      pass.setPipeline(this.mipPipeline);
-      pass.setBindGroup(0, d.createBindGroup({ layout: this.mipPipeline.getBindGroupLayout(0), entries: [
-        { binding: 0, resource: tex.createView({ baseMipLevel: l - 1, mipLevelCount: 1 }) },
-        { binding: 1, resource: tex.createView({ baseMipLevel: l, mipLevelCount: 1 }) }] }));
-      pass.dispatchWorkgroups(Math.ceil(w / 8), Math.ceil(h / 8));
-      pass.end();
-    }
-    d.queue.submit([enc.finish()]);
+    return r.ok ? imageTexture(this.device, await r.blob()) : null;
   }
 
   /// A layer with no image, or a missing file: dark grey, as on the Mac.

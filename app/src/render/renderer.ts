@@ -7,9 +7,10 @@
 // layer added, removed, moved or given another image) it rebuilds the layers,
 // keeping compiled kernels and loaded images.
 
-import type { Scene, SceneLayer } from "../core/scene";
+import type { Scene, SceneGrade, SceneLayer } from "../core/scene";
 import { loadWGSL, pack, settingsLayout, type Layout } from "./wgsl";
 import type { AssetSource } from "../files/assets";
+import { imageTexture, mipBlendTexture } from "./images";
 
 interface Kernel {
   pipeline: GPUComputePipeline;
@@ -20,10 +21,9 @@ interface Kernel {
 
 interface LayerResources { settings: GPUBuffer; uniforms: GPUBuffer; images: { binding: number; texture: GPUTexture }[] }
 
-/** The layer types that have WGSL kernels so far. */
-export const renderableTypes = new Set(["gradient", "snow", "embers", "sprites"]);
-
 let shared: Promise<GPUDevice> | null = null;
+/** The GPU in use (vendor and architecture), for the checks' results. */
+export let gpuInfo = "";
 
 export class Renderer {
   readonly device: GPUDevice;
@@ -32,7 +32,10 @@ export class Renderer {
   private imageCache = new Map<string, Promise<GPUTexture | null>>();
   private placeholderTexture?: GPUTexture;
   private samplerState?: GPUSampler;
-  private mipPipeline?: Promise<GPUComputePipeline>;
+  private gradePipeline?: GPUComputePipeline;
+  private gradeUniforms?: GPUBuffer;
+  private gradeBindGroups: GPUBindGroup[] = [];
+  private grade: SceneGrade | null = null;
 
   private layers: SceneLayer[] = [];
   private resources: LayerResources[] = [];
@@ -57,16 +60,12 @@ export class Renderer {
     shared ??= (async () => {
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
       if (!adapter) throw new Error("No WebGPU adapter");
+      gpuInfo = [adapter.info.vendor, adapter.info.architecture, adapter.info.description].filter(Boolean).join(" / ");
       const device = await adapter.requestDevice();
       device.lost.then((info) => { console.error("GPU device lost", info.reason, info.message); shared = null; });
       return device;
     })();
     return new Renderer(await shared, format);
-  }
-
-  /** Only the layers this renderer can draw (four types so far). */
-  static renderable(scene: Scene): Scene {
-    return { ...scene, layers: scene.layers.filter((l) => renderableTypes.has(l.type)) };
   }
 
   private kernel(type: string, entry: string): Promise<Kernel> {
@@ -87,17 +86,20 @@ export class Renderer {
   /** Makes `scene` current, with images from `assets`. */
   async setScene(scene: Scene, assets: AssetSource): Promise<void> {
     const gen = ++this.requested;
-    const layers = Renderer.renderable(scene).layers;
+    const layers = scene.layers;
     const shape = JSON.stringify(layers.map((l) => [l.type, Object.entries(l.values).filter(([, v]) => typeof v === "string")])) + assets.key;
     if (shape === this.shapeKey) {
-      // Same stack: new settings only.
+      // Same stack: new settings only (and the grade pass, the first time it's needed).
+      if (scene.grade && !this.gradePipeline) await this.gradeKernel();
       layers.forEach((l, i) => this.device.queue.writeBuffer(this.resources[i].settings, 0, this.packed(this.kernelFor[i], l)));
       this.layers = layers;
       this.duration = scene.duration;
+      this.grade = scene.grade;
       this.applied = gen;
       return;
     }
     const kernels = await Promise.all(layers.map((l) => this.kernel(l.type, l.shader)));
+    if (scene.grade) await this.gradeKernel();
     const resources: LayerResources[] = [];
     for (const [i, l] of layers.entries()) {
       const k = kernels[i];
@@ -107,6 +109,7 @@ export class Renderer {
       const uniforms = this.device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
       const images = [];
       for (const img of k.images) {
+        if (img.name === "mipBlend") { images.push({ binding: img.binding, texture: mipBlendTexture(this.device) }); continue; }
         const file = l.values[img.name];
         const tex = typeof file === "string" ? await this.image(assets, file) : null;
         images.push({ binding: img.binding, texture: tex ?? this.placeholder() });
@@ -117,6 +120,7 @@ export class Renderer {
     // Swap in only now, so the preview keeps drawing the old stack meanwhile.
     this.applied = gen;
     this.duration = scene.duration;
+    this.grade = scene.grade;
     this.resources.forEach((r) => { r.settings.destroy(); r.uniforms.destroy(); });
     this.layers = layers;
     this.kernelFor = kernels;
@@ -141,38 +145,27 @@ export class Renderer {
 
   private async loadImage(assets: AssetSource, name: string): Promise<GPUTexture | null> {
     const blob = await assets.load(name);
-    if (!blob) return null;
-    let bmp: ImageBitmap;
-    try { bmp = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "default" }); } catch { return null; }
-    const w = Math.min(bmp.width, 8192), h = Math.min(bmp.height, 8192);
-    const levels = Math.floor(Math.log2(Math.max(w, h))) + 1;
-    const tex = this.device.createTexture({ size: [w, h], format: "rgba8unorm", mipLevelCount: levels,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING });
-    this.device.queue.copyExternalImageToTexture({ source: bmp }, { texture: tex, premultipliedAlpha: true, colorSpace: "srgb" }, [w, h]);
-    await this.mipmaps(tex, levels);
-    return tex;
+    return blob ? imageTexture(this.device, blob) : null;
   }
 
-  /** Area-weighted, as Metal's generateMipmaps (see mipmap.wgsl). */
-  private async mipmaps(tex: GPUTexture, levels: number) {
-    const d = this.device;
-    this.mipPipeline ??= (async () => {
-      const module = d.createShaderModule({ code: await loadWGSL("mipmap.wgsl") });
-      return d.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "mip" } });
-    })();
-    const pipe = await this.mipPipeline;
-    const enc = d.createCommandEncoder();
-    for (let l = 1; l < levels; l++) {
-      const w = Math.max(1, tex.width >> l), h = Math.max(1, tex.height >> l);
-      const pass = enc.beginComputePass();
-      pass.setPipeline(pipe);
-      pass.setBindGroup(0, d.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [
-        { binding: 0, resource: tex.createView({ baseMipLevel: l - 1, mipLevelCount: 1 }) },
-        { binding: 1, resource: tex.createView({ baseMipLevel: l, mipLevelCount: 1 }) }] }));
-      pass.dispatchWorkgroups(Math.ceil(w / 8), Math.ceil(h / 8));
-      pass.end();
+  /** Every mip level of an image as the renderer loads it, as RGBA8 (for the checks). */
+  async imageLevels(assets: AssetSource, name: string): Promise<{ width: number; height: number; data: Uint8Array }[]> {
+    const tex = await this.image(assets, name);
+    if (!tex) throw new Error(`can't load ${name}`);
+    const out = [];
+    for (let l = 0; l < tex.mipLevelCount; l++) {
+      const w = Math.max(1, tex.width >> l), h = Math.max(1, tex.height >> l), row = Math.ceil((w * 4) / 256) * 256;
+      const buf = this.device.createBuffer({ size: row * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const enc = this.device.createCommandEncoder();
+      enc.copyTextureToBuffer({ texture: tex, mipLevel: l }, { buffer: buf, bytesPerRow: row }, [w, h]);
+      this.device.queue.submit([enc.finish()]);
+      await buf.mapAsync(GPUMapMode.READ);
+      const m = new Uint8Array(buf.getMappedRange()), data = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) data.set(m.subarray(y * row, y * row + w * 4), y * w * 4);
+      buf.unmap(); buf.destroy();
+      out.push({ width: w, height: h, data });
     }
-    d.queue.submit([enc.finish()]);
+    return out;
   }
 
   /** A layer with no image, or a missing file: dark grey, as on the Mac. */
@@ -211,7 +204,27 @@ export class Renderer {
         ...r.images.map((im) => ({ binding: im.binding, resource: im.texture.createView() })),
       ] });
     });
+    // The grade reads the last layer's texture and writes the other.
+    if (this.gradePipeline) {
+      this.gradeUniforms ??= this.device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      this.gradeBindGroups = [0, 1].map((from) => this.device.createBindGroup({ layout: this.gradePipeline!.getBindGroupLayout(0), entries: [
+        { binding: 0, resource: this.textures[from].createView() },
+        { binding: 1, resource: this.textures[1 - from].createView() },
+        { binding: 2, resource: { buffer: this.gradeUniforms! } },
+      ] }));
+    }
     this.bindDirty = false;
+  }
+
+  /** The grade pass (grade.wgsl), made the first time a scene has a grade. */
+  private async gradeKernel() {
+    if (this.gradePipeline) return;
+    const code = await loadWGSL("grade.wgsl", { WORKING_FORMAT: this.format });
+    const module = this.device.createShaderModule({ code, label: "grade" });
+    const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
+    if (errors.length) throw new Error("grade: " + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
+    this.gradePipeline = await this.device.createComputePipelineAsync({ layout: "auto", compute: { module, entryPoint: "grade" } });
+    this.bindDirty = true;
   }
 
   /** Frees this renderer's buffers and textures (the device and others' are kept). */
@@ -220,6 +233,26 @@ export class Renderer {
     this.textures.forEach((t) => t.destroy());
     this.imageCache.forEach((p) => void p.then((t) => t?.destroy()));
     this.resources = []; this.textures = []; this.layers = []; this.size = null; this.shapeKey = "";
+  }
+
+  /** Renders the stack at `phase` and reads it back: RGBA, rows from the top (for the checks; needs an rgba32float renderer). */
+  async readPixels(phase: number, width: number, height: number): Promise<Float32Array> {
+    if (this.format !== "rgba32float") throw new Error("readPixels needs an rgba32float renderer");
+    const enc = this.device.createCommandEncoder();
+    const tex = this.encode(phase, width, height, enc);
+    if (!tex) throw new Error("nothing to draw");
+    const rowBytes = Math.ceil((width * 16) / 256) * 256;
+    const buf = this.device.createBuffer({ size: rowBytes * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    enc.copyTextureToBuffer({ texture: tex }, { buffer: buf, bytesPerRow: rowBytes }, [width, height]);
+    this.device.queue.submit([enc.finish()]);
+    await buf.mapAsync(GPUMapMode.READ);
+    const mapped = new Uint8Array(buf.getMappedRange());
+    const out = new Float32Array(width * height * 4);
+    const bytes = new Uint8Array(out.buffer);
+    for (let y = 0; y < height; y++) bytes.set(mapped.subarray(y * rowBytes, y * rowBytes + width * 16), y * width * 16);
+    buf.unmap();
+    buf.destroy();
+    return out;
   }
 
   /** Encodes the stack at `phase`; returns the texture holding the result, or null if there's nothing to draw. */
@@ -240,7 +273,21 @@ export class Renderer {
       pass.setBindGroup(0, this.bindGroups[i]);
       pass.dispatchWorkgroups(Math.ceil(width / 16), Math.ceil(height / 16));
     });
+    const last = (this.layers.length - 1) % 2;
+    if (this.grade && this.gradePipeline) {
+      // GradeUniforms (grade.wgsl): two vec4s, size, seven scalars; 80 bytes.
+      const g = this.grade, gu = new ArrayBuffer(80), gv = new DataView(gu);
+      g.tint.forEach((x, i) => gv.setFloat32(i * 4, x, true));
+      g.vignetteColor.forEach((x, i) => gv.setFloat32(16 + i * 4, x, true));
+      [width, height, g.brightness, g.contrast, g.saturation, g.tintAmount, g.vignette, g.textSafeAmount]
+        .forEach((x, i) => gv.setFloat32(32 + i * 4, x, true));
+      gv.setUint32(64, g.textSafeArea, true);
+      this.device.queue.writeBuffer(this.gradeUniforms!, 0, gu);
+      pass.setPipeline(this.gradePipeline);
+      pass.setBindGroup(0, this.gradeBindGroups[last]);
+      pass.dispatchWorkgroups(Math.ceil(width / 16), Math.ceil(height / 16));
+    }
     pass.end();
-    return this.textures[(this.layers.length - 1) % 2];
+    return this.textures[this.grade && this.gradePipeline ? 1 - last : last];
   }
 }

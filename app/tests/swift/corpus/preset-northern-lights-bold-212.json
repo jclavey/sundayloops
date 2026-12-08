@@ -19,68 +19,68 @@
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 299,
+          "angle" : 268,
           "colors" : "palette",
           "kind" : "linear",
-          "radius" : 0.38,
+          "radius" : 1.4031824970245361,
           "rotationSpeed" : 0,
-          "x" : 0.6441616535186767,
-          "y" : 0.9
+          "x" : 0.8834638357162475,
+          "y" : 0.1
         },
         "type" : "gradient"
       },
-      "id" : "AD6410C7-CB64-4C65-AB79-CE9BD827805A",
+      "id" : "F5A6E7D8-ED46-460F-8BD3-B4AF54949BEC",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 1978995560
+      "seed" : 3681127978
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 131,
+          "angle" : 190,
           "colors" : "palette",
-          "density" : 222,
-          "depth" : 0.9,
+          "density" : 369,
+          "depth" : 0.3826633930206299,
           "glint" : 0.1,
-          "size" : 0.00132,
-          "sizeVariety" : 0.473767638206482,
-          "speed" : 0.09269809836573162,
-          "twinkle" : 0.16312484741210936
+          "size" : 0.004642827463150024,
+          "sizeVariety" : 0.9,
+          "speed" : 0.06847711555004718,
+          "twinkle" : 0.9
         },
         "type" : "stars"
       },
-      "id" : "66E43630-7AEE-4AE0-9EE8-BC3A1699591E",
+      "id" : "D2E1B8EE-1A3B-4DC4-B294-1A6F7F0AB9E4",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Starfield",
-      "opacity" : 0.5337559103965759,
-      "seed" : 1967357094
+      "opacity" : 0.4406202435493469,
+      "seed" : 1408129920
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "bands" : 3,
+          "bands" : 5,
           "colors" : "palette",
-          "height" : 0.23275946617126464,
-          "look" : "aurora",
-          "softness" : 0.905,
-          "speed" : 0.037849595147144054,
-          "thickness" : 0.1327513082027435,
-          "waves" : 2.091652727127075,
-          "y" : 0.8200000000000001
+          "height" : 0.3250572681427002,
+          "look" : "silk",
+          "softness" : 0.5703104126453399,
+          "speed" : 0.043905276408296244,
+          "thickness" : 0.1386721894741058,
+          "waves" : 2.189571723937988,
+          "y" : 0.6386360168457031
         },
         "type" : "aurora"
       },
-      "id" : "58D95871-6809-4835-92AB-B6A709BAEC8F",
+      "id" : "946CED08-85AD-49E9-95F8-ECA1CE03896D",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Aurora \/ silk waves",
-      "opacity" : 0.4207323431968689,
-      "seed" : 2214815956
+      "opacity" : 0.8107632994651794,
+      "seed" : 2419648927
     }
   ],
   "loop" : {

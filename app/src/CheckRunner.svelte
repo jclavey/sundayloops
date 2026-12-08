@@ -6,6 +6,9 @@
   import { onMount } from "svelte";
   // @ts-ignore: still the WebGPU spike's JavaScript.
   import * as T from "./checks/tests.js";
+  import { runCorpus } from "./checks/corpus";
+  import { gpuInfo, Renderer } from "./render/renderer";
+  import { folderAssets } from "./files/assets";
 
   type RunConfig = { run: string; scenes: string; args: string; quit: boolean };
 
@@ -56,8 +59,35 @@
     const cfg = await invoke<RunConfig>("run_config");
     if (!cfg.run) { say("Nothing to run: set SUNDAYLOOPS_RUN (and SUNDAYLOOPS_SCENES)."); return; }
     const q = new URLSearchParams(cfg.args);
-    for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
-      for (const t of cfg.run.split(",")) await runOne(t, sc, q);
+    const tests = cfg.run.split(",");
+    // The corpus checks run once over every scene (or those whose names contain one of SUNDAYLOOPS_SCENES).
+    for (const t of tests.filter((t) => t === "match" || t === "loops")) {
+      const filter = cfg.scenes ? cfg.scenes.split(",") : [];
+      // pictures=1: failing frames are saved as PNGs beside the results.
+      const picture = q.get("pictures") ? async (name: string, png: Blob) => {
+        await invoke("save_result_bytes", await png.arrayBuffer(), { headers: { name: encodeURIComponent(`${prefix}-${name}`) } });
+      } : null;
+      const result = await runCorpus(t as "match" | "loops", q.get("scenes") ?? "", filter, say, picture);
+      await save(`${t}.json`, { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
+      say(`${t}: ${result.scenes - result.failed.length} of ${result.scenes} pass${result.failed.length ? `; failed: ${result.failed.join(", ")}` : ""}`);
+    }
+    // mips: an image's mip levels as the renderer makes them (image=<file>), to compare with Metal's.
+    if (tests.includes("mips")) {
+      const file = q.get("image") ?? "";
+      const cut = Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\"));
+      const r = await Renderer.create("rgba32float");
+      const levels = await r.imageLevels(await folderAssets(file.slice(0, cut)), file.slice(cut + 1));
+      for (const [l, lv] of levels.entries()) {
+        await invoke("save_result_bytes", lv.data, { headers: { name: encodeURIComponent(`${prefix}-level-${l}-${lv.width}x${lv.height}.rgba`) } });
+      }
+      say(`mips: ${levels.length} levels saved`);
+    }
+    // The WebGPU spike's checks, per scene (its own renderer and scenes).
+    const spikeTests = tests.filter((t) => t !== "match" && t !== "loops" && t !== "mips");
+    if (spikeTests.length) {
+      for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
+        for (const t of spikeTests) await runOne(t, sc, q);
+      }
     }
     await save("done.json", { run: cfg.run, scenes: cfg.scenes, at: new Date().toISOString() });
     say("done");

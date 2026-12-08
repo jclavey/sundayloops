@@ -23,31 +23,9 @@ struct SpritesParams {
 // and binds one shared sampler (linear, mipmapped, clamp to edge) at 4.
 @group(0) @binding(4) var imageSampler: sampler;
 @group(0) @binding(5) var sprite: texture_2d<f32>;
+@group(0) @binding(6) var mipBlend: texture_2d<f32>;   // for sample_clamp_to_zero (common.wgsl)
 
-// Metal samples sprites with clamp_to_zero: outside the image is transparent,
-// so bilinear filtering fades the edge texels to nothing across half a texel.
-// WebGPU has no border colour. Clamping to the edge and scaling by the part of
-// the filter inside the image is the same thing, exactly, but per mip level
-// (each has its own whole-texel size), so the two levels trilinear filtering
-// blends are sampled separately.
-// Away from the border the hardware's own trilinear sample is used, since its
-// filtering precision is what Metal's has too.
-fn inside_level(uv: vec2f, level: u32) -> f32 {
-    let inside = saturate(min(uv, 1.0 - uv) * vec2f(textureDimensions(sprite, level)) + 0.5);
-    return inside.x * inside.y;
-}
-
-fn sample_clamp_to_zero(uv: vec2f, lod: f32) -> vec4f {
-    let top = textureNumLevels(sprite) - 1u;
-    let l = clamp(lod, 0.0, f32(top));
-    let l0 = u32(floor(l));
-    let l1 = min(l0 + 1u, top);
-    let in0 = inside_level(uv, l0);
-    let in1 = inside_level(uv, l1);
-    if (in0 >= 1.0 && in1 >= 1.0) { return textureSampleLevel(sprite, imageSampler, uv, l); }
-    return mix(textureSampleLevel(sprite, imageSampler, uv, f32(l0)) * in0,
-               textureSampleLevel(sprite, imageSampler, uv, f32(l1)) * in1, l - f32(l0));
-}
+// Sampled with clamp_to_zero, as Metal does (sample_clamp_to_zero in common.wgsl).
 
 // Sprites have their own colours: the image's, or the image times the layer's
 // colour picked for this particle. Coverage is the image's alpha. This
@@ -73,7 +51,7 @@ fn particle_shade(q: Particle, lab: vec3f) -> vec4f {
     if (aspect >= 1.0) { uv = vec2f(local.x + 0.5, 0.5 - local.y * aspect); }
     else { uv = vec2f(local.x / aspect + 0.5, 0.5 - local.y); }
     let lod = log2(max(max(texSize.x, texSize.y) / (2.0 * q.radius * u.size.y), 1.0));
-    let c = sample_clamp_to_zero(uv, lod);
+    let c = sample_clamp_to_zero(sprite, imageSampler, mipBlend, uv, lod);
     if (c.a <= 0.0) { return vec4f(lab, 0.0); }
     var rgb = c.rgb / c.a;
     if (m.coloring == 1u) { rgb *= oklab_to_srgb(lab); }

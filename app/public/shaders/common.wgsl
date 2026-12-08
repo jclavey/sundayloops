@@ -115,3 +115,98 @@ fn srgb_to_oklab(c: vec3f) -> vec3f {
         1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
         0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
 }
+
+// ---------------------------------------------------------------------------
+// 4D gradient noise. Wander loops sample it around a circle in z and w.
+
+fn grad4(h: u32, f: vec4f) -> f32 {
+    let k = h & 31u;
+    let a = select(f.y, f.x, k < 24u);
+    let b = select(f.z, f.y, k < 16u);
+    let c = select(f.w, f.z, k < 8u);
+    return select(a, -a, (k & 1u) != 0u) + select(b, -b, (k & 2u) != 0u) + select(c, -c, (k & 4u) != 0u);
+}
+
+fn fade4(t: vec4f) -> vec4f { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
+
+/// The noise's lattice corners, as noise4 and its tiled form use them:
+/// x0 and x1 are the two corners' x (so a tiled form can wrap them).
+fn noise4_with(p: vec4f, seed: u32, x0: i32, x1: i32) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    let c = vec4i(i);
+    let u = fade4(f);
+    let s = hmix(seed);
+    var zw: array<f32, 4>;
+    for (var corner = 0u; corner < 4u; corner++) {
+        let dz = corner & 1u;
+        let dw = corner >> 1u;
+        let hzw = hash2(s ^ bitcast<u32>(c.z + i32(dz)), bitcast<u32>(c.w + i32(dw)));
+        let fo = f - vec4f(0.0, 0.0, f32(dz), f32(dw));
+        let h00 = grad4(hash3(hzw, bitcast<u32>(x0), bitcast<u32>(c.y)),      fo);
+        let h10 = grad4(hash3(hzw, bitcast<u32>(x1), bitcast<u32>(c.y)),      fo - vec4f(1.0, 0.0, 0.0, 0.0));
+        let h01 = grad4(hash3(hzw, bitcast<u32>(x0), bitcast<u32>(c.y + 1)),  fo - vec4f(0.0, 1.0, 0.0, 0.0));
+        let h11 = grad4(hash3(hzw, bitcast<u32>(x1), bitcast<u32>(c.y + 1)),  fo - vec4f(1.0, 1.0, 0.0, 0.0));
+        zw[corner] = mix(mix(h00, h10, u.x), mix(h01, h11, u.x), u.y);
+    }
+    return mix(mix(zw[0], zw[1], u.z), mix(zw[2], zw[3], u.z), u.w) * 0.5;
+}
+
+/// Roughly -1..1.
+fn noise4(p: vec4f, seed: u32) -> f32 {
+    let x = i32(floor(p.x));
+    return noise4_with(p, seed, x, x + 1);
+}
+
+/// Fractal noise. Every octave scales the whole 4D point, including the
+/// wander circle, so each octave's path stays closed.
+fn fbm4(p0: vec4f, seed: u32) -> f32 {
+    var p = p0;
+    var sum = 0.0;
+    var amp = 0.5;
+    var norm = 0.0;
+    for (var o = 0u; o < 4u; o++) {
+        sum += amp * noise4(p, seed + o * 1013u);
+        norm += amp;
+        p = p * 2.0 + vec4f(17.3, -9.1, 0.0, 0.0);
+        amp *= 0.5;
+    }
+    return sum / norm;
+}
+
+/// A wander loop's point on its circle: phase 0..1 once round, radius r.
+fn wander_circle(r: f32, phase: f32) -> vec2f { return r * vec2f(cos_turns(phase), sin_turns(phase)); }
+
+// ---------------------------------------------------------------------------
+// Images. Metal samples placed images with clamp_to_zero: outside the image
+// is transparent, so bilinear filtering fades the edge texels to nothing
+// across half a texel. WebGPU has no border colour. Clamping to the edge and
+// scaling by the part of the filter inside the image is the same thing,
+// exactly, but per mip level (each has its own whole-texel size), so the two
+// levels trilinear filtering blends are sampled separately. Away from the
+// border the hardware's own trilinear sample is used, since its filtering
+// precision is what Metal's has too.
+//
+// The two levels are blended as the hardware blends them, which needn't be
+// linear in the lod's fraction: AMD's driver uses "brilinear" filtering
+// (about saturate((f - 0.1) / 0.8) on the 5300M), and Metal's clamp_to_zero
+// has it too. The kernel's `mipBlend` texture (bound by the renderer; levels
+// 0, 1, 0) sampled at the fraction gives the hardware's own weight.
+
+fn inside_level(t: texture_2d<f32>, uv: vec2f, level: u32) -> f32 {
+    let inside = saturate(min(uv, 1.0 - uv) * vec2f(textureDimensions(t, level)) + 0.5);
+    return inside.x * inside.y;
+}
+
+fn sample_clamp_to_zero(t: texture_2d<f32>, s: sampler, blend: texture_2d<f32>, uv: vec2f, lod: f32) -> vec4f {
+    let top = textureNumLevels(t) - 1u;
+    let l = clamp(lod, 0.0, f32(top));
+    let l0 = u32(floor(l));
+    let l1 = min(l0 + 1u, top);
+    let in0 = inside_level(t, uv, l0);
+    let in1 = inside_level(t, uv, l1);
+    if (in0 >= 1.0 && in1 >= 1.0) { return textureSampleLevel(t, s, uv, l); }
+    let f = textureSampleLevel(blend, s, vec2f(0.5), l - f32(l0)).r;
+    return mix(textureSampleLevel(t, s, uv, f32(l0)) * in0,
+               textureSampleLevel(t, s, uv, f32(l1)) * in1, f);
+}

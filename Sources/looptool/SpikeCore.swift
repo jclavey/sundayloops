@@ -180,7 +180,23 @@ enum SpikeCore {
                     "opacity": min(max(layer.opacity, 0), 1), "blendMode": Int(layer.blendMode.shaderIndex),
                     "seed": Int(layer.seed), "isBackground": index == 0 ? 1 : 0, "values": values]
         }
-        return ["duration": plan.duration, "fps": plan.timing.fps, "frameCount": plan.timing.frameCount, "layers": layers]
+        return ["duration": plan.duration, "fps": plan.timing.fps, "frameCount": plan.timing.frameCount, "layers": layers,
+                "grade": grade(p)]
+    }
+
+    /// The grade pass's values, as `Renderer.encode` fills `GradeUniforms` (null when the pass is skipped).
+    static func grade(_ p: Project) -> Any {
+        let g = p.grade
+        guard !g.isNeutral else { return NSNull() }
+        let t = Oklab.fromRGB(g.tint)
+        let vc = g.vignetteRGB(palette: p.palette)
+        return [
+            "tint": [t.x, t.y, t.z, 0],
+            "vignetteColor": [Oklab.srgbToLinear(vc.r), Oklab.srgbToLinear(vc.g), Oklab.srgbToLinear(vc.b), 0],
+            "brightness": g.brightness, "contrast": g.contrast, "saturation": g.saturation,
+            "tintAmount": g.tintAmount, "vignette": g.vignette,
+            "textSafeAmount": g.dimsText ? g.textSafeAmount : 0, "textSafeArea": Int(g.textSafe.shaderIndex),
+        ] as [String: Any]
     }
 
     static func json(_ o: Any) throws -> Data {

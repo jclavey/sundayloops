@@ -556,17 +556,38 @@
     "duration" : 20,
     "fps" : 60,
     "frameCount" : 1200,
+    "grade" : {
+      "brightness" : 0,
+      "contrast" : 0,
+      "saturation" : 0,
+      "textSafeAmount" : 0,
+      "textSafeArea" : 0,
+      "tint" : [
+        0.62599347968366725,
+        0.01616269925746816,
+        0.080807757898525012,
+        0
+      ],
+      "tintAmount" : 0,
+      "vignette" : 0.29999999999999999,
+      "vignetteColor" : [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
     "layers" : [
       {
         "blendMode" : 0,
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 1038778426,
+        "seed" : 1654800839,
         "shader" : "layer_gradient",
         "type" : "gradient",
         "values" : {
-          "angle" : 54,
+          "angle" : 57,
           "colors" : [
             [
               0.34003670396450264,
@@ -584,22 +605,22 @@
           "colorsCount" : 2,
           "kind" : 0,
           "loopCycles" : 0,
-          "radius" : 0.86752368450164796,
+          "radius" : 0.9963745679855347,
           "rotationSpeed" : 0,
-          "x" : 0.52495344161987301,
-          "y" : 0.41044792175292966
+          "x" : 0.58962730884552006,
+          "y" : 0.55821796894073483
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Light rays",
-        "opacity" : 0.42821433305740358,
-        "seed" : 2119299409,
+        "opacity" : 0.39759618759155274,
+        "seed" : 2374476931,
         "shader" : "layer_rays",
         "type" : "rays",
         "values" : {
-          "angle" : 260,
+          "angle" : 209,
           "colors" : [
             [
               0.97976035750390911,
@@ -615,28 +636,28 @@
             ]
           ],
           "colorsCount" : 2,
-          "count" : 14,
-          "intensity" : 0.64394511461257931,
+          "count" : 15,
+          "intensity" : 0.74713239908218376,
           "loopCycles" : 0,
-          "reach" : 1.4453444137573241,
-          "speed" : 0.043549747312495529,
+          "reach" : 1.323393304824829,
+          "speed" : 0.047954959243017826,
           "spread" : 54,
-          "wanderRadius" : 0.13862315110373297,
-          "x" : 0.75281952953338627,
-          "y" : 1.5
+          "wanderRadius" : 0.15264537618593324,
+          "x" : 0.74872934389114387,
+          "y" : 1.3579342937469481
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Dust",
-        "opacity" : 0.55021110296249387,
-        "seed" : 2615732002,
+        "opacity" : 0.46008802890777589,
+        "seed" : 2729275067,
         "shader" : "layer_dust",
         "type" : "dust",
         "values" : {
-          "angle" : 83,
-          "blur" : 0.47671027183532716,
+          "angle" : 75,
+          "blur" : 0.47603085041046145,
           "colors" : [
             [
               0.97976035750390911,
@@ -652,15 +673,15 @@
             ]
           ],
           "colorsCount" : 2,
-          "density" : 296,
-          "depth" : 0.77780857563018801,
-          "lifetime" : 5.306054320335388,
+          "density" : 207,
+          "depth" : 0.70983892440795904,
+          "lifetime" : 4.5064588451385497,
           "loopCycles" : 0,
-          "size" : 0.0026290621328353882,
-          "sizeVariety" : 0.60453637599945065,
-          "speed" : 0.021789477676532942,
-          "sway" : 0.0052324073791503905,
-          "twinkle" : 0.55526328563690186
+          "size" : 0.0021849866819381716,
+          "sizeVariety" : 0.69740051746368403,
+          "speed" : 0.021808126742609461,
+          "sway" : 0.014523517036437988,
+          "twinkle" : 0.61978839397430419
         }
       }
     ]
