@@ -27,6 +27,59 @@ async function transparentType(blob: Blob): Promise<string | null> {
   return null;
 }
 
+/** Whether bytes contain an ASCII string. */
+function contains(bytes: Uint8Array, text: string) {
+  const t = [...text].map((c) => c.charCodeAt(0));
+  outer: for (let i = 0; i + t.length <= bytes.length; i++) {
+    for (let k = 0; k < t.length; k++) if (bytes[i + k] !== t[k]) continue outer;
+    return true;
+  }
+  return false;
+}
+
+async function inflate(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data.slice()]).stream().pipeThrough(new DecompressionStream("deflate"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * Whether the stored values are what Core Graphics draws: no colour
+ * information, an sRGB chunk or profile, or gamma 1/2.2 with sRGB's
+ * primaries, which Core Graphics treats as sRGB (measured: it leaves such a
+ * PNG's values exactly as stored, where Chromium converts them from a pure
+ * 2.2 curve and moves gold by 3 codes). Then the decoder is told not to
+ * convert. Otherwise (a Display P3 profile, say) the browser converts.
+ */
+async function storedIsSrgb(bytes: Uint8Array, type: string): Promise<boolean> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (at: number) => String.fromCharCode(...bytes.slice(at, at + 4));
+  if (type === "image/gif") return true;
+  if (type === "image/webp") {
+    for (let at = 12; at + 8 <= bytes.length; at += 8 + ((view.getUint32(at + 4, true) + 1) & ~1)) {
+      if (tag(at) === "ICCP") return contains(bytes.slice(at + 8, at + 8 + view.getUint32(at + 4, true)), "sRGB");
+    }
+    return true;
+  }
+  // PNG: the colour chunks before the image data.
+  let gamma: number | null = null, primaries: number[] | null = null;
+  for (let at = 8; at + 8 <= bytes.length;) {
+    const n = view.getUint32(at), t = tag(at + 4), d = bytes.subarray(at + 8, at + 8 + n);
+    if (t === "IDAT" || t === "IEND") break;
+    if (t === "sRGB") return true;
+    if (t === "iCCP") {
+      const name = d.indexOf(0);
+      try { return contains(await inflate(d.subarray(name + 2)), "sRGB"); } catch { return false; }
+    }
+    if (t === "gAMA") gamma = view.getUint32(at + 8) / 100000;
+    if (t === "cHRM") primaries = Array.from({ length: 8 }, (_, k) => view.getUint32(at + 8 + 4 * k) / 100000);
+    at += 12 + n;
+  }
+  const srgbPrimaries = [0.3127, 0.329, 0.64, 0.33, 0.3, 0.6, 0.15, 0.06];
+  const gammaOK = gamma == null || Math.abs(gamma - 0.45455) < 0.0005;
+  const primariesOK = primaries == null || primaries.every((v, k) => Math.abs(v - srgbPrimaries[k]) < 0.0005);
+  return gammaOK && primariesOK;
+}
+
 /**
  * Straight (unpremultiplied) RGBA8 from WebCodecs' ImageDecoder, where there
  * is one. WebView2's ImageBitmap path premultiplies even when asked not to
@@ -38,12 +91,14 @@ async function decodeStraight(blob: Blob, type: string): Promise<{ width: number
   if (!Decoder) return null;
   try {
     if (!(await Decoder.isTypeSupported(type))) return null;
-    const decoder = new Decoder({ data: await blob.arrayBuffer(), type, premultiplyAlpha: "none", colorSpaceConversion: "default" });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const convert = !(await storedIsSrgb(bytes, type));
+    const decoder = new Decoder({ data: bytes, type, premultiplyAlpha: "none", colorSpaceConversion: convert ? "default" : "none" });
     const { image } = await decoder.decode();
     const width = image.displayWidth, height = image.displayHeight;
     if (width > 8192 || height > 8192) { image.close(); decoder.close(); return null; }
     const data = new Uint8Array(width * height * 4);
-    await image.copyTo(data, { format: "RGBA", colorSpace: "srgb" });
+    await image.copyTo(data, convert ? { format: "RGBA", colorSpace: "srgb" } : { format: "RGBA" });
     image.close();
     decoder.close();
     return { width, height, data };
