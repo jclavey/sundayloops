@@ -10,7 +10,9 @@ import LoopRender
 // 0..1 as the output pass does (ref-<phase>.rgb16, little-endian, rows from
 // the top), so they're small enough to carry to Windows.
 //
-//   scenes.json         the list: name, phases, size
+//   scenes.json         the list: name, phases, size, and Swift's checks of
+//                       each (milestone S phase 2): limit problems, comfort,
+//                       loop and continuity, and motion
 //   NAME/project.json   NAME/assets/…   NAME/ref-0.3700.rgb16 …
 //
 // The corpus: every built-in preset and example; for every layer type, its
@@ -60,13 +62,33 @@ enum CheckScenes {
                 try data.write(to: dir.appending(path: String(format: "ref-%.4f.rgb16", phase)))
             }
             list.append(["name": e.name, "phases": e.phases, "width": w, "height": height,
-                         "duration": plan.duration, "fps": plan.timing.fps, "frameCount": plan.timing.frameCount])
+                         "duration": plan.duration, "fps": plan.timing.fps, "frameCount": plan.timing.frameCount,
+                         "checks": checks(e.project, plan: plan, renderer: r)])
             count += 1
         }
         let json = try JSONSerialization.data(withJSONObject: ["scenes": list, "renderer": r.device.name],
                                               options: [.prettyPrinted, .sortedKeys])
         try json.write(to: out.appending(path: "scenes.json"))
         print("Wrote \(count) scenes to \(out.path) on \(r.device.name)")
+    }
+
+    /// Swift's checks of a scene, for the app's ports of them to match.
+    static func checks(_ p: Project, plan: LoopPlan, renderer r: Renderer) -> [String: Any] {
+        let c = ComfortCheck.run(renderer: r, project: p, plan: plan)
+        let l = LoopCheck.run(renderer: r, project: p, plan: plan)
+        let m = MotionMeasure.run(renderer: r, project: p, plan: plan)
+        return [
+            "limits": Limits.problems(in: p).map { ["path": $0.path, "message": $0.message] },
+            "comfort": ["brightestMean": c.brightestMean, "brightestFrame": c.brightestFrame, "flashArea": c.flashArea,
+                        "redFlashArea": c.redFlashArea, "frameRate": c.frameRate, "passes": c.passes, "problems": c.problems],
+            "loop": ["seamError": Double(l.seamError), "joinStep": l.joinStep, "typicalStep": l.typicalStep,
+                     "twoFrameRatio": l.twoFrameRatio, "loopChange": l.loopChange, "passes": l.passes],
+            "motion": ["typical": m.typical, "fastest": m.fastest, "largestStep": m.largestStep,
+                       "direction": m.direction.map { [$0.x, $0.y] } ?? NSNull(), "movingShare": m.movingShare,
+                       "trackedShare": m.trackedShare, "change": m.change, "largestChange": m.largestChange,
+                       "changeSeconds": m.changeSeconds, "fps": m.fps, "slowShare": m.slowShare, "slowSeconds": m.slowSeconds,
+                       "summary": m.summary],
+        ]
     }
 
     static func entries() throws -> [Entry] {

@@ -10,12 +10,16 @@
 #
 # -Gpu high, low or both (default both); -Quick runs only the GPU check;
 # -Renderer runs only the GPU check and the renderer checks (parity with the
-# Mac's Metal frames and loops, over the corpus in scenes\; about 5 minutes).
+# Mac's Metal frames and loops, over the corpus in scenes\; about 5 minutes);
+# -Checks runs only the GPU check and milestone S phase 2's checks (limits,
+# brightness and flashing, loop and motion against the Mac's figures for each
+# scene, then Randomise timed; about 10 minutes).
 
 param(
     [ValidateSet("both", "high", "low")] [string] $Gpu = "both",
     [switch] $Quick,
-    [switch] $Renderer
+    [switch] $Renderer,
+    [switch] $Checks
 )
 
 $ErrorActionPreference = "Stop"
@@ -106,6 +110,10 @@ if (-not $Quick) {
     $projects = Join-Path $appDir "projects"
     foreach ($g in $gpus) {
         $dir = Join-Path $out $g
+        if ($Checks) {
+            Run-App "$g-checks" $dir @{ SUNDAYLOOPS_RUN = "checks,randomise"; SUNDAYLOOPS_ARGS = "scenes=$(Url $scenes)"; SUNDAYLOOPS_GPU = $g } 30
+            continue
+        }
         # Step 1: the renderer against the Mac's Metal frames, every layer type, preset, blend mode
         # and grade (failing frames saved as pictures), then every scene's loop.
         Run-App "$g-renderer" $dir @{ SUNDAYLOOPS_RUN = "match,loops"; SUNDAYLOOPS_ARGS = "scenes=$(Url $scenes)&pictures=1"; SUNDAYLOOPS_GPU = $g } 30
@@ -121,7 +129,7 @@ if (-not $Quick) {
     }
 }
 
-if (-not $Quick -and -not $Renderer) {
+if (-not $Quick -and -not $Renderer -and -not $Checks) {
     # Step 4, once: open a package the Swift code wrote, import images, Save As.
     $files = Join-Path $out "filecheck"
     Copy-Item -Recurse (Join-Path $here "filecheck") $files
@@ -142,5 +150,5 @@ $zip = "$out.zip"
 Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
 Say "Done. Bring back: $zip"
 Write-Host ""
-if (-not $Renderer) { Write-Host "Now the checks by hand in README.txt, please." }
+if (-not $Renderer -and -not $Checks) { Write-Host "Now the checks by hand in README.txt, please." }
 Read-Host "Press Enter to close"

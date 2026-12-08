@@ -2,11 +2,11 @@
 // "%+.2f stops", "%g", "%.0f°/s") as String(format:) does, and a Double
 // interpolated into a string ("\(x)"), so the TypeScript messages are the same.
 
-/** C's %g (precision 6): fixed or exponent form, trailing zeros removed. */
-function g(v: number): string {
+/** C's %g (precision 6 unless given): fixed or exponent form, trailing zeros removed. */
+function g(v: number, precision = 6): string {
   if (!Number.isFinite(v)) return Number.isNaN(v) ? "nan" : v > 0 ? "inf" : "-inf";
   if (v === 0) return Object.is(v, -0) ? "-0" : "0";
-  const p = 6;
+  const p = Math.max(1, precision);
   const [mant, expS] = v.toExponential(p - 1).split("e");
   const x = +expS;
   if (x >= -4 && x < p) return trim(v.toFixed(p - 1 - x));
@@ -39,7 +39,7 @@ function f(v: number, digits: number, plus: boolean): string {
 export function cformat(fmt: string, v: number): string {
   return fmt.replace(/%(%|(\+?)(?:\.(\d+))?([fgd]))/g, (_all, whole: string, plus: string, digits: string | undefined, conv: string) => {
     if (whole === "%") return "%";
-    if (conv === "g") return g(v);
+    if (conv === "g") return g(v, digits === undefined ? 6 : +digits);
     if (conv === "d") return String(Math.trunc(v));
     return f(v, digits === undefined ? 6 : +digits, plus === "+");
   });
