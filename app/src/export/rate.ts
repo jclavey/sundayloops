@@ -18,8 +18,13 @@ export type RateControl =
   | { kind: "qp"; qp: number; grain: number }
   | { kind: "bitrate"; ask: number; grain: number };
 
-/** QP for each quality level where the encoder takes one (WebView2). Calibrated against the Swift app's exports. */
-export const qpForQuality: Record<Quality, number> = { standard: 16, high: 12, maximum: 9 };
+/**
+ * QP for each quality level where the encoder takes one (WebView2). Calibrated on Windows (NVIDIA and Intel,
+ * 8 December 2026) so each level is at least as sharp and no more banded than the Mac's at that level, in
+ * smaller files: Standard 52.0–53.2 dB (Mac 50.6–51.5), High 53.7–54.7 (Mac 52.0–52.6), Maximum 54.4–56.0
+ * (Mac 52.7–52.9). Intel's encoder goes no lower than 10.
+ */
+export const qpForQuality: Record<Quality, number> = { standard: 16, high: 12, maximum: 10 };
 export const qpGrain = 5;
 export const bitrateGrain = 3;
 /** WebKit makes about 72% of the bitrate asked for (part 1: 18.1 Mbps for 25). */
