@@ -49,6 +49,43 @@
       "title" : "Images"
     }
   ],
+  "gradeSettings" : [
+    {
+      "format" : "%+.2f stops",
+      "id" : "brightness",
+      "label" : "Brightness",
+      "max" : 1,
+      "min" : -1
+    },
+    {
+      "format" : "%+.2f",
+      "id" : "contrast",
+      "label" : "Contrast",
+      "max" : 0.5,
+      "min" : -0.5
+    },
+    {
+      "format" : "%+.2f",
+      "id" : "saturation",
+      "label" : "Saturation",
+      "max" : 1,
+      "min" : -1
+    },
+    {
+      "format" : "%.2f",
+      "id" : "tintAmount",
+      "label" : "Tint amount",
+      "max" : 1,
+      "min" : 0
+    },
+    {
+      "format" : "%.2f",
+      "id" : "vignette",
+      "label" : "Vignette",
+      "max" : 1,
+      "min" : 0
+    }
+  ],
   "layerTypes" : [
     {
       "category" : "colour",
@@ -2558,6 +2595,13 @@
       "summary" : "An image over the background, keeping its transparency: a logo, hand lettering, a sprig of holly, or full-frame artwork such as a border. Placed by position, size and rotation, or filling the frame; can gently bob, drift, pulse, rock, or breathe (fade softly down and back up, without moving: suits a glowing star or a logo)."
     }
   ],
+  "limits" : {
+    "maxOverlays" : 8,
+    "motionIntensityMax" : 2,
+    "motionIntensityMin" : 0,
+    "paletteMax" : 5,
+    "paletteMin" : 3
+  },
   "palettes" : [
     {
       "colors" : [
@@ -2715,6 +2759,10 @@
       "id" : "ordinary",
       "name" : "Ordinary Time"
     }
+  ],
+  "presetGroups" : [
+    "General",
+    "Church seasons"
   ],
   "standardPalette" : "midnight-gold"
 }

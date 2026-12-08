@@ -27,7 +27,7 @@
         },
         "type" : "mesh"
       },
-      "id" : "9CB495A4-F161-453A-8CF9-BCAEFA8A55C3",
+      "id" : "82E44516-4554-4851-A22A-30016B2B62BC",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -48,7 +48,7 @@
         },
         "type" : "morph"
       },
-      "id" : "A3ACCF16-F53B-4FE8-B457-0A2AC52E0D4D",
+      "id" : "2ED6C332-36F4-4455-BE9C-169DB5D54675",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
@@ -71,7 +71,7 @@
         },
         "type" : "stars"
       },
-      "id" : "434C4C8F-447C-43F0-B3A0-839FBF261075",
+      "id" : "B6384B5D-11AF-44A7-B4D0-7DA8A6A9E4CC",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Starfield",

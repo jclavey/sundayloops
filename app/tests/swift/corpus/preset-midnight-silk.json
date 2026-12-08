@@ -27,7 +27,7 @@
         },
         "type" : "mesh"
       },
-      "id" : "B9C12534-4133-4DAB-99CD-98B0A02817DA",
+      "id" : "571CA939-BD1A-409C-B56A-83FB68BB2925",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -50,7 +50,7 @@
         },
         "type" : "aurora"
       },
-      "id" : "FBD6E6F9-212A-475F-AAD3-250AAD01D12C",
+      "id" : "3D30D649-EF3E-4F95-927A-0FE2307933C1",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Aurora \/ silk waves",
@@ -75,7 +75,7 @@
         },
         "type" : "dust"
       },
-      "id" : "B7899514-C0C2-47E5-BB5A-7324231C111D",
+      "id" : "51DD8DFA-0474-4BD0-B729-CBA8E6A422FE",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Dust",

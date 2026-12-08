@@ -19,70 +19,70 @@
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 57,
+          "angle" : 69,
           "colors" : "palette",
           "kind" : "linear",
-          "radius" : 0.9963745679855347,
+          "radius" : 0.9671419057846069,
           "rotationSpeed" : 0,
-          "x" : 0.5896273088455201,
-          "y" : 0.5582179689407348
+          "x" : 0.4019383096694946,
+          "y" : 0.4024938917160034
         },
         "type" : "gradient"
       },
-      "id" : "927E92A9-FD5E-4F97-8674-5199C4FCED66",
+      "id" : "AFCB4FC9-58A0-4D17-8A99-30FD5986E0F6",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 1654800839
+      "seed" : 300668747
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 209,
+          "angle" : 263,
           "colors" : "palette",
-          "count" : 15,
-          "intensity" : 0.7471323990821838,
-          "reach" : 1.323393304824829,
-          "speed" : 0.047954959243017826,
-          "spread" : 54,
-          "x" : 0.7487293438911439,
-          "y" : 1.357934293746948
+          "count" : 9,
+          "intensity" : 0.7118239283561706,
+          "reach" : 1.4280376625061035,
+          "speed" : 0.0560289423163593,
+          "spread" : 56,
+          "x" : 0.7453680138587951,
+          "y" : 1.279479694366455
         },
         "type" : "rays"
       },
-      "id" : "34146D07-4317-4B47-AD03-A75CC2D172F6",
+      "id" : "4E35888F-5267-457D-8E97-6F76181A03C7",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Light rays",
-      "opacity" : 0.39759618759155274,
-      "seed" : 2374476931
+      "opacity" : 0.43622277975082396,
+      "seed" : 4160963810
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 75,
-          "blur" : 0.47603085041046145,
+          "angle" : 48,
+          "blur" : 0.46391005516052247,
           "colors" : "palette",
-          "density" : 207,
-          "depth" : 0.709838924407959,
-          "lifetime" : 4.50645884513855,
-          "size" : 0.0021849866819381716,
-          "sizeVariety" : 0.697400517463684,
-          "speed" : 0.02180812674260946,
-          "sway" : 0.014523517036437988,
-          "twinkle" : 0.6197883939743042
+          "density" : 279,
+          "depth" : 0.8066225528717041,
+          "lifetime" : 6.324831204414368,
+          "size" : 0.0020849134635925293,
+          "sizeVariety" : 0.5968094396591186,
+          "speed" : 0.02224137571536369,
+          "sway" : 0.010791259384155275,
+          "twinkle" : 0.5306815481185913
         },
         "type" : "dust"
       },
-      "id" : "00C4131B-C2CF-4429-928F-C3D8ADCFEDC4",
+      "id" : "534DD14E-F599-44B4-B3CA-EBACF73E1177",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Dust",
-      "opacity" : 0.4600880289077759,
-      "seed" : 2729275067
+      "opacity" : 0.5357814621925354,
+      "seed" : 2069228097
     }
   ],
   "loop" : {

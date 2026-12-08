@@ -20,19 +20,19 @@
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "drift" : 0.2749250531196594,
-          "points" : 5,
-          "softness" : 1.0182020854949951,
-          "speed" : 0.043809305580340276
+          "drift" : 0.05,
+          "points" : 11,
+          "softness" : 0.7877248001098632,
+          "speed" : 0.03812736576152585
         },
         "type" : "mesh"
       },
-      "id" : "538FFD0E-1E28-4A68-8471-03EB6F82AAA3",
+      "id" : "941D27A9-6911-46E7-A97C-961AC10D6F58",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 1705821875
+      "seed" : 3134258731
     },
     {
       "blendMode" : "screen",
@@ -41,39 +41,39 @@
           "colors" : "palette",
           "contrast" : 0.48,
           "image" : "",
-          "scale" : 2.8316159510612486,
+          "scale" : 0.8700000000000001,
           "source" : "colors",
-          "speed" : 0.02611830591535583,
-          "warp" : 0.7885700702667237
+          "speed" : 0.020013464460733245,
+          "warp" : 0.292453670501709
         },
         "type" : "morph"
       },
-      "id" : "459B1EAA-DEA2-4137-BD84-A28A968C62CF",
+      "id" : "EC7C8DB4-8766-4847-B83A-EF4E59ED0A65",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
-      "opacity" : 0.6574249744415284,
-      "seed" : 4218864176
+      "opacity" : 0.4931398153305054,
+      "seed" : 180914264
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "count" : 3,
-          "drift" : 0.06,
-          "size" : 0.105,
+          "count" : 10,
+          "drift" : 0.5227801179885864,
+          "size" : 0.19210371375083923,
           "softness" : 0.91,
-          "speed" : 0.045488934420349514
+          "speed" : 0.018955828007407322
         },
         "type" : "blobs"
       },
-      "id" : "2513A330-3AB4-4100-8534-20906EC8DC71",
+      "id" : "D85B87F5-4570-473C-8CA2-E9A10BB7A5CE",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Blurry blobs",
-      "opacity" : 0.5081350207328796,
-      "seed" : 1841598374
+      "opacity" : 0.25,
+      "seed" : 3466295855
     }
   ],
   "loop" : {

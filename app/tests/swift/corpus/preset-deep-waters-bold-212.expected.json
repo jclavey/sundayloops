@@ -1,5 +1,8 @@
 {
   "bitrate" : 25000000,
+  "limits" : [
+
+  ],
   "plans" : [
     {
       "cycles" : {
@@ -583,7 +586,7 @@
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 1705821875,
+        "seed" : 3134258731,
         "shader" : "layer_mesh",
         "type" : "mesh",
         "values" : {
@@ -614,20 +617,20 @@
             ]
           ],
           "colorsCount" : 4,
-          "drift" : 0.27492505311965942,
+          "drift" : 0.050000000000000003,
           "loopCycles" : 0,
-          "points" : 5,
-          "softness" : 1.0182020854949951,
-          "speed" : 0.043809305580340276,
-          "wanderRadius" : 0.13944935073069017
+          "points" : 11,
+          "softness" : 0.78772480010986323,
+          "speed" : 0.038127365761525853,
+          "wanderRadius" : 0.12136317456039053
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Morphing colour",
-        "opacity" : 0.65742497444152836,
-        "seed" : 4218864176,
+        "opacity" : 0.49313981533050538,
+        "seed" : 180914264,
         "shader" : "layer_morph",
         "type" : "morph",
         "values" : {
@@ -660,19 +663,19 @@
           "colorsCount" : 4,
           "contrast" : 0.47999999999999998,
           "loopCycles" : 0,
-          "scale" : 2.8316159510612486,
+          "scale" : 0.87000000000000011,
           "source" : 0,
-          "speed" : 0.026118305915355831,
-          "wanderRadius" : 0.083137149832303414,
-          "warp" : 0.78857007026672366
+          "speed" : 0.020013464460733245,
+          "wanderRadius" : 0.063704835946393382,
+          "warp" : 0.29245367050170901
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Blurry blobs",
-        "opacity" : 0.50813502073287964,
-        "seed" : 1841598374,
+        "opacity" : 0.25,
+        "seed" : 3466295855,
         "shader" : "layer_blobs",
         "type" : "blobs",
         "values" : {
@@ -697,13 +700,13 @@
             ]
           ],
           "colorsCount" : 3,
-          "count" : 3,
-          "drift" : 0.059999999999999998,
+          "count" : 10,
+          "drift" : 0.52278011798858637,
           "loopCycles" : 0,
-          "size" : 0.105,
+          "size" : 0.19210371375083923,
           "softness" : 0.91000000000000003,
-          "speed" : 0.045488934420349514,
-          "wanderRadius" : 0.14479577537963373
+          "speed" : 0.018955828007407322,
+          "wanderRadius" : 0.060338274555573362
         }
       }
     ]

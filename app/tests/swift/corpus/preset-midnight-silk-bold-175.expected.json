@@ -1,5 +1,8 @@
 {
   "bitrate" : 25000000,
+  "limits" : [
+
+  ],
   "plans" : [
     {
       "cycles" : {
@@ -583,7 +586,7 @@
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 396342108,
+        "seed" : 3006152306,
         "shader" : "layer_mesh",
         "type" : "mesh",
         "values" : {
@@ -616,18 +619,18 @@
           "colorsCount" : 4,
           "drift" : 0.45000000000000001,
           "loopCycles" : 0,
-          "points" : 7,
-          "softness" : 1.3799999999999999,
-          "speed" : 0.017094752402697699,
-          "wanderRadius" : 0.05441428691642787
+          "points" : 11,
+          "softness" : 1.2833272266387941,
+          "speed" : 0.020508738124421062,
+          "wanderRadius" : 0.065281340981576369
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Aurora \/ silk waves",
-        "opacity" : 0.4002786278724671,
-        "seed" : 637996392,
+        "opacity" : 0.65431786775588996,
+        "seed" : 15391436,
         "shader" : "layer_aurora",
         "type" : "aurora",
         "values" : {
@@ -653,28 +656,28 @@
             ]
           ],
           "colorsCount" : 3,
-          "height" : 0.18269288063049316,
+          "height" : 0.23450969696044921,
           "look" : 0,
           "loopCycles" : 0,
-          "softness" : 0.90121111273765564,
-          "speed" : 0.045753541470592317,
-          "thickness" : 0.16932838153839108,
-          "wanderRadius" : 0.14563804578009587,
-          "waves" : 0.47999999999999998,
-          "y" : 0.82000000000000006
+          "softness" : 0.90500000000000003,
+          "speed" : 0.039859676641856891,
+          "thickness" : 0.058824589490890498,
+          "wanderRadius" : 0.12687729135192166,
+          "waves" : 0.86163078308105479,
+          "y" : 0.61850317001342781
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Dust",
-        "opacity" : 0.61631226539611816,
-        "seed" : 1311587474,
+        "opacity" : 0.89171440601348873,
+        "seed" : 3414351071,
         "shader" : "layer_dust",
         "type" : "dust",
         "values" : {
-          "angle" : 36,
-          "blur" : 0.15154449939727782,
+          "angle" : 270,
+          "blur" : 0.90000000000000002,
           "colors" : [
             [
               0.89156120122495053,
@@ -690,15 +693,15 @@
             ]
           ],
           "colorsCount" : 2,
-          "density" : 147,
-          "depth" : 0.90000000000000002,
-          "lifetime" : 9.6016976594924923,
+          "density" : 98,
+          "depth" : 0.62157337665557866,
+          "lifetime" : 12.163410258293151,
           "loopCycles" : 0,
-          "size" : 0.0033614427804946898,
-          "sizeVariety" : 0.90000000000000002,
-          "speed" : 0.011524758534930601,
-          "sway" : 0.029206244468688962,
-          "twinkle" : 0.59754774570465086
+          "size" : 0.0053065356969833376,
+          "sizeVariety" : 0.54531242847442618,
+          "speed" : 0.024680270433264487,
+          "sway" : 0.0040000000000000001,
+          "twinkle" : 0.90000000000000002
         }
       }
     ]

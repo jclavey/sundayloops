@@ -264,3 +264,32 @@ pub fn remove_unused(scope: State<Scope>, folder: String, keep: Vec<String>) -> 
     }
     Ok(removed)
 }
+
+// MARK: - The user's own palettes and presets (files/userStore.ts)
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserFolders { palettes: String, preset_projects: String, preset_layers: String }
+
+/// The folders for the user's palettes and presets, in the app's data folder, made if missing.
+#[tauri::command]
+pub fn user_folders(app: tauri::AppHandle) -> Result<UserFolders, String> {
+    let data = plain(app.path().app_data_dir().map_err(err)?);
+    let [palettes, projects, layers] = [data.join("Palettes"), data.join("Presets").join("Projects"), data.join("Presets").join("Layers")];
+    for f in [&palettes, &projects, &layers] { fs::create_dir_all(f).map_err(err)?; }
+    let s = |p: PathBuf| p.to_string_lossy().to_string();
+    Ok(UserFolders { palettes: s(palettes), preset_projects: s(projects), preset_layers: s(layers) })
+}
+
+#[tauri::command]
+pub fn file_exists(scope: State<Scope>, path: String) -> Result<bool, String> {
+    scope.check(&path)?;
+    Ok(Path::new(&path).exists())
+}
+
+/// Moves a file to the Trash (the Recycle Bin on Windows), so it can be put back; or deletes it.
+#[tauri::command]
+pub fn trash_file(scope: State<Scope>, path: String, permanently: bool) -> Result<(), String> {
+    scope.check(&path)?;
+    if permanently { fs::remove_file(&path).map_err(err) } else { trash::delete(&path).map_err(err) }
+}

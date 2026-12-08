@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "swift-data": "cd .. && swift build -c release --product looptool && .build/release/looptool spike-core app/tests/swift --old app/tests/old && cp app/tests/swift/declarations.json app/src/core/generated/",
+    "swift-data": "cd .. && swift build -c release --product looptool && .build/release/looptool spike-core app/tests/swift --old app/tests/old && cp app/tests/swift/declarations.json app/tests/swift/presets.json app/src/core/generated/",
     "tauri": "tauri"
   },
   "devDependencies": {

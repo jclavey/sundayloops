@@ -20,40 +20,40 @@
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "drift" : 0.2874593806266785,
+          "drift" : 0.1902434802055359,
           "points" : 8,
-          "softness" : 0.5598756847381592,
-          "speed" : 0.04373630986846333
+          "softness" : 0.769172788619995,
+          "speed" : 0.03896179226771989
         },
         "type" : "mesh"
       },
-      "id" : "538FFD0E-1E28-4A68-8471-03EB6F82AAA3",
+      "id" : "941D27A9-6911-46E7-A97C-961AC10D6F58",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 721149969
+      "seed" : 3298140542
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "contrast" : 0.7410884666442872,
+          "contrast" : 1.2982097091674805,
           "image" : "",
-          "scale" : 1.900899426460266,
+          "scale" : 1.5757745251655577,
           "source" : "colors",
-          "speed" : 0.037113804357567365,
-          "warp" : 0.6835123920440674
+          "speed" : 0.037013538706846816,
+          "warp" : 0.8558615303039552
         },
         "type" : "morph"
       },
-      "id" : "459B1EAA-DEA2-4137-BD84-A28A968C62CF",
+      "id" : "EC7C8DB4-8766-4847-B83A-EF4E59ED0A65",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
-      "opacity" : 0.44977229356765747,
-      "seed" : 1916583332
+      "opacity" : 0.36318392753601075,
+      "seed" : 2214137441
     },
     {
       "blendMode" : "screen",
@@ -61,19 +61,19 @@
         "settings" : {
           "colors" : "palette",
           "count" : 4,
-          "drift" : 0.2924649753570557,
-          "size" : 0.281409419298172,
-          "softness" : 0.8609797296524048,
-          "speed" : 0.028166111921146566
+          "drift" : 0.2568205976486206,
+          "size" : 0.3128242516517639,
+          "softness" : 0.8642101864814759,
+          "speed" : 0.029829783966132527
         },
         "type" : "blobs"
       },
-      "id" : "2513A330-3AB4-4100-8534-20906EC8DC71",
+      "id" : "D85B87F5-4570-473C-8CA2-E9A10BB7A5CE",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Blurry blobs",
-      "opacity" : 0.3118581175804138,
-      "seed" : 672914810
+      "opacity" : 0.25,
+      "seed" : 14803180
     }
   ],
   "loop" : {

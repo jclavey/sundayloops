@@ -27,7 +27,7 @@
         },
         "type" : "mesh"
       },
-      "id" : "70DBCF47-B353-4B19-8528-0087814B9ED8",
+      "id" : "B9DA1249-7327-474A-A6F5-F8864B18A243",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -48,7 +48,7 @@
         },
         "type" : "morph"
       },
-      "id" : "7C43CF18-B215-4C24-8B1F-8F3EF6F8E342",
+      "id" : "FDC88810-4E3F-45A8-9ACD-FDE0B0D4BF08",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
@@ -75,7 +75,7 @@
         },
         "type" : "bokeh"
       },
-      "id" : "50330C09-812E-4829-BE93-3F437B2C27CE",
+      "id" : "D04BB3E2-0C93-49C9-A7F5-74030E7F0B9A",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Bokeh",

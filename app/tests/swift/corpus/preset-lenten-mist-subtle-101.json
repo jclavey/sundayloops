@@ -19,41 +19,41 @@
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 82,
+          "angle" : 68,
           "colors" : "palette",
           "kind" : "linear",
-          "radius" : 0.7296479873657227,
+          "radius" : 0.8293237323760987,
           "rotationSpeed" : 0,
-          "x" : 0.43935428142547606,
-          "y" : 0.549363317489624
+          "x" : 0.41013192176818847,
+          "y" : 0.5253186082839966
         },
         "type" : "gradient"
       },
-      "id" : "51655599-34EE-41E4-A6F1-8815AE8FB635",
+      "id" : "E980D9AF-4D73-449C-B27A-6E37B93CA7EB",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 2251456424
+      "seed" : 3994089466
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "density" : 0.8272362613677978,
-          "height" : 0.5083257350921631,
-          "scale" : 1.708150291442871,
-          "speed" : 0.20689927396594437
+          "density" : 0.7412329387664794,
+          "height" : 0.6611032705307006,
+          "scale" : 1.1180140042304993,
+          "speed" : 0.2167535353370743
         },
         "type" : "fog"
       },
-      "id" : "BE2D759A-E56C-4A72-91D7-067854C9431B",
+      "id" : "468318B9-25BF-4335-BD9F-E0FF059B094E",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Soft fog",
-      "opacity" : 0.7808216547966004,
-      "seed" : 695741661
+      "opacity" : 0.8179713153839112,
+      "seed" : 1572139047
     }
   ],
   "loop" : {
