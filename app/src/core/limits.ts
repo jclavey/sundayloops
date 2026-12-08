@@ -48,7 +48,7 @@ function key(p: LimitProblem): string {
 
 const show = cformat;
 
-function expected(spec: ParamSpec): string {
+export function expected(spec: ParamSpec): string {
   switch (spec.type.kind) {
     case "number": case "signedSpeed": return "a number";
     case "choice": return "one of its choices (a string)";

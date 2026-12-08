@@ -32,6 +32,10 @@ export class AppState {
   showPresets = $state(false);
   showExport = $state(false);
   showRandomise = $state(false);
+  /** Help › Connect to Claude… */
+  showConnect = $state(false);
+  /** Why AI assistant control is off, if it is (another copy of the app is listening). */
+  assistantError = $state("");
   inspectorTab = $state<"layer" | "project">("layer");
   /** A name to ask for (Save Palette…, Save as Preset…), shown by NamePrompt. */
   prompt = $state<{ title: string; detail: string; value: string; done: (name: string) => void } | null>(null);

@@ -77,7 +77,12 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     add, layerPresets, duplicate, del, await sep(), up, down, await sep(), hide, lock, await sep(), saveLayer, randomise,
   ] });
 
-  const menu = await Menu.new({ items: [...(isMac ? [app_] : []), file, edit, layer] });
+  // Help
+  const help = await Submenu.new({ text: "Help", items: [
+    await item("Connect to Claude…", () => (app.showConnect = true)),
+  ] });
+
+  const menu = await Menu.new({ items: [...(isMac ? [app_] : []), file, edit, layer, help] });
   await menu.setAsAppMenu();
 
   // A submenu's items, replaced.

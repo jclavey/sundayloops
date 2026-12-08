@@ -38,3 +38,7 @@ strip = true
 [target.'cfg(target_os = "macos")'.dependencies]
 # Already in the tree through Tauri: used to ask before a system Quit (mac_quit.rs).
 objc2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+# Already in the tree through Tauri: Winsock's AF_UNIX sockets for the assistant (socket.rs).
+windows-sys = { version = "0.61", features = ["Win32_Networking_WinSock"] }

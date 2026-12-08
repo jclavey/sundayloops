@@ -3010,6 +3010,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-log",
  "trash",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

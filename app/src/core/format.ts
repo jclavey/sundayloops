@@ -35,10 +35,14 @@ function f(v: number, digits: number, plus: boolean): string {
   return neg ? "-" + body : plus ? "+" + body : body;
 }
 
-/** One number through a printf format with a single conversion (%f, %+.Nf, %g, %d) and %%. */
-export function cformat(fmt: string, v: number): string {
-  return fmt.replace(/%(%|(\+?)(?:\.(\d+))?([fgd]))/g, (_all, whole: string, plus: string, digits: string | undefined, conv: string) => {
+/** Values through a printf format, in order: %f, %+.Nf, %g, %d and %@ (a string), and %%. */
+export function cformat(fmt: string, ...values: (number | string)[]): string {
+  let next = 0;
+  return fmt.replace(/%(%|(\+?)(?:\.(\d+))?([fgd@]))/g, (_all, whole: string, plus: string, digits: string | undefined, conv: string) => {
     if (whole === "%") return "%";
+    const v = values[next++];
+    if (conv === "@") return String(v);
+    if (typeof v !== "number") throw new Error(`cformat: %${conv} needs a number, got ${JSON.stringify(v)}`);
     if (conv === "g") return g(v, digits === undefined ? 6 : +digits);
     if (conv === "d") return String(Math.trunc(v));
     return f(v, digits === undefined ? 6 : +digits, plus === "+");

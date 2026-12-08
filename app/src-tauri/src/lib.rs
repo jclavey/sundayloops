@@ -13,8 +13,14 @@
 
 #[cfg(target_os = "macos")]
 mod mac_quit;
+mod assistant;
 mod files;
+mod relay;
 mod scope;
+mod socket;
+
+/// `SundayLoops --mcp`: relays MCP between stdin/stdout and the running app (relay.rs).
+pub fn run_mcp_relay() -> i32 { relay::run() }
 
 use std::path::{Path, PathBuf};
 use tauri::{Emitter, Manager};
@@ -188,6 +194,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             mac_quit::install(app.handle().clone());
             app.manage(make_scope(app.handle()));
+            app.manage(std::sync::Arc::new(assistant::Link::default()));
             // The window is made here (create: false in tauri.conf.json) so WebView2 can be given a GPU.
             let config = app.config().app.windows[0].clone();
             #[allow(unused_mut)]
@@ -216,7 +223,8 @@ pub fn run() {
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
-            files::user_folders, files::file_exists, files::trash_file, files::read_thumbnail
+            files::user_folders, files::file_exists, files::trash_file, files::read_thumbnail,
+            assistant::assistant_listen, assistant::assistant_send, assistant::allow_beside, assistant::assistant_path, assistant::assistant_setup, assistant::reveal_claude_config
         ])
         .run(tauri::generate_context!())
         .expect("error while running SundayLoops");
