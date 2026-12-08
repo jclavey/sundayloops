@@ -1,0 +1,104 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 90,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 1.2,
+          "rotationSpeed" : 0,
+          "x" : 0.5,
+          "y" : 0.5
+        },
+        "type" : "gradient"
+      },
+      "id" : "B9F7DDBB-299E-4CF7-9487-C02F24EF3B9D",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 21
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 75,
+          "colors" : "palette",
+          "density" : 12,
+          "depth" : 0.6,
+          "edge" : 0.4,
+          "lifetime" : 8,
+          "shape" : "circle",
+          "size" : 0.06,
+          "sizeVariety" : 0.6,
+          "softness" : 0.3,
+          "speed" : 0.015,
+          "sway" : 0.01,
+          "twinkle" : 0.15
+        },
+        "type" : "bokeh"
+      },
+      "id" : "B8723A6B-9569-41E5-9A45-581C96970CDB",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Bokeh",
+      "opacity" : 0.55,
+      "seed" : 22
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 60,
+          "blur" : 0.5,
+          "colors" : "palette",
+          "density" : 250,
+          "depth" : 0.8,
+          "lifetime" : 6,
+          "size" : 0.0025,
+          "sizeVariety" : 0.7,
+          "speed" : 0.02,
+          "sway" : 0.01,
+          "twinkle" : 0.6
+        },
+        "type" : "dust"
+      },
+      "id" : "B07621C0-051F-488F-A5D5-325CD57FB660",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.5,
+      "seed" : 23
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Golden bokeh",
+  "palette" : [
+    "#08111F",
+    "#1C2B44",
+    "#355979",
+    "#A3824C",
+    "#F7E3B1"
+  ],
+  "version" : 4
+}

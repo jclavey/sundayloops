@@ -1,0 +1,91 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : -0.5,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.45,
+          "points" : 4,
+          "softness" : 0.42,
+          "speed" : 0.058265178710342876
+        },
+        "type" : "mesh"
+      },
+      "id" : "DAD0E1E6-3156-4D6F-B464-BA78408F7750",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 493846804
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "contrast" : 1.643282413482666,
+          "image" : "",
+          "scale" : 4.208686285018921,
+          "source" : "colors",
+          "speed" : 0.023365620179878106,
+          "warp" : 0.2
+        },
+        "type" : "morph"
+      },
+      "id" : "A166E56D-4E20-4729-A147-FD54B22E3255",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Morphing colour",
+      "opacity" : 0.6833184838294983,
+      "seed" : 4240507468
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "count" : 2,
+          "drift" : 0.54,
+          "size" : 0.10626587271690371,
+          "softness" : 0.5782813668251038,
+          "speed" : 0.053971215944712714
+        },
+        "type" : "blobs"
+      },
+      "id" : "64A7E127-B6D5-4B85-868C-0297E6E61B33",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Blurry blobs",
+      "opacity" : 0.25,
+      "seed" : 3977482839
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Deep waters",
+  "palette" : [
+    "#13040F",
+    "#37132F",
+    "#57334D",
+    "#DB798A",
+    "#FFCCD3"
+  ],
+  "version" : 4
+}

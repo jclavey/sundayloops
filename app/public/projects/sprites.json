@@ -1,0 +1,64 @@
+{
+  "export": {
+    "fps": 60,
+    "quality": "high",
+    "resolution": "p1080"
+  },
+  "layers": [
+    {
+      "blendMode": "normal",
+      "content": {
+        "settings": {
+          "colors": [
+            "#2B4A6B",
+            "#0E1A2B",
+            "#020305"
+          ],
+          "kind": "radial",
+          "radius": 1.1,
+          "x": 0.45,
+          "y": 0.6,
+          "rotationSpeed": 18
+        },
+        "type": "gradient"
+      },
+      "id": "6E1F2C0A-1B7E-4E0C-9D7B-0A1B2C3D4E01",
+      "isLocked": false,
+      "isVisible": true,
+      "name": "Background",
+      "opacity": 1,
+      "seed": 1
+    },
+    {
+      "blendMode": "normal",
+      "content": {
+        "settings": {
+          "sprite": "star.png",
+          "coloring": "own",
+          "density": 30,
+          "size": 0.04,
+          "sizeVariety": 0.5,
+          "turn": 0.5,
+          "spin": 3,
+          "twinkle": 0.3,
+          "lifetime": 10,
+          "speed": 0.05,
+          "sway": 0.015
+        },
+        "type": "sprites"
+      },
+      "id": "6E1F2C0A-1B7E-4E0C-9D7B-0A1B2C3D4E12",
+      "isLocked": false,
+      "isVisible": true,
+      "name": "Sprites",
+      "opacity": 1,
+      "seed": 22
+    }
+  ],
+  "loop": {
+    "maxDuration": 20,
+    "variety": "balanced"
+  },
+  "name": "Spike: sprites",
+  "version": 2
+}

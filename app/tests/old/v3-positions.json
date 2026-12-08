@@ -1,0 +1,101 @@
+{
+  "version": 3,
+  "name": "Old",
+  "palette": [
+    "#000000",
+    "#808080",
+    "#FFFFFF"
+  ],
+  "grade": {},
+  "loop": {
+    "variety": "balanced"
+  },
+  "export": {
+    "fps": 30,
+    "quality": "high",
+    "resolution": "p720"
+  },
+  "layers": [
+    {
+      "blendMode": "screen",
+      "content": {
+        "type": "gradient",
+        "settings": {
+          "kind": "radial",
+          "centerX": 0.9,
+          "centerY": -0.4
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000001",
+      "isVisible": true,
+      "isLocked": false,
+      "name": "gradient",
+      "opacity": 1,
+      "seed": 1
+    },
+    {
+      "blendMode": "screen",
+      "content": {
+        "type": "rays",
+        "settings": {
+          "originX": 0.5,
+          "originY": 0.7,
+          "angle": 240
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000002",
+      "isVisible": true,
+      "isLocked": false,
+      "name": "rays",
+      "opacity": 1,
+      "seed": 1
+    },
+    {
+      "blendMode": "screen",
+      "content": {
+        "type": "flare",
+        "settings": {
+          "originX": -0.55,
+          "originY": 0.3
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000003",
+      "isVisible": true,
+      "isLocked": false,
+      "name": "flare",
+      "opacity": 1,
+      "seed": 1
+    },
+    {
+      "blendMode": "screen",
+      "content": {
+        "type": "aurora",
+        "settings": {
+          "position": -0.2
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000004",
+      "isVisible": true,
+      "isLocked": false,
+      "name": "aurora",
+      "opacity": 1,
+      "seed": 1
+    },
+    {
+      "blendMode": "screen",
+      "content": {
+        "type": "picture",
+        "settings": {
+          "x": 0.25,
+          "y": 0.75
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000005",
+      "isVisible": true,
+      "isLocked": false,
+      "name": "picture",
+      "opacity": 1,
+      "seed": 1
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+// Layer type declarations, read from `generated/declarations.json`, which
+// `looptool spike-core` writes from the Swift declarations (LoopCore's
+// LayerType and LayerTypes/*.swift). One source for both, so the two can't
+// drift apart during a transition. Regenerate with `npm run swift-data`.
+
+import data from "./generated/declarations.json";
+
+/** A setting's value as project files store it: a number, a choice or image
+ *  file name, colours as "#RRGGBB", a toggle, or "palette" (colours that
+ *  follow the project palette). */
+export type Value = number | string | string[] | boolean;
+
+export type ParamKind =
+  | { kind: "number"; min: number; max: number; format: string }
+  | { kind: "signedSpeed"; min: number; max: number; format: string; directions: [string, string] }
+  | { kind: "choice"; choices: { id: string; label: string }[] }
+  | { kind: "colors"; min: number; max: number }
+  | { kind: "toggle" }
+  | { kind: "image" };
+
+export type PalettePick =
+  | { pick: "all" }
+  | { pick: "darkest"; n: number }
+  | { pick: "lightest"; n: number }
+  | { pick: "darkAndLight" }
+  | { pick: "accent" };
+
+export interface ParamSpec {
+  id: string;
+  label: string;
+  type: ParamKind;
+  default: Value;
+  group: string;
+  visibleWhen?: { param: string; values: string[] };
+  palette?: PalettePick;
+}
+
+export type MotionSpec =
+  | { style: "none" }
+  | { style: "continuous"; speed: string; perCycle: number; noun: string }
+  | { style: "wander"; speed: string }
+  | { style: "lifetimes"; speed: string };
+
+export type BlendMode = "normal" | "screen" | "add" | "softLight" | "multiply" | "lighten";
+
+export interface LayerType {
+  id: string;
+  name: string;
+  summary: string;
+  role: "background" | "overlay" | "either";
+  category: string;
+  shader: string;
+  defaultOpacity: number;
+  defaultBlend: BlendMode;
+  motionNote: string;
+  motion: MotionSpec;
+  params: ParamSpec[];
+}
+
+export interface NamedPalette { id: string; name: string; group: string; colors: string[] }
+
+const decl = data as unknown as {
+  layerTypes: LayerType[];
+  palettes: NamedPalette[];
+  standardPalette: string;
+  blendModes: { id: BlendMode; name: string; shaderIndex: number }[];
+  categories: { id: string; title: string }[];
+};
+
+export const layerTypes: readonly LayerType[] = decl.layerTypes;
+export const palettes: readonly NamedPalette[] = decl.palettes;
+export const blendModes = decl.blendModes;
+export const categories = decl.categories;
+export const standardPalette: NamedPalette = palettes.find((p) => p.id === decl.standardPalette)!;
+
+const byId = new Map(layerTypes.map((t) => [t.id, t]));
+export function findType(id: string): LayerType | undefined { return byId.get(id); }
+export function param(type: LayerType, id: string): ParamSpec | undefined { return type.params.find((p) => p.id === id); }
+
+export function blendIndex(mode: BlendMode): number { return blendModes.find((b) => b.id === mode)!.shaderIndex; }
+
+export const canBeBackground = (t: LayerType) => t.role !== "overlay";
+export const canBeOverlay = (t: LayerType) => t.role !== "background";
+
+/** Setting groups in declaration order. */
+export function groups(t: LayerType): string[] {
+  const seen: string[] = [];
+  for (const p of t.params) if (!seen.includes(p.group)) seen.push(p.group);
+  return seen;
+}

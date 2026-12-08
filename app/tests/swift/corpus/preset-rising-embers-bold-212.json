@@ -1,0 +1,97 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 67,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 0.5631954622268676,
+          "rotationSpeed" : 0,
+          "x" : 0.3237814426422119,
+          "y" : 0.35937969684600835
+        },
+        "type" : "gradient"
+      },
+      "id" : "305EB1E9-AEE1-4EEA-99F6-0D8A4F98332C",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 4169825658
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "count" : 3,
+          "drift" : 0.54,
+          "size" : 0.19559092521667482,
+          "softness" : 0.8489718317985535,
+          "speed" : 0.025559939047057407
+        },
+        "type" : "blobs"
+      },
+      "id" : "B142E08A-ECEC-4CD6-872B-9EC1AA4D665D",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Blurry blobs",
+      "opacity" : 0.4917070269584656,
+      "seed" : 3455692249
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 36,
+          "colors" : "palette",
+          "density" : 83,
+          "depth" : 0.1275247812271118,
+          "glow" : 0.28903224468231203,
+          "lifetime" : 4.922842240333557,
+          "size" : 0.0024000000000000002,
+          "sizeVariety" : 0.26055705547332764,
+          "speed" : 0.14841832397533558,
+          "sway" : 0.043934304714202885,
+          "twinkle" : 0.1
+        },
+        "type" : "embers"
+      },
+      "id" : "46349EE4-2593-4919-B35F-F7F66759FDF2",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Embers",
+      "opacity" : 0.9800512194633484,
+      "seed" : 3760907612
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Rising embers",
+  "palette" : [
+    "#000C10",
+    "#042126",
+    "#034551",
+    "#42A3B7",
+    "#C3ECF5"
+  ],
+  "version" : 4
+}

@@ -1,0 +1,71 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 90,
+          "colors" : "palette",
+          "kind" : "linear",
+          "radius" : 0.9,
+          "rotationSpeed" : 0,
+          "x" : 0.5,
+          "y" : 0.5
+        },
+        "type" : "gradient"
+      },
+      "id" : "CDC7CE8E-6B48-4A3F-A820-12E3F700C35E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 121
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "density" : 0.75,
+          "height" : 0.6,
+          "scale" : 1.5,
+          "speed" : 0.2
+        },
+        "type" : "fog"
+      },
+      "id" : "CF4427E8-C90A-4C40-AECF-FF75516BDE0E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Soft fog",
+      "opacity" : 0.8,
+      "seed" : 122
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Lenten mist",
+  "palette" : [
+    "#0E0A14",
+    "#2A1E36",
+    "#4B3760",
+    "#8A7A9E",
+    "#CFC6D8"
+  ],
+  "version" : 4
+}

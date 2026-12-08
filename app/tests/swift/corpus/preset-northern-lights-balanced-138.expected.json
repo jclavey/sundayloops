@@ -1,0 +1,672 @@
+{
+  "bitrate" : 25000000,
+  "plans" : [
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 24,
+      "frameCount" : 437,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0003416766142761
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 24,
+      "frameCount" : 437,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0003416766142761
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 24,
+      "frameCount" : 864,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0119197052787932
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 24,
+      "frameCount" : 288,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.5178795579181896
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 24,
+      "frameCount" : 360,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.2143036463345518
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 24,
+      "frameCount" : 175,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2.4979960724596491
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 24,
+      "frameCount" : 480,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 24,
+      "frameCount" : 1093,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99988406377044525
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 24,
+      "frameCount" : 546,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 24,
+      "frameCount" : 437,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0003416766142761
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 25,
+      "frameCount" : 455,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 25,
+      "frameCount" : 455,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 25,
+      "frameCount" : 900,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0119197052787932
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 25,
+      "frameCount" : 300,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.5178795579181896
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 25,
+      "frameCount" : 375,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.2143036463345518
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 25,
+      "frameCount" : 183,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2.4883271441281796
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 25,
+      "frameCount" : 500,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 25,
+      "frameCount" : 1138,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0003599898406346
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 25,
+      "frameCount" : 569,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0003599898406346
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 25,
+      "frameCount" : 455,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 30,
+      "frameCount" : 546,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 30,
+      "frameCount" : 546,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 30,
+      "frameCount" : 1080,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0119197052787932
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 30,
+      "frameCount" : 360,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.5178795579181896
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 30,
+      "frameCount" : 450,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.2143036463345518
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 30,
+      "frameCount" : 219,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2.4951444787696269
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 30,
+      "frameCount" : 600,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 30,
+      "frameCount" : 1366,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0000670586576652
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 30,
+      "frameCount" : 683,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0000670586576652
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 30,
+      "frameCount" : 546,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0007997085174878
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 50,
+      "frameCount" : 911,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99970113584073961
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 50,
+      "frameCount" : 911,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99970113584073961
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 50,
+      "frameCount" : 1800,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0119197052787932
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 50,
+      "frameCount" : 600,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.5178795579181896
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 50,
+      "frameCount" : 750,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.2143036463345518
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 50,
+      "frameCount" : 365,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2.4951444787696269
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 50,
+      "frameCount" : 1000,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 50,
+      "frameCount" : 2277,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99992065739011182
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 50,
+      "frameCount" : 1138,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0003599898406346
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 50,
+      "frameCount" : 911,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99970113584073961
+      },
+      "variant" : "intensity 2"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 60,
+      "frameCount" : 1093,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99988406377044525
+      },
+      "variant" : "as saved"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 60,
+      "frameCount" : 1093,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99988406377044525
+      },
+      "variant" : "shorter"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 60,
+      "frameCount" : 2160,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0119197052787932
+      },
+      "variant" : "longer"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 60,
+      "frameCount" : 720,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.5178795579181896
+      },
+      "variant" : "max 12"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 60,
+      "frameCount" : 900,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.2143036463345518
+      },
+      "variant" : "longer, max 15"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 60,
+      "frameCount" : 438,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2.4951444787696269
+      },
+      "variant" : "locked 7.3"
+    },
+    {
+      "cycles" : {
+
+      },
+      "fps" : 60,
+      "frameCount" : 1200,
+      "speedRatios" : {
+
+      },
+      "variant" : "intensity 0"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1
+      },
+      "fps" : 60,
+      "frameCount" : 2732,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0000670586576652
+      },
+      "variant" : "intensity 0.4"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 60,
+      "frameCount" : 1366,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 1.0000670586576652
+      },
+      "variant" : "intensity 1.6"
+    },
+    {
+      "cycles" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 2
+      },
+      "fps" : 60,
+      "frameCount" : 1093,
+      "speedRatios" : {
+        "66E43630-7AEE-4AE0-9EE8-BC3A1699591E" : 0.99988406377044525
+      },
+      "variant" : "intensity 2"
+    }
+  ],
+  "scene" : {
+    "duration" : 18.216666666666665,
+    "fps" : 60,
+    "frameCount" : 1093,
+    "layers" : [
+      {
+        "blendMode" : 0,
+        "isBackground" : 1,
+        "name" : "Background",
+        "opacity" : 1,
+        "seed" : 1848453981,
+        "shader" : "layer_gradient",
+        "type" : "gradient",
+        "values" : {
+          "angle" : 70,
+          "colors" : [
+            [
+              0.28020205221800693,
+              -0.033015548776908543,
+              0.034285138597440507,
+              0
+            ],
+            [
+              0.15437468146217712,
+              -0.013940973589976757,
+              0.011492881935081203,
+              0
+            ]
+          ],
+          "colorsCount" : 2,
+          "kind" : 0,
+          "loopCycles" : 0,
+          "radius" : 0.97117100000381473,
+          "rotationSpeed" : 0,
+          "x" : 0.42546688318252562,
+          "y" : 0.28973720073699949
+        }
+      },
+      {
+        "blendMode" : 1,
+        "isBackground" : 0,
+        "name" : "Starfield",
+        "opacity" : 0.56005931496620176,
+        "seed" : 1214603647,
+        "shader" : "layer_stars",
+        "type" : "stars",
+        "values" : {
+          "angle" : 256,
+          "colors" : [
+            [
+              0.91711037000295148,
+              0.0023568201353333929,
+              0.062011796704435351,
+              0
+            ],
+            [
+              0.67761814745270366,
+              -0.036542870524670312,
+              0.10583177319258641,
+              0
+            ]
+          ],
+          "colorsCount" : 2,
+          "density" : 256,
+          "depth" : 0.73226648569107056,
+          "glint" : 0.48616167306900027,
+          "loopCycles" : 1,
+          "size" : 0.0030200912952423097,
+          "sizeVariety" : 0.78106085062026986,
+          "speed" : 0.054901150027757875,
+          "twinkle" : 0.24503414630889891
+        }
+      },
+      {
+        "blendMode" : 1,
+        "isBackground" : 0,
+        "name" : "Aurora \/ silk waves",
+        "opacity" : 0.49008963704109187,
+        "seed" : 1355428105,
+        "shader" : "layer_aurora",
+        "type" : "aurora",
+        "values" : {
+          "bands" : 4,
+          "colors" : [
+            [
+              0.91711037000295148,
+              0.0023568201353333929,
+              0.062011796704435351,
+              0
+            ],
+            [
+              0.67761814745270366,
+              -0.036542870524670312,
+              0.10583177319258641,
+              0
+            ],
+            [
+              0.43761575457285989,
+              -0.048629535528997181,
+              0.061942513210581307,
+              0
+            ]
+          ],
+          "colorsCount" : 3,
+          "height" : 0.066443881988525383,
+          "look" : 1,
+          "loopCycles" : 0,
+          "softness" : 0.66805126070976251,
+          "speed" : 0.054068674632866513,
+          "thickness" : 0.10252782368659973,
+          "wanderRadius" : 0.15675982399721911,
+          "waves" : 0.20297522068023688,
+          "y" : 0.65488622665405272
+        }
+      }
+    ]
+  }
+}

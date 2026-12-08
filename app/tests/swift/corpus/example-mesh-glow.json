@@ -1,0 +1,55 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : [
+            "#08111F",
+            "#355979",
+            "#1C2B44",
+            "#A3824C"
+          ],
+          "drift" : 0.25,
+          "points" : 7,
+          "softness" : 0.7,
+          "speed" : 0.05
+        },
+        "type" : "mesh"
+      },
+      "id" : "6E1B8A9C-3F42-4D0B-9A51-2C7E5D0F4B11",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Mesh glow",
+  "palette" : [
+    "#08111F",
+    "#1C2B44",
+    "#355979",
+    "#A3824C",
+    "#F7E3B1"
+  ],
+  "version" : 4
+}

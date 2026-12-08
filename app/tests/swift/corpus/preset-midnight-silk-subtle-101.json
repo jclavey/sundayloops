@@ -1,0 +1,98 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.19964061737060546,
+          "points" : 6,
+          "softness" : 1.113038745880127,
+          "speed" : 0.031137804167660377
+        },
+        "type" : "mesh"
+      },
+      "id" : "6C59C21E-7628-4818-BB56-4D1176AA5EBA",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3552516627
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "bands" : 3,
+          "colors" : "palette",
+          "height" : 0.18397413825988768,
+          "look" : "silk",
+          "softness" : 0.811813595533371,
+          "speed" : 0.0380875210244912,
+          "thickness" : 0.0561724226474762,
+          "waves" : 1.0147845287322999,
+          "y" : 0.5105508689880371
+        },
+        "type" : "aurora"
+      },
+      "id" : "6315593E-EDAC-4B83-9366-C8AE56D311C3",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Aurora \/ silk waves",
+      "opacity" : 0.5299991750717163,
+      "seed" : 2324952076
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 71,
+          "blur" : 0.38889623641967774,
+          "colors" : "palette",
+          "density" : 233,
+          "depth" : 0.7734730672836304,
+          "lifetime" : 5.281914381980896,
+          "size" : 0.001998496265411377,
+          "sizeVariety" : 0.7209814119338989,
+          "speed" : 0.021173194109781305,
+          "sway" : 0.009577695846557618,
+          "twinkle" : 0.6426254510879517
+        },
+        "type" : "dust"
+      },
+      "id" : "546E5193-A57F-497B-8A93-3BC0375DADC4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.6014168000221253,
+      "seed" : 3620019464
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Midnight silk",
+  "palette" : [
+    "#08111F",
+    "#1C2B44",
+    "#355979",
+    "#A3824C",
+    "#F7E3B1"
+  ],
+  "version" : 4
+}

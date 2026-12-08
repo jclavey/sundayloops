@@ -1,0 +1,16 @@
+{
+  "duration" : 10,
+  "export" : { "fps" : 60, "quality" : "high", "resolution" : "p1080" },
+  "layers" : [
+    { "blendMode" : "normal",
+      "content" : { "gradient" : { "_0" : { "angle" : 90, "centerX" : 0, "centerY" : 0,
+        "colors" : [ "#0E1A2B", "#020305" ], "kind" : "radial", "radius" : 0.9, "turns" : -2 } } },
+      "id" : "FDF8B7F4-DE98-413B-B04F-662C819093FD", "isVisible" : true, "name" : "Background", "opacity" : 1, "seed" : 1 },
+    { "blendMode" : "screen",
+      "content" : { "morph" : { "_0" : { "colors" : [ "#000000", "#355979", "#CEA753" ],
+        "contrast" : 1, "scale" : 1.6, "speed" : 0.05, "warp" : 0.8 } } },
+      "id" : "9B71859A-916E-477E-9355-F146D5A5E15F", "isVisible" : true, "name" : "Morphing colour", "opacity" : 0.55, "seed" : 7 }
+  ],
+  "name" : "Milestone 1 sample",
+  "version" : 1
+}

@@ -8,3 +8,5 @@ samples/
 # Personal notes, kept out of the public repo
 PLAN.md
 CLAUDE.local.md
+SPIKE-WEBGPU.md
+SPIKE-APP-SHELL.md

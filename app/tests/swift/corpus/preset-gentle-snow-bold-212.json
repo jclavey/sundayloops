@@ -1,0 +1,94 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 92,
+          "colors" : "palette",
+          "kind" : "linear",
+          "radius" : 0.38,
+          "rotationSpeed" : 0,
+          "x" : 0.12867240905761718,
+          "y" : 0.8134002447128296
+        },
+        "type" : "gradient"
+      },
+      "id" : "F58383EF-597E-438A-AEBE-7A99562D1A2E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 1818373957
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "density" : 0.6355058193206787,
+          "height" : 0.9458501601219177,
+          "scale" : 0.8500000000000001,
+          "speed" : 0.1505592063123199
+        },
+        "type" : "fog"
+      },
+      "id" : "FAF8D086-9004-4D86-B41B-4C04D130028C",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Soft fog",
+      "opacity" : 0.631661880016327,
+      "seed" : 2857398796
+    },
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 91,
+          "colors" : "palette",
+          "density" : 122,
+          "depth" : 0.2166466951370239,
+          "size" : 0.0048000000000000004,
+          "sizeVariety" : 0.6950373888015747,
+          "softness" : 0.6495319604873657,
+          "speed" : 0.06531695851401315,
+          "sway" : 0.017201765060424805
+        },
+        "type" : "snow"
+      },
+      "id" : "FE11E762-434B-4FB3-8467-7AC002B506F1",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Snow",
+      "opacity" : 0.9941724419593811,
+      "seed" : 2143815192
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Gentle snow",
+  "palette" : [
+    "#000C10",
+    "#042126",
+    "#034551",
+    "#42A3B7",
+    "#C3ECF5"
+  ],
+  "version" : 4
+}

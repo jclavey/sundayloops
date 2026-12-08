@@ -21,6 +21,9 @@ usage:
       --duration S (locks the length)  --keyframes SECONDS|none  --force  --psnr  [dither options]
   looptool verify <project.json> <file.mp4> [--psnr] [dither options]
   looptool bench <project.json> [--height H]         GPU time per frame
+  looptool scene <project.json> <out-folder> [--height H] [--phases 0,0.5] [--fps F]
+                                                     WebGPU spike: settings by name and Metal reference frames
+  looptool spike-core <out-folder> [--old FOLDER]    app-shell spike: declarations and a test corpus for the TS core
   looptool banding <project.json> <file.mp4|-> [--frames 0,45] [--blur R] [dither options]
                                                      low-frequency error vs ideal ("-": before encoding)
   looptool raw <project.json> <out.yuv> [--count N] [dither options]   NV12 frames, to compare encoders
@@ -190,6 +193,88 @@ case "bench":
     gpuTimes.sort()
     print(String(format: "%d×%d on %@: median %.2f ms/frame, worst %.2f ms", width, height, r.device.name,
                  gpuTimes[gpuTimes.count / 2], gpuTimes.last!))
+    // Throughput: frames queued back to back, one command buffer each, as
+    // the preview does (spike/webgpu measures the same way).
+    let plan = p.loopPlan()
+    let n = 240
+    let t0 = Date()
+    var lastCB: MTLCommandBuffer?
+    for i in 0..<n {
+        let cb = r.queue.makeCommandBuffer()!
+        r.encode(p, phase: Double(i) / Double(n), plan: plan, width: width, height: height, into: cb)
+        cb.commit()
+        lastCB = cb
+    }
+    lastCB?.waitUntilCompleted()
+    print(String(format: "  queued: %.2f ms/frame over %d frames (%.0f fps)", Date().timeIntervalSince(t0) * 1000 / Double(n), n,
+                 Double(n) / Date().timeIntervalSince(t0)))
+
+case "scene":
+    // WebGPU spike (spike/webgpu): the loop plan and each layer's settings by
+    // name, as `ParamLayout.pack` fills them, plus 32-bit float reference
+    // frames from Metal to compare the WebGPU port against.
+    let height = Int(option("--height") ?? "540") ?? 540
+    let phases = (option("--phases") ?? "0,0.37,0.81").split(separator: ",").compactMap { Double($0) }
+    let overrides = exportOverrides()
+    guard args.count == 2 else { fail(usage) }
+    var p = loadProject(args[0])
+    overrides(&p)
+    let out = URL(fileURLWithPath: args[1])
+    try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+    let plan = p.loopPlan()
+    let layers: [[String: Any]] = p.layers.filter(\.isVisible).enumerated().map { index, layer in
+        let content = p.renderContent(layer)
+        let type = content.type
+        var values: [String: Any] = [:]
+        for spec in type.params {
+            switch spec.kind {
+            case .number, .signedSpeed: values[spec.id] = content.number(spec.id)
+            case .choice(let choices): values[spec.id] = choices.firstIndex { $0.id == content.choice(spec.id) } ?? 0
+            case .toggle: values[spec.id] = content.toggle(spec.id) ? 1 : 0
+            case .colors:
+                var cs = content.colors(spec.id)
+                if cs.isEmpty { cs = [RGB(0, 0, 0)] }
+                if cs.count == 1 { cs.append(cs[0]) }
+                values[spec.id] = cs.map { c in let l = Oklab.fromRGB(c); return [l.x, l.y, l.z, 0] }
+                values[spec.id + "Count"] = cs.count
+            case .image:
+                // The file goes beside scene.json, for the page to load by name.
+                guard let name = content.image(spec.id), let folder = assetFolder else { break }
+                values[spec.id] = name
+                let dst = out.appendingPathComponent(name)
+                try? FileManager.default.removeItem(at: dst)
+                try? FileManager.default.copyItem(at: folder.appendingPathComponent(name), to: dst)
+            }
+        }
+        values["loopCycles"] = content.signedCycles(plan.cycles(for: layer.id))
+        if case .wander(let speed) = type.motion {
+            values["wanderRadius"] = Wander.radius(speed: content.number(speed), duration: plan.duration)
+        }
+        return ["type": type.id, "shader": type.shader, "name": layer.name,
+                "opacity": min(max(layer.opacity, 0), 1), "blendMode": Int(layer.blendMode.shaderIndex),
+                "seed": Int(layer.seed), "isBackground": index == 0 ? 1 : 0, "values": values]
+    }
+    let (ew, eh) = p.export.resolution.size
+    let scene: [String: Any] = [
+        "name": p.name, "duration": plan.duration, "fps": plan.timing.fps, "frameCount": plan.timing.frameCount,
+        "export": ["width": ew, "height": eh, "bitrate": p.export.bitrate],
+        "layers": layers,
+        "references": phases.map { ["phase": $0, "file": String(format: "ref-%.4f.f32", $0), "width": height * 16 / 9, "height": height] },
+    ]
+    try JSONSerialization.data(withJSONObject: scene, options: [.prettyPrinted, .sortedKeys])
+        .write(to: out.appendingPathComponent("scene.json"))
+    let r = makeRenderer(.float)
+    for phase in phases {
+        let px = r.renderPixels(p, phase: phase, plan: plan, width: height * 16 / 9, height: height)
+        let data = px.withUnsafeBufferPointer { Data(buffer: $0) }
+        try data.write(to: out.appendingPathComponent(String(format: "ref-%.4f.f32", phase)))
+    }
+    print("Wrote \(out.path)/scene.json and \(phases.count) reference frames on \(r.device.name)")
+
+case "spike-core":
+    let old = option("--old").map { URL(fileURLWithPath: $0) }
+    guard args.count == 1 else { fail(usage) }
+    try SpikeCore.write(to: URL(fileURLWithPath: args[0]), oldFiles: old)
 
 case "banding":
     let overrides = exportOverrides()

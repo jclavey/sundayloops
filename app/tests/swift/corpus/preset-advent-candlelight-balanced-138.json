@@ -1,0 +1,104 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 27,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 0.9052666640281677,
+          "rotationSpeed" : 0,
+          "x" : 0.534615445137024,
+          "y" : 0.5212509989738464
+        },
+        "type" : "gradient"
+      },
+      "id" : "88D9FF03-4920-4C27-A095-DF23A29DD1EF",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 2355514934
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "count" : 2,
+          "drift" : 0.10067845702171326,
+          "ghosts" : 9,
+          "intensity" : 0.9615484833717347,
+          "look" : "leak",
+          "size" : 0.9177530527114869,
+          "speed" : 0.030413984895208527,
+          "streak" : 0.5866129040718079,
+          "x" : -0.03647980690002442,
+          "y" : 0.7486940264701843
+        },
+        "type" : "flare"
+      },
+      "id" : "0D3093ED-DAF7-43E6-92CA-0C78055396E9",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Lens flare \/ light leak",
+      "opacity" : 0.48359634876251223,
+      "seed" : 203626338
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 169,
+          "colors" : "palette",
+          "density" : 19,
+          "depth" : 0.8083043217658996,
+          "edge" : 0.4649052023887634,
+          "lifetime" : 3.315842390060425,
+          "shape" : "circle",
+          "size" : 0.06503666067123413,
+          "sizeVariety" : 0.5452136993408203,
+          "softness" : 0.05,
+          "speed" : 0.011859290966610434,
+          "sway" : 0.01678532648086548,
+          "twinkle" : 0.11268932819366455
+        },
+        "type" : "bokeh"
+      },
+      "id" : "94ED9E86-F971-4036-A26B-DEA17076F093",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Bokeh",
+      "opacity" : 0.6036175966262818,
+      "seed" : 2189092557
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Advent candlelight",
+  "palette" : [
+    "#020B21",
+    "#07204B",
+    "#213B7D",
+    "#5D74BE",
+    "#FCBD79"
+  ],
+  "version" : 4
+}

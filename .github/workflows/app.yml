@@ -1,0 +1,89 @@
+# The Tauri app (app/): type check and tests on the Mac and Windows, for pull
+# requests and pushes to main. The release builds (Mac universal, Windows x64
+# with an NSIS installer) run only for pushes to main, or when started by hand
+# (Actions > App > Run workflow, on any branch), to save CI time. The builds
+# are kept as artifacts for a week. The renderer checks need a GPU and run by
+# hand (check mode), not here.
+name: App
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+
+env:
+  BUILD: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mac
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            build: npx tauri build --target universal-apple-darwin --bundles app
+            output: app/src-tauri/target/universal-apple-darwin/release/bundle/macos/
+          - name: windows
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
+            build: npx tauri build --bundles nsis
+            output: app/src-tauri/target/release/bundle/nsis/
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          for t in $(echo "${{ matrix.targets }}" | tr ',' ' '); do rustup target add "$t"; done
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Rust tests
+        run: cargo test --lib --manifest-path src-tauri/Cargo.toml
+
+      - name: Build
+        if: env.BUILD == 'true'
+        run: ${{ matrix.build }}
+
+      - name: Zip the Mac app
+        if: env.BUILD == 'true' && matrix.name == 'mac'
+        working-directory: ${{ matrix.output }}
+        run: ditto -c -k --keepParent SundayLoops.app SundayLoops-mac.zip && du -h SundayLoops-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        if: env.BUILD == 'true'
+        with:
+          name: SundayLoops-${{ matrix.name }}
+          path: |
+            ${{ matrix.output }}*.zip
+            ${{ matrix.output }}*.exe
+          retention-days: 7
+          if-no-files-found: error

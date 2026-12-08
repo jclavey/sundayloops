@@ -1,0 +1,35 @@
+[package]
+name = "sundayloops"
+version = "2.0.0"
+description = "Seamlessly looping motion backgrounds for song lyrics"
+authors = ["Jonathan Clavey"]
+license = "GPL-3.0-only"
+repository = "https://github.com/jclavey/sundayloops"
+publish = false
+edition = "2024"
+rust-version = "1.92"
+
+[lib]
+name = "sundayloops_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.13.0", features = [] }
+tauri-plugin-log = "2"
+tauri-plugin-dialog = "2"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+# Small download: the app's own Rust is little, so size over speed costs nothing
+# that shows (the rendering is on the GPU).
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

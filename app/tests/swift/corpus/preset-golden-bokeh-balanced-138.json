@@ -1,0 +1,104 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 0,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 0.820813000202179,
+          "rotationSpeed" : 0,
+          "x" : 0.6433617472648621,
+          "y" : 0.7841286540031434
+        },
+        "type" : "gradient"
+      },
+      "id" : "B9F7DDBB-299E-4CF7-9487-C02F24EF3B9D",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3314123154
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 174,
+          "colors" : "palette",
+          "density" : 13,
+          "depth" : 0.7141203761100768,
+          "edge" : 0.2320559144020081,
+          "lifetime" : 11.778253996372223,
+          "shape" : "circle",
+          "size" : 0.07905888998508454,
+          "sizeVariety" : 0.4950305700302124,
+          "softness" : 0.447789648771286,
+          "speed" : 0.01688841625106107,
+          "sway" : 0.012293514728546142,
+          "twinkle" : 0
+        },
+        "type" : "bokeh"
+      },
+      "id" : "B8723A6B-9569-41E5-9A45-581C96970CDB",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Bokeh",
+      "opacity" : 0.6699908912181854,
+      "seed" : 2795383048
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 158,
+          "blur" : 0.2645270109176636,
+          "colors" : "palette",
+          "density" : 414,
+          "depth" : 0.8889151215553284,
+          "lifetime" : 7.054707562923431,
+          "size" : 0.0019706646203994753,
+          "sizeVariety" : 0.568067181110382,
+          "speed" : 0.019258726477771725,
+          "sway" : 0.00458201789855957,
+          "twinkle" : 0.37329665422439573
+        },
+        "type" : "dust"
+      },
+      "id" : "B07621C0-051F-488F-A5D5-325CD57FB660",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.4226578056812286,
+      "seed" : 4169135484
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Golden bokeh",
+  "palette" : [
+    "#03131D",
+    "#0F2E41",
+    "#255D72",
+    "#AE7B56",
+    "#FDDFC0"
+  ],
+  "version" : 4
+}

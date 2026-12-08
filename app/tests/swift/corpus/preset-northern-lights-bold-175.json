@@ -1,0 +1,98 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 263,
+          "colors" : "palette",
+          "kind" : "linear",
+          "radius" : 0.38,
+          "rotationSpeed" : 0,
+          "x" : 0.6499897718429566,
+          "y" : 0.21019561290740968
+        },
+        "type" : "gradient"
+      },
+      "id" : "AD6410C7-CB64-4C65-AB79-CE9BD827805A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 663031658
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 92,
+          "colors" : "palette",
+          "density" : 876,
+          "depth" : 0.9,
+          "glint" : 0.9,
+          "size" : 0.00132,
+          "sizeVariety" : 0.3127167224884034,
+          "speed" : 0.07132242699335954,
+          "twinkle" : 0.7011665344238281
+        },
+        "type" : "stars"
+      },
+      "id" : "66E43630-7AEE-4AE0-9EE8-BC3A1699591E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Starfield",
+      "opacity" : 0.82931410074234,
+      "seed" : 3845772600
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "bands" : 3,
+          "colors" : "palette",
+          "height" : 0.36,
+          "look" : "aurora",
+          "softness" : 0.5506412661075591,
+          "speed" : 0.030665817161078746,
+          "thickness" : 0.19018313884735105,
+          "waves" : 1.5892978382110594,
+          "y" : 0.18000000000000002
+        },
+        "type" : "aurora"
+      },
+      "id" : "58D95871-6809-4835-92AB-B6A709BAEC8F",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Aurora \/ silk waves",
+      "opacity" : 0.40493674278259273,
+      "seed" : 3007047242
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Northern lights",
+  "palette" : [
+    "#13040F",
+    "#37132F",
+    "#57334D",
+    "#DB798A",
+    "#FFCCD3"
+  ],
+  "version" : 4
+}

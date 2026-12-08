@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color-scheme: dark; font: 13px system-ui, sans-serif; }
+
+/* An app's window, not a page (shell/appfeel.ts): only text fields select. */
+.app-feel, .app-feel body { -webkit-user-select: none; user-select: none; cursor: default; -webkit-touch-callout: none; }
+.app-feel input, .app-feel textarea, .app-feel [contenteditable] { -webkit-user-select: text; user-select: text; cursor: auto; }
+.app-feel img, .app-feel a { -webkit-user-drag: none; }

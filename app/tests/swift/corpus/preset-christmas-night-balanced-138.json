@@ -1,0 +1,100 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.15983690023422242,
+          "points" : 6,
+          "softness" : 0.45717335224151606,
+          "speed" : 0.022057339981607332
+        },
+        "type" : "mesh"
+      },
+      "id" : "C59CA392-7413-49E3-A570-09E5E133EE9C",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 1774518752
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 50,
+          "colors" : "palette",
+          "density" : 8,
+          "depth" : 0.4962332367897033,
+          "edge" : 0.5635701179504394,
+          "lifetime" : 4.154858648777008,
+          "shape" : "circle",
+          "size" : 0.07172395813465118,
+          "sizeVariety" : 0.45971549749374385,
+          "softness" : 0.05,
+          "speed" : 0.01427301590347332,
+          "sway" : 0,
+          "twinkle" : 0.16761821508407593
+        },
+        "type" : "bokeh"
+      },
+      "id" : "93A5272E-AF35-4326-835A-4B81A830DF4F",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Bokeh",
+      "opacity" : 0.5367048263549805,
+      "seed" : 1859827215
+    },
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 262,
+          "colors" : "palette",
+          "density" : 134,
+          "depth" : 0.9695354342460631,
+          "size" : 0.002,
+          "sizeVariety" : 0.7067394733428954,
+          "softness" : 0.6492954611778259,
+          "speed" : 0.04577160480968968,
+          "sway" : 0.017585525512695314
+        },
+        "type" : "snow"
+      },
+      "id" : "495446B5-6906-4943-B155-FE27EDE4A455",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Snow",
+      "opacity" : 0.8296979129314422,
+      "seed" : 2013601404
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Christmas night",
+  "palette" : [
+    "#0D140D",
+    "#370A1F",
+    "#761440",
+    "#DB954D",
+    "#FEF2E6"
+  ],
+  "version" : 4
+}

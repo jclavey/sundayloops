@@ -1,0 +1,96 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 90,
+          "colors" : "palette",
+          "kind" : "radial",
+          "radius" : 1.3,
+          "rotationSpeed" : 0,
+          "x" : 0.5,
+          "y" : 0.5
+        },
+        "type" : "gradient"
+      },
+      "id" : "EC2EF8E1-294C-41E0-AAF5-7715C69255F2",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 81
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "density" : 0.6,
+          "height" : 0.6,
+          "scale" : 1.5,
+          "speed" : 0.2
+        },
+        "type" : "fog"
+      },
+      "id" : "F669C77E-6E8D-4272-895B-D906716EE095",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Soft fog",
+      "opacity" : 0.5,
+      "seed" : 82
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 60,
+          "blur" : 0.5,
+          "colors" : "palette",
+          "density" : 250,
+          "depth" : 0.8,
+          "lifetime" : 6,
+          "size" : 0.0025,
+          "sizeVariety" : 0.7,
+          "speed" : 0.02,
+          "sway" : 0.01,
+          "twinkle" : 0.6
+        },
+        "type" : "dust"
+      },
+      "id" : "A35B5828-6714-4B3E-915C-B7FCEF75E622",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.5,
+      "seed" : 83
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Quiet mist",
+  "palette" : [
+    "#0A0B0E",
+    "#1E2229",
+    "#3C4552",
+    "#8A95A5",
+    "#E8ECF2"
+  ],
+  "version" : 4
+}

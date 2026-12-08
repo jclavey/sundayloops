@@ -1,0 +1,112 @@
+{
+  "duration" : 20,
+  "export" : {
+    "bitrate" : 25000000,
+    "height" : 1080,
+    "width" : 1920
+  },
+  "fps" : 60,
+  "frameCount" : 1200,
+  "layers" : [
+    {
+      "blendMode" : 0,
+      "isBackground" : 1,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 1,
+      "shader" : "layer_gradient",
+      "type" : "gradient",
+      "values" : {
+        "angle" : 90,
+        "colors" : [
+          [
+            0.40086152210352599,
+            -0.021640640749709228,
+            -0.063610405486721089,
+            0
+          ],
+          [
+            0.21612382843227385,
+            -0.0084009926424480075,
+            -0.036920634284256015,
+            0
+          ],
+          [
+            0.096178000992052801,
+            -0.0018318830835215918,
+            -0.0091704053117028783,
+            0
+          ]
+        ],
+        "colorsCount" : 3,
+        "kind" : 1,
+        "loopCycles" : 1,
+        "radius" : 1.1000000000000001,
+        "rotationSpeed" : 18,
+        "x" : 0.45000000000000001,
+        "y" : 0.59999999999999998
+      }
+    },
+    {
+      "blendMode" : 0,
+      "isBackground" : 0,
+      "name" : "Sprites",
+      "opacity" : 1,
+      "seed" : 22,
+      "shader" : "layer_sprites",
+      "type" : "sprites",
+      "values" : {
+        "angle" : 270,
+        "coloring" : 0,
+        "colors" : [
+          [
+            0.91995431210031131,
+            0.001439420414567516,
+            0.068160894663979121,
+            0
+          ],
+          [
+            0.74698647078214109,
+            0.010744274027516099,
+            0.11173869583209395,
+            0
+          ]
+        ],
+        "colorsCount" : 2,
+        "density" : 30,
+        "depth" : 0.5,
+        "lifetime" : 10,
+        "loopCycles" : 1,
+        "size" : 0.040000000000000001,
+        "sizeVariety" : 0.5,
+        "speed" : 0.050000000000000003,
+        "spin" : 3,
+        "sprite" : "star.png",
+        "sway" : 0.014999999999999999,
+        "turn" : 0.5,
+        "twinkle" : 0.29999999999999999
+      }
+    }
+  ],
+  "name" : "Spike: sprites",
+  "references" : [
+    {
+      "file" : "ref-0.0000.f32",
+      "height" : 540,
+      "phase" : 0,
+      "width" : 960
+    },
+    {
+      "file" : "ref-0.3700.f32",
+      "height" : 540,
+      "phase" : 0.37,
+      "width" : 960
+    },
+    {
+      "file" : "ref-0.8100.f32",
+      "height" : 540,
+      "phase" : 0.81000000000000005,
+      "width" : 960
+    }
+  ]
+}

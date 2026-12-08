@@ -1,0 +1,161 @@
+{
+  "export" : {
+    "fps" : 30,
+    "quality" : "high",
+    "resolution" : "p720"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0
+  },
+  "layers" : [
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 90,
+          "colors" : [
+            "#0E1A2B",
+            "#020305"
+          ],
+          "kind" : "radial",
+          "radius" : 0.9,
+          "rotationSpeed" : 0,
+          "x" : 1,
+          "y" : 0.09999999999999998
+        },
+        "type" : "gradient"
+      },
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "gradient",
+      "opacity" : 1,
+      "seed" : 1
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 240,
+          "colors" : [
+            "#F7E3B1"
+          ],
+          "count" : 12,
+          "intensity" : 0.7,
+          "reach" : 1.2,
+          "speed" : 0.05,
+          "spread" : 70,
+          "x" : 0.78125,
+          "y" : 1.2
+        },
+        "type" : "rays"
+      },
+      "id" : "00000000-0000-4000-8000-000000000002",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "rays",
+      "opacity" : 1,
+      "seed" : 1
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : [
+            "#FFE2B0",
+            "#FF9A5C",
+            "#8FB8FF"
+          ],
+          "count" : 2,
+          "drift" : 0.12,
+          "ghosts" : 6,
+          "intensity" : 0.8,
+          "look" : "flare",
+          "size" : 0.8,
+          "speed" : 0.04,
+          "streak" : 0.4,
+          "x" : 0.190625,
+          "y" : 0.8
+        },
+        "type" : "flare"
+      },
+      "id" : "00000000-0000-4000-8000-000000000003",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "flare",
+      "opacity" : 1,
+      "seed" : 1
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "bands" : 3,
+          "colors" : [
+            "#CEA753",
+            "#6F9AC1",
+            "#3374B0"
+          ],
+          "height" : 0.15,
+          "look" : "silk",
+          "softness" : 0.7,
+          "speed" : 0.04,
+          "thickness" : 0.06,
+          "waves" : 0.8,
+          "y" : 0.3
+        },
+        "type" : "aurora"
+      },
+      "id" : "00000000-0000-4000-8000-000000000004",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "aurora",
+      "opacity" : 1,
+      "seed" : 1
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "amount" : 0.4,
+          "color" : [
+            "#CEA753"
+          ],
+          "fit" : "placed",
+          "image" : "",
+          "movement" : "bob",
+          "rotation" : 0,
+          "size" : 0.4,
+          "speed" : 0,
+          "treatment" : "none",
+          "x" : 0.25,
+          "y" : 0.75
+        },
+        "type" : "picture"
+      },
+      "id" : "00000000-0000-4000-8000-000000000005",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "picture",
+      "opacity" : 1,
+      "seed" : 1
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Old",
+  "palette" : [
+    "#000000",
+    "#808080",
+    "#FFFFFF"
+  ],
+  "version" : 4
+}

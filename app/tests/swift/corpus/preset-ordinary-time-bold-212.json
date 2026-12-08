@@ -1,0 +1,98 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : -0.5,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.17567659616470338,
+          "points" : 8,
+          "softness" : 1.255735683441162,
+          "speed" : 0.018487672243330953
+        },
+        "type" : "mesh"
+      },
+      "id" : "BFB757C4-0B0A-4550-8DA2-948A76E37403",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3483757060
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "contrast" : 1.383962926864624,
+          "image" : "",
+          "scale" : 3.611990041732788,
+          "source" : "colors",
+          "speed" : 0.05931169572594118,
+          "warp" : 0.2
+        },
+        "type" : "morph"
+      },
+      "id" : "248A08CF-6F7C-4975-A0CE-B3B78DA4D1CC",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Morphing colour",
+      "opacity" : 0.25,
+      "seed" : 620418896
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 36,
+          "colors" : "palette",
+          "density" : 5,
+          "depth" : 0.7500776767730712,
+          "edge" : 0.1,
+          "lifetime" : 5.870736527442932,
+          "shape" : "circle",
+          "size" : 0.08589837491512298,
+          "sizeVariety" : 0.14746627807617185,
+          "softness" : 0.471621572971344,
+          "speed" : 0.008374433528484215,
+          "sway" : 0.013938163757324219,
+          "twinkle" : 0.1
+        },
+        "type" : "bokeh"
+      },
+      "id" : "F99A3F33-D94B-4B0A-A8DA-15099F8D6C9D",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Bokeh",
+      "opacity" : 0.25,
+      "seed" : 55837846
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Ordinary time",
+  "palette" : [
+    "#000C10",
+    "#042126",
+    "#034551",
+    "#42A3B7",
+    "#C3ECF5"
+  ],
+  "version" : 4
+}

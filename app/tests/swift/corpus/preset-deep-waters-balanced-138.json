@@ -1,0 +1,91 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : -0.5,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.2988297760486603,
+          "points" : 5,
+          "softness" : 0.41412110805511476,
+          "speed" : 0.04904033370838404
+        },
+        "type" : "mesh"
+      },
+      "id" : "DAD0E1E6-3156-4D6F-B464-BA78408F7750",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 77828456
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "contrast" : 0.2,
+          "image" : "",
+          "scale" : 0.8038032364845276,
+          "source" : "colors",
+          "speed" : 0.037449442618911095,
+          "warp" : 0.615878438949585
+        },
+        "type" : "morph"
+      },
+      "id" : "A166E56D-4E20-4729-A147-FD54B22E3255",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Morphing colour",
+      "opacity" : 0.38031478524208073,
+      "seed" : 1244946421
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "count" : 8,
+          "drift" : 0.2690933346748352,
+          "size" : 0.269873309135437,
+          "softness" : 0.6313602018356324,
+          "speed" : 0.02376171250288408
+        },
+        "type" : "blobs"
+      },
+      "id" : "64A7E127-B6D5-4B85-868C-0297E6E61B33",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Blurry blobs",
+      "opacity" : 0.40992087721824644,
+      "seed" : 3187664670
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Deep waters",
+  "palette" : [
+    "#011319",
+    "#063038",
+    "#045D61",
+    "#43AA9F",
+    "#D0EFE7"
+  ],
+  "version" : 4
+}

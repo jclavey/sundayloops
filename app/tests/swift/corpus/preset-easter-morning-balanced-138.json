@@ -1,0 +1,100 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "angle" : 100,
+          "colors" : "palette",
+          "kind" : "linear",
+          "radius" : 1.1014725422859193,
+          "rotationSpeed" : 0,
+          "x" : 0.6372818946838379,
+          "y" : 0.6596660733222961
+        },
+        "type" : "gradient"
+      },
+      "id" : "2CC56160-CA42-4997-ACA3-F842DC9A9193",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 3278250272
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 184,
+          "colors" : "palette",
+          "count" : 17,
+          "intensity" : 0.3520103096961975,
+          "reach" : 1.5822811460494994,
+          "speed" : 0.06367215708324059,
+          "spread" : 146,
+          "x" : 0.948932490348816,
+          "y" : 1.1409871578216553
+        },
+        "type" : "rays"
+      },
+      "id" : "D0C6ED0C-56D4-4E56-A5E2-CE54C86D6FB7",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Light rays",
+      "opacity" : 0.5615003049373627,
+      "seed" : 3471625979
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 117,
+          "blur" : 0.4729161262512207,
+          "colors" : "palette",
+          "density" : 240,
+          "depth" : 1,
+          "lifetime" : 9.85103781223297,
+          "size" : 0.003580190443992615,
+          "sizeVariety" : 0.9185688495635986,
+          "speed" : 0.02119346226580077,
+          "sway" : 0.0025131649971008307,
+          "twinkle" : 0.3117399215698242
+        },
+        "type" : "dust"
+      },
+      "id" : "72FE63AF-0044-4E8D-99AC-B00F517AD5FC",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Dust",
+      "opacity" : 0.4481251657009125,
+      "seed" : 2701074785
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Easter morning",
+  "palette" : [
+    "#0E1517",
+    "#2D3B3D",
+    "#6D8082",
+    "#ECAB63",
+    "#FDF7F2"
+  ],
+  "version" : 4
+}

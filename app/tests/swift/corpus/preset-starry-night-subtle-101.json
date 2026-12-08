@@ -1,0 +1,94 @@
+{
+  "export" : {
+    "fps" : 60,
+    "quality" : "high",
+    "resolution" : "p1080"
+  },
+  "grade" : {
+    "brightness" : 0,
+    "contrast" : 0,
+    "saturation" : 0,
+    "textSafe" : "off",
+    "textSafeAmount" : 0.5,
+    "tint" : "#A3824C",
+    "tintAmount" : 0,
+    "vignette" : 0.3
+  },
+  "layers" : [
+    {
+      "blendMode" : "normal",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "drift" : 0.20443777322769166,
+          "points" : 8,
+          "softness" : 0.6925850524902343,
+          "speed" : 0.020815849974056774
+        },
+        "type" : "mesh"
+      },
+      "id" : "6B0CF82A-E08A-4608-A490-79D9D95EB944",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "seed" : 2725912270
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "colors" : "palette",
+          "contrast" : 0.7241859836578369,
+          "image" : "",
+          "scale" : 1.3883839612007143,
+          "source" : "colors",
+          "speed" : 0.033008903817227174,
+          "warp" : 0.7435315895080566
+        },
+        "type" : "morph"
+      },
+      "id" : "16178560-0642-47C8-A51E-7D1AB44336EA",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Morphing colour",
+      "opacity" : 0.2742666745185852,
+      "seed" : 3962371095
+    },
+    {
+      "blendMode" : "screen",
+      "content" : {
+        "settings" : {
+          "angle" : 164,
+          "colors" : "palette",
+          "density" : 328,
+          "depth" : 0.5757281398773193,
+          "glint" : 0.39281754493713383,
+          "size" : 0.0020049400882720947,
+          "sizeVariety" : 0.777495493888855,
+          "speed" : 0.05694840857309874,
+          "twinkle" : 0.6135429000854492
+        },
+        "type" : "stars"
+      },
+      "id" : "2A74AB0F-07E3-4235-AF2B-1DE49E1E706E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "name" : "Starfield",
+      "opacity" : 0.9713523769378662,
+      "seed" : 4081903222
+    }
+  ],
+  "loop" : {
+    "variety" : "balanced"
+  },
+  "name" : "Starry night",
+  "palette" : [
+    "#0D0818",
+    "#2A1840",
+    "#5B2E6E",
+    "#C0607A",
+    "#F5C6A0"
+  ],
+  "version" : 4
+}

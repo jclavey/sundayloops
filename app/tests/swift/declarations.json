@@ -1,0 +1,2720 @@
+{
+  "blendModes" : [
+    {
+      "id" : "normal",
+      "name" : "Normal",
+      "shaderIndex" : 0
+    },
+    {
+      "id" : "screen",
+      "name" : "Screen",
+      "shaderIndex" : 1
+    },
+    {
+      "id" : "add",
+      "name" : "Add",
+      "shaderIndex" : 2
+    },
+    {
+      "id" : "softLight",
+      "name" : "Soft light",
+      "shaderIndex" : 3
+    },
+    {
+      "id" : "multiply",
+      "name" : "Multiply",
+      "shaderIndex" : 4
+    },
+    {
+      "id" : "lighten",
+      "name" : "Lighten",
+      "shaderIndex" : 5
+    }
+  ],
+  "categories" : [
+    {
+      "id" : "colour",
+      "title" : "Colour & texture"
+    },
+    {
+      "id" : "light",
+      "title" : "Light"
+    },
+    {
+      "id" : "particles",
+      "title" : "Particles"
+    },
+    {
+      "id" : "images",
+      "title" : "Images"
+    }
+  ],
+  "layerTypes" : [
+    {
+      "category" : "colour",
+      "defaultBlend" : "softLight",
+      "defaultOpacity" : 0.5,
+      "id" : "solid",
+      "motion" : {
+        "style" : "none"
+      },
+      "motionNote" : "",
+      "name" : "Solid colour",
+      "params" : [
+        {
+          "default" : [
+            "#0E1A2B"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colour",
+          "palette" : {
+            "n" : 1,
+            "pick" : "darkest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 1,
+            "min" : 1
+          }
+        }
+      ],
+      "role" : "either",
+      "shader" : "layer_solid",
+      "summary" : "One flat colour. As an overlay it tints what's below through its blend mode (multiply or soft light, say)."
+    },
+    {
+      "category" : "colour",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 1,
+      "id" : "gradient",
+      "motion" : {
+        "noun" : "turn",
+        "perCycle" : 360,
+        "speed" : "rotationSpeed",
+        "style" : "continuous"
+      },
+      "motionNote" : "A linear gradient rotates; a radial one's centre circles.",
+      "name" : "Gradient",
+      "params" : [
+        {
+          "default" : "linear",
+          "group" : "Gradient",
+          "id" : "kind",
+          "label" : "Kind",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "linear",
+                "label" : "Linear"
+              },
+              {
+                "id" : "radial",
+                "label" : "Radial"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#0E1A2B",
+            "#020305"
+          ],
+          "group" : "Gradient",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "darkest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 2
+          }
+        },
+        {
+          "default" : 90,
+          "group" : "Gradient",
+          "id" : "angle",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "kind",
+            "values" : [
+              "linear"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Gradient",
+          "id" : "x",
+          "label" : "Centre across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "kind",
+            "values" : [
+              "radial"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Gradient",
+          "id" : "y",
+          "label" : "Centre up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "kind",
+            "values" : [
+              "radial"
+            ]
+          }
+        },
+        {
+          "default" : 0.90000000000000002,
+          "group" : "Gradient",
+          "id" : "radius",
+          "label" : "Radius",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 2,
+            "min" : 0.20000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "kind",
+            "values" : [
+              "radial"
+            ]
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Motion: continuous",
+          "id" : "rotationSpeed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Anticlockwise",
+              "Clockwise"
+            ],
+            "format" : "%.1f°\/s",
+            "kind" : "signedSpeed",
+            "max" : 36,
+            "min" : 6
+          }
+        }
+      ],
+      "role" : "background",
+      "shader" : "layer_gradient",
+      "summary" : "Linear or radial gradient of 2 to 4 colours. A linear one can rotate; a radial one's centre can circle."
+    },
+    {
+      "category" : "colour",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 1,
+      "id" : "mesh",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "wander"
+      },
+      "motionNote" : "Points drift and return by another route. Fits any loop length.",
+      "name" : "Mesh gradient",
+      "params" : [
+        {
+          "default" : [
+            "#08111F",
+            "#355979",
+            "#1C2B44",
+            "#A3824C"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 4,
+            "pick" : "darkest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 5,
+            "min" : 2
+          }
+        },
+        {
+          "default" : 7,
+          "group" : "Shape",
+          "id" : "points",
+          "label" : "Points",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 3
+          }
+        },
+        {
+          "default" : 0.69999999999999996,
+          "group" : "Shape",
+          "id" : "softness",
+          "label" : "Softness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.29999999999999999
+          }
+        },
+        {
+          "default" : 0.25,
+          "group" : "Motion: wander",
+          "id" : "drift",
+          "label" : "Drift",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.5,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: wander",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "background",
+      "shader" : "layer_mesh",
+      "summary" : "Mesh gradient: soft pools of colour around points that drift slowly."
+    },
+    {
+      "category" : "images",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 1,
+      "id" : "image",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "The view circles and gently zooms in and out.",
+      "name" : "Image",
+      "params" : [
+        {
+          "default" : "",
+          "group" : "Image",
+          "id" : "image",
+          "label" : "Image",
+          "type" : {
+            "kind" : "image"
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Adjust",
+          "id" : "blur",
+          "label" : "Blur",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.29999999999999999,
+          "group" : "Adjust",
+          "id" : "darken",
+          "label" : "Darken",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.90000000000000002,
+            "min" : 0
+          }
+        },
+        {
+          "default" : "none",
+          "group" : "Colour",
+          "id" : "treatment",
+          "label" : "Colour",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "none",
+                "label" : "Original"
+              },
+              {
+                "id" : "tint",
+                "label" : "Tint"
+              },
+              {
+                "id" : "duotone",
+                "label" : "Duotone"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#A3824C"
+          ],
+          "group" : "Colour",
+          "id" : "tint",
+          "label" : "Tint",
+          "palette" : {
+            "pick" : "accent"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 1,
+            "min" : 1
+          },
+          "visibleWhen" : {
+            "param" : "treatment",
+            "values" : [
+              "tint"
+            ]
+          }
+        },
+        {
+          "default" : [
+            "#08111F",
+            "#6F9AC1"
+          ],
+          "group" : "Colour",
+          "id" : "duotone",
+          "label" : "Shadows and highlights",
+          "palette" : {
+            "pick" : "darkAndLight"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 2,
+            "min" : 2
+          },
+          "visibleWhen" : {
+            "param" : "treatment",
+            "values" : [
+              "duotone"
+            ]
+          }
+        },
+        {
+          "default" : 1,
+          "group" : "Colour",
+          "id" : "amount",
+          "label" : "Amount",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "treatment",
+            "values" : [
+              "tint",
+              "duotone"
+            ]
+          }
+        },
+        {
+          "default" : 0.029999999999999999,
+          "group" : "Motion: continuous",
+          "id" : "pan",
+          "label" : "Pan",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.10000000000000001,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: continuous",
+          "id" : "zoom",
+          "label" : "Zoom",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.20000000000000001,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Anticlockwise",
+              "Clockwise"
+            ],
+            "format" : "%.1f\/min",
+            "kind" : "signedSpeed",
+            "max" : 6,
+            "min" : 1
+          }
+        }
+      ],
+      "role" : "background",
+      "shader" : "layer_image",
+      "summary" : "A still image filling the frame, with an optional slow pan and zoom, blur, darken, and tint or duotone."
+    },
+    {
+      "category" : "colour",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.59999999999999998,
+      "id" : "morph",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "wander"
+      },
+      "motionNote" : "Drifts and returns by another route. Fits any loop length.",
+      "name" : "Morphing colour",
+      "params" : [
+        {
+          "default" : "colors",
+          "group" : "Source",
+          "id" : "source",
+          "label" : "Source",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "colors",
+                "label" : "Colours"
+              },
+              {
+                "id" : "image",
+                "label" : "Image"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#08111F",
+            "#355979",
+            "#A3824C"
+          ],
+          "group" : "Source",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "pick" : "all"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 2
+          },
+          "visibleWhen" : {
+            "param" : "source",
+            "values" : [
+              "colors"
+            ]
+          }
+        },
+        {
+          "default" : "",
+          "group" : "Source",
+          "id" : "image",
+          "label" : "Image",
+          "type" : {
+            "kind" : "image"
+          },
+          "visibleWhen" : {
+            "param" : "source",
+            "values" : [
+              "image"
+            ]
+          }
+        },
+        {
+          "default" : 1.6000000000000001,
+          "group" : "Shape",
+          "id" : "scale",
+          "label" : "Scale",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 6,
+            "min" : 0.29999999999999999
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Shape",
+          "id" : "warp",
+          "label" : "Warp",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 2,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 1,
+          "group" : "Shape",
+          "id" : "contrast",
+          "label" : "Contrast",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 3,
+            "min" : 0.20000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "source",
+            "values" : [
+              "colors"
+            ]
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: wander",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_morph",
+      "summary" : "Morphing colour: domain-warped noise in a palette, drifting organically; or an image filling the frame, slowly distorted by the same flowing warp, like seen through moving water."
+    },
+    {
+      "category" : "colour",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.59999999999999998,
+      "id" : "blobs",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "wander"
+      },
+      "motionNote" : "Blobs drift, swell and return by another route. Fits any loop length.",
+      "name" : "Blurry blobs",
+      "params" : [
+        {
+          "default" : [
+            "#CEA753",
+            "#3374B0",
+            "#6F9AC1"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 3,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 5,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 6,
+          "group" : "Shape",
+          "id" : "count",
+          "label" : "Count",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.25,
+          "group" : "Shape",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.59999999999999998,
+            "min" : 0.050000000000000003
+          }
+        },
+        {
+          "default" : 0.90000000000000002,
+          "group" : "Shape",
+          "id" : "softness",
+          "label" : "Softness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0.10000000000000001
+          }
+        },
+        {
+          "default" : 0.29999999999999999,
+          "group" : "Motion: wander",
+          "id" : "drift",
+          "label" : "Drift",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.59999999999999998,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: wander",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_blobs",
+      "summary" : "Blurry blobs: soft discs of colour that drift and swell."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.80000000000000004,
+      "id" : "streaks",
+      "motion" : {
+        "noun" : "pass",
+        "perCycle" : 3,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Streaks travel and wrap round. Faster lanes are spaced further apart.",
+      "name" : "Light streaks",
+      "params" : [
+        {
+          "default" : [
+            "#F7E3B1",
+            "#6F9AC1"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 20,
+          "group" : "Shape",
+          "id" : "angle",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Shape",
+          "id" : "length",
+          "label" : "Length",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.050000000000000003
+          }
+        },
+        {
+          "default" : 0.0040000000000000001,
+          "group" : "Shape",
+          "id" : "thickness",
+          "label" : "Thickness",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.02,
+            "min" : 0.001
+          }
+        },
+        {
+          "default" : 10,
+          "group" : "Shape",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 40,
+            "min" : 2
+          }
+        },
+        {
+          "default" : 0.14999999999999999,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.59999999999999998,
+            "min" : 0.050000000000000003
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_streaks",
+      "summary" : "Light streaks: thin lines of light with fading tails, travelling in lanes."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.69999999999999996,
+      "id" : "aurora",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "wander"
+      },
+      "motionNote" : "Waves ripple and return by another route. Fits any loop length.",
+      "name" : "Aurora \/ silk waves",
+      "params" : [
+        {
+          "default" : "silk",
+          "group" : "Shape",
+          "id" : "look",
+          "label" : "Look",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "silk",
+                "label" : "Silk"
+              },
+              {
+                "id" : "aurora",
+                "label" : "Aurora"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#CEA753",
+            "#6F9AC1",
+            "#3374B0"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 3,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Shape",
+          "id" : "bands",
+          "label" : "Bands",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 6,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Shape",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.90000000000000002,
+            "min" : 0.10000000000000001
+          }
+        },
+        {
+          "default" : 0.14999999999999999,
+          "group" : "Shape",
+          "id" : "height",
+          "label" : "Wave height",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.40000000000000002,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Shape",
+          "id" : "waves",
+          "label" : "Waves",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 3,
+            "min" : 0.20000000000000001
+          }
+        },
+        {
+          "default" : 0.059999999999999998,
+          "group" : "Shape",
+          "id" : "thickness",
+          "label" : "Thickness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0.01
+          }
+        },
+        {
+          "default" : 0.69999999999999996,
+          "group" : "Shape",
+          "id" : "softness",
+          "label" : "Softness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0.050000000000000003
+          }
+        },
+        {
+          "default" : 0.040000000000000001,
+          "group" : "Motion: wander",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_aurora",
+      "summary" : "Aurora or silk waves: ribbons of light rippling across the frame. Silk is a smooth ribbon with a sheen; aurora is a curtain with rays rising from a brighter lower edge."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.80000000000000004,
+      "id" : "rays",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "wander"
+      },
+      "motionNote" : "Rays shimmer and return by another route. Fits any loop length.",
+      "name" : "Light rays",
+      "params" : [
+        {
+          "default" : [
+            "#F7E3B1"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colour",
+          "palette" : {
+            "n" : 1,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 1,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.78000000000000003,
+          "group" : "Rays",
+          "id" : "x",
+          "label" : "Origin across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.3500000000000001,
+            "min" : -0.34999999999999998
+          }
+        },
+        {
+          "default" : 1.2,
+          "group" : "Rays",
+          "id" : "y",
+          "label" : "Origin up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : -0.5
+          }
+        },
+        {
+          "default" : 240,
+          "group" : "Rays",
+          "id" : "angle",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 70,
+          "group" : "Rays",
+          "id" : "spread",
+          "label" : "Spread",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 10
+          }
+        },
+        {
+          "default" : 12,
+          "group" : "Rays",
+          "id" : "count",
+          "label" : "Rays",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 40,
+            "min" : 3
+          }
+        },
+        {
+          "default" : 1.2,
+          "group" : "Rays",
+          "id" : "reach",
+          "label" : "Reach",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 3,
+            "min" : 0.20000000000000001
+          }
+        },
+        {
+          "default" : 0.69999999999999996,
+          "group" : "Rays",
+          "id" : "intensity",
+          "label" : "Intensity",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: wander",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_rays",
+      "summary" : "Light rays: shafts of light fanning out from a point, shimmering."
+    },
+    {
+      "category" : "colour",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.69999999999999996,
+      "id" : "fog",
+      "motion" : {
+        "noun" : "pass",
+        "perCycle" : 4,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Fog drifts sideways, changing shape, and wraps round.",
+      "name" : "Soft fog",
+      "params" : [
+        {
+          "default" : [
+            "#B8C4D0"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colour",
+          "palette" : {
+            "n" : 1,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 1,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Fog",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 1.5,
+          "group" : "Fog",
+          "id" : "scale",
+          "label" : "Scale",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 4,
+            "min" : 0.5
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Fog",
+          "id" : "height",
+          "label" : "Height",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.20000000000000001
+          }
+        },
+        {
+          "default" : 0.20000000000000001,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Right",
+              "Left"
+            ],
+            "format" : "%.2f",
+            "kind" : "signedSpeed",
+            "max" : 0.40000000000000002,
+            "min" : 0.070000000000000007
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_fog",
+      "summary" : "Soft fog: low-lying mist drifting sideways and slowly changing shape."
+    },
+    {
+      "category" : "particles",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 0.90000000000000002,
+      "id" : "snow",
+      "motion" : {
+        "noun" : "frame height",
+        "perCycle" : 1,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Flakes fall and wrap round; each fades in and out over about 10 seconds, so the fall doesn't visibly repeat.",
+      "name" : "Snow",
+      "params" : [
+        {
+          "default" : [
+            "#FFFFFF",
+            "#DCE6F2"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 120,
+          "group" : "Particles",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 400,
+            "min" : 5
+          }
+        },
+        {
+          "default" : 0.0060000000000000001,
+          "group" : "Particles",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.029999999999999999,
+            "min" : 0.002
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Particles",
+          "id" : "sizeVariety",
+          "label" : "Size variety",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Particles",
+          "id" : "softness",
+          "label" : "Softness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.69999999999999996,
+          "group" : "Particles",
+          "id" : "depth",
+          "label" : "Depth",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 270,
+          "group" : "Particles",
+          "id" : "angle",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.02,
+          "group" : "Particles",
+          "id" : "sway",
+          "label" : "Sway",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.080000000000000002,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.10000000000000001,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.5,
+            "min" : 0.02
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_snow",
+      "summary" : "Snow: soft flakes falling on several depth planes, swaying as they go."
+    },
+    {
+      "category" : "particles",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "embers",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "lifetimes"
+      },
+      "motionNote" : "Sparks rise and burn out, then start again elsewhere. Each lives a whole number of times per loop, so any length fits.",
+      "name" : "Embers",
+      "params" : [
+        {
+          "default" : [
+            "#FFB347",
+            "#FF6A1A",
+            "#FFD27A"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 3,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 40,
+          "group" : "Particles",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 150,
+            "min" : 2
+          }
+        },
+        {
+          "default" : 0.0040000000000000001,
+          "group" : "Particles",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.014999999999999999,
+            "min" : 0.001
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "sizeVariety",
+          "label" : "Size variety",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "glow",
+          "label" : "Glow",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "depth",
+          "label" : "Depth",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 90,
+          "group" : "Particles",
+          "id" : "angle",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.014999999999999999,
+          "group" : "Particles",
+          "id" : "sway",
+          "label" : "Sway",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.050000000000000003,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "twinkle",
+          "label" : "Flicker",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion: lifetimes",
+          "id" : "lifetime",
+          "label" : "Lifetime",
+          "type" : {
+            "format" : "%.1fs",
+            "kind" : "number",
+            "max" : 8,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.080000000000000002,
+          "group" : "Motion: lifetimes",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_embers",
+      "summary" : "Embers: small glowing sparks that rise, flicker and burn out."
+    },
+    {
+      "category" : "particles",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.80000000000000004,
+      "id" : "dust",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "lifetimes"
+      },
+      "motionNote" : "Motes drift and shimmer, then fade and appear elsewhere. Each lives a whole number of times per loop, so any length fits.",
+      "name" : "Dust",
+      "params" : [
+        {
+          "default" : [
+            "#F3E6C8",
+            "#FFFFFF"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 250,
+          "group" : "Particles",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 800,
+            "min" : 20
+          }
+        },
+        {
+          "default" : 0.0025000000000000001,
+          "group" : "Particles",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.0080000000000000002,
+            "min" : 0.001
+          }
+        },
+        {
+          "default" : 0.69999999999999996,
+          "group" : "Particles",
+          "id" : "sizeVariety",
+          "label" : "Size variety",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "blur",
+          "label" : "Near blur",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Particles",
+          "id" : "depth",
+          "label" : "Depth",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 60,
+          "group" : "Particles",
+          "id" : "angle",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.01,
+          "group" : "Particles",
+          "id" : "sway",
+          "label" : "Sway",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.040000000000000001,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Particles",
+          "id" : "twinkle",
+          "label" : "Shimmer",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 6,
+          "group" : "Motion: lifetimes",
+          "id" : "lifetime",
+          "label" : "Lifetime",
+          "type" : {
+            "format" : "%.1fs",
+            "kind" : "number",
+            "max" : 15,
+            "min" : 2
+          }
+        },
+        {
+          "default" : 0.02,
+          "group" : "Motion: lifetimes",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.10000000000000001,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_dust",
+      "summary" : "Dust: tiny motes drifting slowly and shimmering as they catch the light."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.69999999999999996,
+      "id" : "bokeh",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "lifetimes"
+      },
+      "motionNote" : "Discs drift and fade in and out. Each lives a whole number of times per loop, so any length fits.",
+      "name" : "Bokeh",
+      "params" : [
+        {
+          "default" : [
+            "#CEA753",
+            "#6F9AC1",
+            "#F7E3B1"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 3,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 12,
+          "group" : "Particles",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 40,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.059999999999999998,
+          "group" : "Particles",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.14999999999999999,
+            "min" : 0.014999999999999999
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Particles",
+          "id" : "sizeVariety",
+          "label" : "Size variety",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : "circle",
+          "group" : "Particles",
+          "id" : "shape",
+          "label" : "Shape",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "circle",
+                "label" : "Circle"
+              },
+              {
+                "id" : "hexagon",
+                "label" : "Hexagon"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.40000000000000002,
+          "group" : "Particles",
+          "id" : "edge",
+          "label" : "Edge",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.29999999999999999,
+          "group" : "Particles",
+          "id" : "softness",
+          "label" : "Softness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0.050000000000000003
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Particles",
+          "id" : "depth",
+          "label" : "Depth",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 75,
+          "group" : "Particles",
+          "id" : "angle",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.01,
+          "group" : "Particles",
+          "id" : "sway",
+          "label" : "Sway",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.040000000000000001,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.14999999999999999,
+          "group" : "Particles",
+          "id" : "twinkle",
+          "label" : "Shimmer",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 8,
+          "group" : "Motion: lifetimes",
+          "id" : "lifetime",
+          "label" : "Lifetime",
+          "type" : {
+            "format" : "%.1fs",
+            "kind" : "number",
+            "max" : 20,
+            "min" : 3
+          }
+        },
+        {
+          "default" : 0.014999999999999999,
+          "group" : "Motion: lifetimes",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.080000000000000002,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_bokeh",
+      "summary" : "Bokeh: large out-of-focus discs of light that drift slowly and fade in and out."
+    },
+    {
+      "category" : "particles",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "stars",
+      "motion" : {
+        "noun" : "frame height",
+        "perCycle" : 1,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Stars drift with parallax and wrap round; each fades in and out over about 20 seconds, so the drift doesn't visibly repeat.",
+      "name" : "Starfield",
+      "params" : [
+        {
+          "default" : [
+            "#FFFFFF",
+            "#CFE0FF",
+            "#FFE7C2"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 300,
+          "group" : "Particles",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 1000,
+            "min" : 20
+          }
+        },
+        {
+          "default" : 0.002,
+          "group" : "Particles",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.0060000000000000001,
+            "min" : 0.00080000000000000004
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Particles",
+          "id" : "sizeVariety",
+          "label" : "Size variety",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.40000000000000002,
+          "group" : "Particles",
+          "id" : "glint",
+          "label" : "Glint",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.59999999999999998,
+          "group" : "Particles",
+          "id" : "depth",
+          "label" : "Depth",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 180,
+          "group" : "Particles",
+          "id" : "angle",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "twinkle",
+          "label" : "Twinkle",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.20000000000000001,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_stars",
+      "summary" : "Starfield: points of light on depth planes that twinkle and drift with parallax; the brightest can have a cross-shaped glint."
+    },
+    {
+      "category" : "particles",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 1,
+      "id" : "sprites",
+      "motion" : {
+        "noun" : "frame height",
+        "perCycle" : 1,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Sprites travel and wrap round, each fading in and out over its lifetime, so the travel doesn't visibly repeat.",
+      "name" : "Sprites",
+      "params" : [
+        {
+          "default" : "",
+          "group" : "Image",
+          "id" : "sprite",
+          "label" : "Image",
+          "type" : {
+            "kind" : "image"
+          }
+        },
+        {
+          "default" : "own",
+          "group" : "Colours",
+          "id" : "coloring",
+          "label" : "Colour",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "own",
+                "label" : "Own colours"
+              },
+              {
+                "id" : "tint",
+                "label" : "Tinted"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#F7E3B1",
+            "#CEA753"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          },
+          "visibleWhen" : {
+            "param" : "coloring",
+            "values" : [
+              "tint"
+            ]
+          }
+        },
+        {
+          "default" : 30,
+          "group" : "Particles",
+          "id" : "density",
+          "label" : "Density",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 200,
+            "min" : 2
+          }
+        },
+        {
+          "default" : 0.029999999999999999,
+          "group" : "Particles",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.12,
+            "min" : 0.0050000000000000001
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "sizeVariety",
+          "label" : "Size variety",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.20000000000000001,
+          "group" : "Particles",
+          "id" : "turn",
+          "label" : "Random turn",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Particles",
+          "id" : "spin",
+          "label" : "Spin",
+          "type" : {
+            "format" : "%.1f\/min",
+            "kind" : "number",
+            "max" : 10,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Particles",
+          "id" : "depth",
+          "label" : "Depth",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 270,
+          "group" : "Particles",
+          "id" : "angle",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.014999999999999999,
+          "group" : "Particles",
+          "id" : "sway",
+          "label" : "Sway",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.080000000000000002,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Particles",
+          "id" : "twinkle",
+          "label" : "Shimmer",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 10,
+          "group" : "Motion: continuous",
+          "id" : "lifetime",
+          "label" : "Lifetime",
+          "type" : {
+            "format" : "%.1fs",
+            "kind" : "number",
+            "max" : 30,
+            "min" : 3
+          }
+        },
+        {
+          "default" : 0.050000000000000003,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_sprites",
+      "summary" : "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.90000000000000002,
+      "id" : "flare",
+      "motion" : {
+        "speed" : "speed",
+        "style" : "wander"
+      },
+      "motionNote" : "The light wanders and breathes, returning by another route. Fits any loop length.",
+      "name" : "Lens flare \/ light leak",
+      "params" : [
+        {
+          "default" : "flare",
+          "group" : "Shape",
+          "id" : "look",
+          "label" : "Look",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "flare",
+                "label" : "Lens flare"
+              },
+              {
+                "id" : "leak",
+                "label" : "Light leak"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#FFE2B0",
+            "#FF9A5C",
+            "#8FB8FF"
+          ],
+          "group" : "Colours",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 3,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.19,
+          "group" : "Shape",
+          "id" : "x",
+          "label" : "Source across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "look",
+            "values" : [
+              "flare"
+            ]
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Shape",
+          "id" : "y",
+          "label" : "Source up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "look",
+            "values" : [
+              "flare"
+            ]
+          }
+        },
+        {
+          "default" : 6,
+          "group" : "Shape",
+          "id" : "ghosts",
+          "label" : "Ghosts",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 10,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "look",
+            "values" : [
+              "flare"
+            ]
+          }
+        },
+        {
+          "default" : 0.40000000000000002,
+          "group" : "Shape",
+          "id" : "streak",
+          "label" : "Streak",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "look",
+            "values" : [
+              "flare"
+            ]
+          }
+        },
+        {
+          "default" : 2,
+          "group" : "Shape",
+          "id" : "count",
+          "label" : "Glows",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 4,
+            "min" : 1
+          },
+          "visibleWhen" : {
+            "param" : "look",
+            "values" : [
+              "leak"
+            ]
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Shape",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.29999999999999999
+          },
+          "visibleWhen" : {
+            "param" : "look",
+            "values" : [
+              "leak"
+            ]
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Shape",
+          "id" : "intensity",
+          "label" : "Intensity",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.12,
+          "group" : "Motion: wander",
+          "id" : "drift",
+          "label" : "Drift",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.5,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.040000000000000001,
+          "group" : "Motion: wander",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.29999999999999999,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_flare",
+      "summary" : "Lens flare or light leak. A flare is a bright source with a soft streak and ghost discs; a light leak is a few large warm glows coming in from the sides."
+    },
+    {
+      "category" : "images",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 1,
+      "id" : "picture",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Bob goes up and down, drift circles, pulse grows and shrinks, rock tilts either way, breathe fades down and back up in place. At the slowest speeds a pulse or rock is very gentle; 3\/min or more makes it easier to see.",
+      "name" : "Picture",
+      "params" : [
+        {
+          "default" : "",
+          "group" : "Image",
+          "id" : "image",
+          "label" : "Image",
+          "type" : {
+            "kind" : "image"
+          }
+        },
+        {
+          "default" : "placed",
+          "group" : "Image",
+          "id" : "fit",
+          "label" : "Fit",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "placed",
+                "label" : "Placed"
+              },
+              {
+                "id" : "fill",
+                "label" : "Fill frame"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Image",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "fit",
+            "values" : [
+              "placed"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Image",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "fit",
+            "values" : [
+              "placed"
+            ]
+          }
+        },
+        {
+          "default" : 0.40000000000000002,
+          "group" : "Image",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.02
+          },
+          "visibleWhen" : {
+            "param" : "fit",
+            "values" : [
+              "placed"
+            ]
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Image",
+          "id" : "rotation",
+          "label" : "Rotation",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 180,
+            "min" : -180
+          },
+          "visibleWhen" : {
+            "param" : "fit",
+            "values" : [
+              "placed"
+            ]
+          }
+        },
+        {
+          "default" : "none",
+          "group" : "Colour",
+          "id" : "treatment",
+          "label" : "Colour",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "none",
+                "label" : "Original"
+              },
+              {
+                "id" : "color",
+                "label" : "One colour"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : [
+            "#CEA753"
+          ],
+          "group" : "Colour",
+          "id" : "color",
+          "label" : "Colour",
+          "palette" : {
+            "n" : 1,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 1,
+            "min" : 1
+          },
+          "visibleWhen" : {
+            "param" : "treatment",
+            "values" : [
+              "color"
+            ]
+          }
+        },
+        {
+          "default" : "bob",
+          "group" : "Motion: continuous",
+          "id" : "movement",
+          "label" : "Movement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "bob",
+                "label" : "Bob"
+              },
+              {
+                "id" : "drift",
+                "label" : "Drift"
+              },
+              {
+                "id" : "pulse",
+                "label" : "Pulse"
+              },
+              {
+                "id" : "rock",
+                "label" : "Rock"
+              },
+              {
+                "id" : "breathe",
+                "label" : "Breathe"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.40000000000000002,
+          "group" : "Motion: continuous",
+          "id" : "amount",
+          "label" : "Amount",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Motion: continuous",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Forward",
+              "Reverse"
+            ],
+            "format" : "%.1f\/min",
+            "kind" : "signedSpeed",
+            "max" : 20,
+            "min" : 1
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_picture",
+      "summary" : "An image over the background, keeping its transparency: a logo, hand lettering, a sprig of holly, or full-frame artwork such as a border. Placed by position, size and rotation, or filling the frame; can gently bob, drift, pulse, rock, or breathe (fade softly down and back up, without moving: suits a glowing star or a logo)."
+    }
+  ],
+  "palettes" : [
+    {
+      "colors" : [
+        "#08111F",
+        "#1C2B44",
+        "#355979",
+        "#A3824C",
+        "#F7E3B1"
+      ],
+      "group" : "General",
+      "id" : "midnight-gold",
+      "name" : "Midnight gold"
+    },
+    {
+      "colors" : [
+        "#04121C",
+        "#0B2E40",
+        "#145A6E",
+        "#3FA7B5",
+        "#CDEFF0"
+      ],
+      "group" : "General",
+      "id" : "deep-ocean",
+      "name" : "Deep ocean"
+    },
+    {
+      "colors" : [
+        "#120604",
+        "#3A1208",
+        "#7A2A10",
+        "#D2691E",
+        "#FFD08A"
+      ],
+      "group" : "General",
+      "id" : "ember",
+      "name" : "Ember"
+    },
+    {
+      "colors" : [
+        "#050F0A",
+        "#12301F",
+        "#2E5E3A",
+        "#7FA65A",
+        "#E6E8B8"
+      ],
+      "group" : "General",
+      "id" : "forest",
+      "name" : "Forest"
+    },
+    {
+      "colors" : [
+        "#0D0818",
+        "#2A1840",
+        "#5B2E6E",
+        "#C0607A",
+        "#F5C6A0"
+      ],
+      "group" : "General",
+      "id" : "dusk",
+      "name" : "Dusk"
+    },
+    {
+      "colors" : [
+        "#0A0B0E",
+        "#1E2229",
+        "#3C4552",
+        "#8A95A5",
+        "#E8ECF2"
+      ],
+      "group" : "General",
+      "id" : "silver",
+      "name" : "Silver"
+    },
+    {
+      "colors" : [
+        "#0A0820",
+        "#1E1A4A",
+        "#3E327A",
+        "#7A6BB8",
+        "#E8C872"
+      ],
+      "group" : "Church seasons",
+      "id" : "advent",
+      "name" : "Advent"
+    },
+    {
+      "colors" : [
+        "#0A1410",
+        "#3A0A10",
+        "#7A1420",
+        "#C8A040",
+        "#FFF4D6"
+      ],
+      "group" : "Church seasons",
+      "id" : "christmas",
+      "name" : "Christmas"
+    },
+    {
+      "colors" : [
+        "#0B0F1E",
+        "#23305A",
+        "#4A5F9A",
+        "#C9A227",
+        "#F8EBC0"
+      ],
+      "group" : "Church seasons",
+      "id" : "epiphany",
+      "name" : "Epiphany"
+    },
+    {
+      "colors" : [
+        "#0E0A14",
+        "#2A1E36",
+        "#4B3760",
+        "#8A7A9E",
+        "#CFC6D8"
+      ],
+      "group" : "Church seasons",
+      "id" : "lent",
+      "name" : "Lent"
+    },
+    {
+      "colors" : [
+        "#0F1418",
+        "#2E3A40",
+        "#6E7F86",
+        "#D8B65A",
+        "#FFF8E6"
+      ],
+      "group" : "Church seasons",
+      "id" : "easter",
+      "name" : "Easter"
+    },
+    {
+      "colors" : [
+        "#140404",
+        "#4A0C08",
+        "#A01E10",
+        "#E8601C",
+        "#FFC060"
+      ],
+      "group" : "Church seasons",
+      "id" : "pentecost",
+      "name" : "Pentecost"
+    },
+    {
+      "colors" : [
+        "#06120A",
+        "#143A22",
+        "#2F6B3E",
+        "#8DBF6A",
+        "#E8F0C8"
+      ],
+      "group" : "Church seasons",
+      "id" : "ordinary",
+      "name" : "Ordinary Time"
+    }
+  ],
+  "standardPalette" : "midnight-gold"
+}
