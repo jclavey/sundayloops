@@ -13,13 +13,18 @@
 # Mac's Metal frames and loops, over the corpus in scenes\; about 5 minutes);
 # -Checks runs only the GPU check and milestone S phase 2's checks (limits,
 # brightness and flashing, loop and motion against the Mac's figures for each
-# scene, then Randomise timed; about 10 minutes).
+# scene, then Randomise timed; about 10 minutes); -Export runs only the GPU
+# check and phase 3's export checks (four projects at each quality level and
+# at a sweep of QPs, each checked after export with PSNR and banding; about
+# 40 minutes). Its movies stay in the results folder; only two per GPU are
+# zipped, to check by eye on the Mac.
 
 param(
     [ValidateSet("both", "high", "low")] [string] $Gpu = "both",
     [switch] $Quick,
     [switch] $Renderer,
-    [switch] $Checks
+    [switch] $Checks,
+    [switch] $Export
 )
 
 $ErrorActionPreference = "Stop"
@@ -103,13 +108,31 @@ foreach ($g in @("high", "low")) {
 }
 
 $scenes = Join-Path $here "scenes"
-if (-not $Quick -and -not (Test-Path (Join-Path $scenes "scenes.json"))) { throw "Can't find $scenes\scenes.json. Unzip the whole folder first." }
+if (-not $Quick -and -not $Export -and -not (Test-Path (Join-Path $scenes "scenes.json"))) { throw "Can't find $scenes\scenes.json. Unzip the whole folder first." }
 
 if (-not $Quick) {
     $gpus = if ($Gpu -eq "both") { @("high", "low") } else { @($Gpu) }
     $projects = Join-Path $appDir "projects"
     foreach ($g in $gpus) {
         $dir = Join-Path $out $g
+        if ($Export) {
+            # The quality levels as the app exports them (a second pass if the size is out of line),
+            # then fixed QPs for calibration; every export checked, with PSNR and banding at two frames.
+            $list = (@("gradient-snow", "heavy", "sprites", "dark-gradient") | ForEach-Object { Url (Join-Path $projects "$_.json") }) -join ","
+            $exports = Join-Path $dir "export"
+            New-Item -ItemType Directory -Force $exports | Out-Null
+            Run-App "$g-export-quality" (Join-Path $dir "quality") @{ SUNDAYLOOPS_RUN = "export"; SUNDAYLOOPS_GPU = $g
+                SUNDAYLOOPS_ARGS = "out=$(Url $exports)&projects=$list&quality=standard,high,maximum&banding=0,100" } 30
+            Run-App "$g-export-qp" (Join-Path $dir "qp") @{ SUNDAYLOOPS_RUN = "export"; SUNDAYLOOPS_GPU = $g
+                SUNDAYLOOPS_ARGS = "out=$(Url $exports)&projects=$list&qps=10,13,16,19&banding=0,100&keep=0" } 30
+            # Two movies per GPU come back, to check on the Mac; the rest stay here for ProPresenter.
+            $sample = Join-Path $dir "export-sample"
+            New-Item -ItemType Directory -Force $sample | Out-Null
+            foreach ($m in @("dark-gradient-high.mp4", "heavy-high.mp4")) {
+                if (Test-Path (Join-Path $exports $m)) { Copy-Item (Join-Path $exports $m) $sample }
+            }
+            continue
+        }
         if ($Checks) {
             Run-App "$g-checks" $dir @{ SUNDAYLOOPS_RUN = "checks,randomise"; SUNDAYLOOPS_ARGS = "scenes=$(Url $scenes)"; SUNDAYLOOPS_GPU = $g } 30
             continue
@@ -121,7 +144,7 @@ if (-not $Quick) {
         Run-App "$g-speed" $dir @{ SUNDAYLOOPS_RUN = "bench,readback,preview"; SUNDAYLOOPS_SCENES = "gradient-snow,heavy"; SUNDAYLOOPS_GPU = $g }
         # Step 3: scripted slider drags in the editor at 540p and 1080p.
         Run-App "$g-editor" $dir @{ SUNDAYLOOPS_RUN = "editor"; SUNDAYLOOPS_ARGS = "heights=540,1080"; SUNDAYLOOPS_GPU = $g }
-        # Step 5: export three projects (QP 12, grain 5, if WebView2 offers constant quality).
+        # Step 5: export three projects (at the project's quality: a QP if WebView2 offers constant quality), each checked after export.
         $exports = Join-Path $dir "export"
         New-Item -ItemType Directory -Force $exports | Out-Null
         $list = (@("gradient-snow", "heavy", "sprites") | ForEach-Object { Url (Join-Path $projects "$_.json") }) -join ","
@@ -129,7 +152,7 @@ if (-not $Quick) {
     }
 }
 
-if (-not $Quick -and -not $Renderer -and -not $Checks) {
+if (-not $Quick -and -not $Renderer -and -not $Checks -and -not $Export) {
     # Step 4, once: open a package the Swift code wrote, import images, Save As.
     $files = Join-Path $out "filecheck"
     Copy-Item -Recurse (Join-Path $here "filecheck") $files
@@ -146,9 +169,24 @@ foreach ($f in Get-ChildItem $out -Recurse -Filter "*-loops.json") {
     $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
     Say ("{0}: {1} of {2} scenes loop" -f $f.Directory.Name, ($r.scenes - $r.failed.Count), $r.scenes)
 }
+foreach ($f in Get-ChildItem $out -Recurse -Filter "*-export.json") {
+    $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
+    $all = @($r.PSObject.Properties | ForEach-Object { $_.Value })
+    $ok = @($all | Where-Object { $_.check -and $_.check.passed }).Count
+    Say ("{0}\{1}: {2} of {3} exports pass the checks" -f $f.Directory.Parent.Name, $f.Directory.Name, $ok, $all.Count)
+}
 $zip = "$out.zip"
-Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
+if ($Export) {
+    # Without the movies (hundreds of MB), apart from the samples.
+    $stage = "$out-zip"
+    robocopy $out $stage /E /XD export /NFL /NDL /NJH /NJS | Out-Null
+    Compress-Archive -Path "$stage\*" -DestinationPath $zip -Force
+    Remove-Item -Recurse -Force $stage
+} else {
+    Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
+}
 Say "Done. Bring back: $zip"
 Write-Host ""
-if (-not $Renderer -and -not $Checks) { Write-Host "Now the checks by hand in README.txt, please." }
+if ($Export) { Write-Host "The movies are in $out\<gpu>\export: please play some in ProPresenter (README-export.txt)." }
+elseif (-not $Renderer -and -not $Checks) { Write-Host "Now the checks by hand in README.txt, please." }
 Read-Host "Press Enter to close"

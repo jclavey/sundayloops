@@ -4,6 +4,7 @@ build/
 dist/
 samples/
 *.mp4
+!app/tests/*.mp4
 
 # Personal notes, kept out of the public repo
 PLAN.md

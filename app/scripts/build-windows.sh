@@ -15,13 +15,18 @@
 # --focus a,b,…  makes a small kit instead: only the corpus scenes whose names
 # start with one of those, and Check-Renderer.cmd, which runs just the
 # renderer checks on both GPUs (no file, editor, speed or export checks).
+#
+# --export  makes the export kit instead (no corpus): Check-Export.cmd exports
+# four projects at each quality level and at a sweep of QPs on both GPUs,
+# with the checks after export, PSNR and banding (milestone S phase 3).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-focus=""
+focus=""; export_kit=""
 if [ "${1:-}" = "--focus" ]; then focus="$2"; fi
-# The corpus has to be there, with its Metal frames.
+if [ "${1:-}" = "--export" ]; then export_kit=1; fi
+# The corpus has to be there, with its Metal frames (not for the export kit).
 corpus=(checks/scenes/{preset,example,type,blend,grade}-*)
-if [ ! -f checks/scenes/scenes.json ] || ! ls "${corpus[0]}"/ref-*.rgb16 >/dev/null 2>&1; then
+if [ -z "$export_kit" ] && { [ ! -f checks/scenes/scenes.json ] || ! ls "${corpus[0]}"/ref-*.rgb16 >/dev/null 2>&1; }; then
   echo "No parity corpus in checks/scenes: run scripts/make-check-scenes.sh first." >&2; exit 1
 fi
 # Rust's own LLVM tools under the names cargo-xwin calls (rustup component add llvm-tools).
@@ -33,15 +38,18 @@ mkdir -p "$WINTOOLS" && ln -sf "$PWD/scripts/mini-rc.py" "$WINTOOLS/llvm-rc"
 SUNDAYLOOPS_CHECK_BUILD=1 npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle \
   --config '{"build":{"beforeBuildCommand":"npm run build && node scripts/trim-dist.mjs"}}'
 
-name=SundayLoops-windows${focus:+-focus}
+name=SundayLoops-windows${focus:+-focus}${export_kit:+-export}
 out=dist-windows/$name
 rm -rf "$out" "dist-windows/$name.zip"
 mkdir -p "$out/app"
 cp src-tauri/target/x86_64-pc-windows-msvc/release/SundayLoops.exe "$out/app/SundayLoops.exe"
 cp -R public/projects "$out/app/projects"     # the examples, where resource_dir() finds them
+cp ../Examples/dark-gradient.json "$out/app/projects/"   # the export checks' banding case
 cp checks/windows/Run-Checks.ps1 "$out/"
 mkdir -p "$out/scenes"
-if [ -z "$focus" ]; then
+if [ -n "$export_kit" ]; then
+  cp checks/windows/Check-Export.cmd checks/windows/README-export.txt "$out/"
+elif [ -z "$focus" ]; then
   cp checks/windows/README.txt checks/windows/Check-Checks.cmd "$out/"
   rsync -a --exclude .DS_Store checks/windows/filecheck "$out/"
   # The parity corpus: the projects, their images and Metal's frames (read from disk, not bundled).
