@@ -234,6 +234,21 @@ export async function verifyExport(file: Uint8Array, project: Project, opts: Ver
       opts.onProgress?.(index, n);
     } finally { f.close(); }
   };
+  // Reads frames as they come until `done`; gives up if the decoder sends nothing for a while.
+  const stallSeconds = 20;
+  let lastOutput = performance.now();
+  const drain = async (done: () => boolean) => {
+    for (;;) {
+      if (opts.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+      if (waiting.length) { await take(); lastOutput = performance.now(); continue; }
+      if (done() || decodeError) return;
+      if (performance.now() - lastOutput > stallSeconds * 1000) {
+        decodeError = `the decoder stopped after ${index} frames (nothing for ${stallSeconds} s)`;
+        return;
+      }
+      await new Promise<void>((res) => { wake = res; setTimeout(res, 5); });
+    }
+  };
   try {
     decoder.configure({ codec: track.codec, codedWidth: track.width, codedHeight: track.height,
       description: track.avcC ?? undefined, hardwareAcceleration: "no-preference" });
@@ -242,11 +257,15 @@ export async function verifyExport(file: Uint8Array, project: Project, opts: Ver
       if (decodeError) break;
       decoder.decode(new EncodedVideoChunk({ type: s.key ? "key" : "delta", timestamp: Math.round((s.pts * 1e6) / track.timescale),
         duration: Math.round(1e6 / fps), data: s.data }));
-      while (waiting.length) await take();
-      while (decoder.decodeQueueSize > 4 && !decodeError) await new Promise<void>((res) => { wake = res; setTimeout(res, 2); });
+      // Frames are read and closed while waiting, never held: a hardware decoder has only a few to hand out
+      // (Media Foundation stalled at the end of the first Windows run when they were held through the flush).
+      await drain(() => decoder.decodeQueueSize <= 4);
     }
-    if (!decodeError) await decoder.flush();
-    while (waiting.length) await take();
+    if (!decodeError) {
+      let flushed = false;
+      decoder.flush().then(() => { flushed = true; wake?.(); }, (e) => { decodeError ??= String(e); flushed = true; wake?.(); });
+      await drain(() => flushed && waiting.length === 0);
+    }
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     decodeError ??= String(e);
