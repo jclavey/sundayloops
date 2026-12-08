@@ -6,7 +6,13 @@
 
   let { app }: { app: AppState } = $props();
   let open = $state(false);
-  let setup = $state<{ command: string; desktopJson: string; exe: string } | null>(null);
+  let setup = $state<{ command: string; desktopJson: string; exe: string; desktopConfig: string | null; desktopConfigExists: boolean } | null>(null);
+  let revealError = $state("");
+
+  async function reveal() {
+    const { invoke } = await import("@tauri-apps/api/core");
+    try { await invoke("reveal_claude_config"); revealError = ""; } catch (e) { revealError = String(e); }
+  }
   let copied = $state("");
 
   $effect(() => {
@@ -17,7 +23,7 @@
       setup = await invoke("assistant_setup");
     })();
   });
-  $effect(() => { if (!open) { app.showConnect = false; copied = ""; } });
+  $effect(() => { if (!open) { app.showConnect = false; copied = ""; revealError = ""; } });
 
   async function copy(what: string, text: string, field: HTMLTextAreaElement | undefined) {
     try {
@@ -48,10 +54,18 @@
       {copied === "command" ? "Copied" : "Copy Command"}</button></div>
 
     <h3>Claude Desktop</h3>
-    <p class="caption">Settings › Developer › Edit Config, and add this to the file (merge it into any <code>mcpServers</code> already there), then restart Claude.</p>
+    <p class="caption">Quit Claude Desktop, then add this entry to its configuration file, inside <code>"mcpServers"</code>
+      (keep any servers already there; if the file has no <code>"mcpServers"</code>, paste the whole of this). Open Claude again to use it.</p>
     <textarea readonly rows="10" bind:this={jsonField} value={setup?.desktopJson ?? ""}></textarea>
-    <div class="row"><button class="btn" disabled={!setup} onclick={() => setup && copy("json", setup.desktopJson, jsonField)}>
-      {copied === "json" ? "Copied" : "Copy Configuration"}</button></div>
+    {#if setup?.desktopConfig}
+      <p class="caption path">{setup.desktopConfig}{setup.desktopConfigExists ? "" : " (not there yet: create it with this as its contents)"}</p>
+    {/if}
+    {#if revealError}<p class="warn">{revealError}</p>{/if}
+    <div class="row">
+      <button class="btn" disabled={!setup} onclick={reveal}>{setup?.desktopConfigExists ? "Show the File" : "Show the Folder"}</button>
+      <button class="btn" disabled={!setup} onclick={() => setup && copy("json", setup.desktopJson, jsonField)}>
+        {copied === "json" ? "Copied" : "Copy Configuration"}</button>
+    </div>
 
     <p class="caption">If SundayLoops moves (to Applications, say), set it up again from here: the path is this copy's.</p>
     <div class="actions"><button class="btn blue" onclick={() => (open = false)}>Done</button></div>
@@ -64,6 +78,7 @@
   p { margin: 0; }
   textarea { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; resize: none; user-select: text; -webkit-user-select: text;
     background: #00000040; color: var(--text); border: 1px solid #ffffff20; border-radius: 6px; padding: 6px 8px; }
-  .row { display: flex; justify-content: flex-end; }
+  .row { display: flex; justify-content: flex-end; gap: 8px; }
+  .path { font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
   .warn { color: #e8b04a; }
 </style>

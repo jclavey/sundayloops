@@ -96,7 +96,57 @@ pub fn assistant_path(scope: tauri::State<'_, Scope>, path: String) -> Result<Pa
 pub const SERVER_NAME: &str = "sundayloops-next";
 
 #[derive(serde::Serialize)]
-pub struct Setup { command: String, #[serde(rename = "desktopJson")] desktop_json: String, exe: String }
+pub struct Setup {
+    command: String, #[serde(rename = "desktopJson")] desktop_json: String, exe: String,
+    /// Claude Desktop's configuration file, where it would be on this computer.
+    #[serde(rename = "desktopConfig")] desktop_config: Option<String>,
+    /// Whether that file is there yet (Claude Desktop writes it when first set up).
+    #[serde(rename = "desktopConfigExists")] desktop_config_exists: bool,
+}
+
+/// Claude Desktop's configuration file. The app only shows where it is: the user edits it
+/// (Claude's own file; a one-click install is a Desktop Extension, PLAN phase 6).
+fn claude_desktop_config() -> Option<std::path::PathBuf> {
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    let name = "claude_desktop_config.json";
+    #[cfg(target_os = "macos")]
+    return var("HOME").map(|h| h.join("Library/Application Support/Claude").join(name));
+    #[cfg(windows)]
+    {
+        let roaming = var("APPDATA").map(|a| a.join("Claude"));
+        if roaming.as_ref().is_some_and(|d| d.is_dir()) { return roaming.map(|d| d.join(name)); }
+        // Installed from the Microsoft Store, its AppData is kept inside its package (unverified).
+        let packaged = var("LOCALAPPDATA").and_then(|l| std::fs::read_dir(l.join("Packages")).ok())
+            .and_then(|mut it| it.find_map(|e| {
+                let e = e.ok()?;
+                let d = e.path().join(r"LocalCache\Roaming\Claude");
+                (e.file_name().to_string_lossy().starts_with("Claude") && d.is_dir()).then_some(d)
+            }));
+        return packaged.or(roaming).map(|d| d.join(name));
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    return var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config"))).map(|c| c.join("Claude").join(name));
+}
+
+/// Shows Claude Desktop's configuration file in Finder or Explorer (or its folder, if the
+/// file isn't there yet). Never creates or changes anything.
+#[tauri::command]
+pub fn reveal_claude_config() -> Result<(), String> {
+    let file = claude_desktop_config().ok_or("no home folder")?;
+    let folder = file.parent().ok_or("no folder")?.to_path_buf();
+    if !folder.is_dir() {
+        return Err("Claude Desktop doesn't seem to be installed for this account: its settings folder isn't there. Install it, open it once, then try again.".into());
+    }
+    #[cfg(target_os = "macos")]
+    let r = if file.exists() { std::process::Command::new("open").arg("-R").arg(&file).spawn() }
+            else { std::process::Command::new("open").arg(&folder).spawn() };
+    #[cfg(windows)]
+    let r = if file.exists() { std::process::Command::new("explorer").arg(format!("/select,{}", file.display())).spawn() }
+            else { std::process::Command::new("explorer").arg(&folder).spawn() };
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let r = std::process::Command::new("xdg-open").arg(&folder).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
 
 /// How to connect Claude to this copy of the app (Help › Connect to Claude…): the Claude
 /// Code command, and the entry for Claude Desktop's configuration.
@@ -109,10 +159,13 @@ pub fn assistant_setup() -> Result<Setup, String> {
 fn setup_for(exe: &str) -> Setup {
     let quoted = if cfg!(windows) { format!("\"{exe}\"") } else { format!("'{}'", exe.replace('\'', "'\\''")) };
     let desktop = serde_json::json!({ "mcpServers": { SERVER_NAME: { "command": exe, "args": ["--mcp"] } } });
+    let config = claude_desktop_config();
     Setup {
         command: format!("claude mcp add --scope user {SERVER_NAME} -- {quoted} --mcp"),
         desktop_json: serde_json::to_string_pretty(&desktop).unwrap_or_default(),
         exe: exe.to_string(),
+        desktop_config_exists: config.as_ref().is_some_and(|c| c.exists()),
+        desktop_config: config.map(|c| c.to_string_lossy().into()),
     }
 }
 

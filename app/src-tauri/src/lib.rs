@@ -224,7 +224,7 @@ pub fn run() {
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
             files::user_folders, files::file_exists, files::trash_file, files::read_thumbnail,
-            assistant::assistant_listen, assistant::assistant_send, assistant::allow_beside, assistant::assistant_path, assistant::assistant_setup
+            assistant::assistant_listen, assistant::assistant_send, assistant::allow_beside, assistant::assistant_path, assistant::assistant_setup, assistant::reveal_claude_config
         ])
         .run(tauri::generate_context!())
         .expect("error while running SundayLoops");
