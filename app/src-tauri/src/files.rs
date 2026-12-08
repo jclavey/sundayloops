@@ -126,7 +126,7 @@ pub fn untitled_path(app: tauri::AppHandle) -> Result<String, String> {
 /// linked into the destination's working folder, for a Save As.
 #[tauri::command]
 pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, json: String, assets_from: Option<String>, used: Vec<String>,
-                    thumbnail: Option<Vec<u8>>) -> Result<(), String> {
+                    thumbnail: Option<Vec<u8>>, only_used: Option<bool>) -> Result<(), String> {
     scope.check(&path)?;
     let dest = PathBuf::from(&path);
     let tmp = dest.with_file_name(format!(".{}.{}.tmp", dest.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), stamp()));
@@ -138,7 +138,8 @@ pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, js
     if let Some(from) = assets_from.map(PathBuf::from) {
         let folder = assets_folder(&app, &from);
         scope.check(&folder)?;
-        let all = is_project_file(&from);
+        // From a project file, all its images (kept for undo too), unless only the used ones are asked for (a copy).
+        let all = is_project_file(&from) && !only_used.unwrap_or(false);
         for name in asset_names(&folder) {
             if all || used.contains(&name) { images.push((name.clone(), folder.join(&name))); }
         }

@@ -1,0 +1,730 @@
+{
+  "instructions" : "SundayLoops builds seamlessly looping motion backgrounds (mp4) that play behind song lyrics in presentation software. A project is a stack of layers: one background (layer 0), then effects and particles composited on top in order. Every layer loops; the loop length is chosen by the loop solver from the layers' speeds and the loop settings, so it changes as layers change.\n\nTypical use: open_project, or create_project (from a preset in list_presets is a quick start); list_layer_types to see what's available and each setting's range; add_layer and update_layer to build the look; render_still to see it (do look, at a few phases); show_motion to judge the motion, which stills can't show; check before export; export. Keep backgrounds dark and calm so white lyrics stay readable. randomise gives checked variations of the design; set_text_safe dims where the lyrics go, and render_still with lyrics draws sample lyrics there (in the user's slide font, if you know it) to judge readability. To make a variant, save_as a copy first, so the original is kept. export with preview gives the person a small file to watch.\n\nPractical tips:\n- File size: a slow layer (fog, for example) can make the solver pick a long loop. To keep files small, set a maximum with set_loop max_duration (20 is a good default), which still lets the solver pick a shorter length that fits, or lock the exact length with locked_duration. Either way the solver adjusts each layer's speed to fit, and refuses if a speed would go too far past its limit.\n- Calmer or livelier: set_loop motion_intensity scales every layer's speed at once (0 to 2; each layer stays within its own speed range, so at 0 most are still, snow and streaks keep their slowest, and particles keep fading in and out), rather than changing each layer.\n- Frame rate: 30 fps is fine for ProPresenter and about half the size of 60 (set_export fps).\n- Colour: screen and add blends lighten towards the colour underneath, so gold over green can turn olive. Lighten blend keeps a light's own colour while still never darkening (gold glows over green); normal blend keeps it too, and can darken.\n\nThe tools work on the project open in the SundayLoops app, which opens if it isn't running: changes show live in its preview and each can be undone there, and open_project and create_project open the file in the app. When the app has just opened it shows its start screen, with no project: use open_project or create_project first.\n\nChanges are refused, with the reasons, if a value is outside its range, a layer is in the wrong place, the loop solver would push a speed past its limit, the result is too bright for lyrics on top, or it would flash. Read the reason and correct the request. Locked layers can't be changed: ask the user.",
+  "name" : "sundayloops",
+  "tools" : [
+    {
+      "description" : "Open a SundayLoops project (.sundayloop file, or project .json) for the other tools to work on. Returns the project, as get_project.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "path" : {
+            "description" : "Path to the .sundayloop or .json file",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "path"
+        ],
+        "type" : "object"
+      },
+      "name" : "open_project"
+    },
+    {
+      "description" : "Create a new project file, with just a background layer or from a preset, and open it. Without a preset it starts with the palette chosen for new projects (see list_palettes). Refuses to replace an existing file.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "background" : {
+            "description" : "Layer type id for the background (see list_layer_types; default gradient)",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Project name; used in export file names. Defaults to the file name",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "Where to save it, ending .sundayloop (or .json for a bare project file)",
+            "type" : "string"
+          },
+          "preset" : {
+            "description" : "Start from this project preset (an id from list_presets) instead of a bare background",
+            "type" : "string"
+          },
+          "settings" : {
+            "additionalProperties" : true,
+            "description" : "Setting values by id, as list_layer_types gives them: numbers, choice ids (strings), colours as lists of hex strings, toggles as booleans. Settings left out keep their values.",
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "path"
+        ],
+        "type" : "object"
+      },
+      "name" : "create_project"
+    },
+    {
+      "description" : "Save a copy of the open project to a new file, with the images it uses, and open the copy (unless open is false), so variants can start from a copy. The original file is left as it was.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "name" : {
+            "description" : "The copy's project name; used in export file names. Defaults to the file name",
+            "type" : "string"
+          },
+          "open" : {
+            "description" : "Go on working on the copy (default true); false leaves the original open",
+            "type" : "boolean"
+          },
+          "path" : {
+            "description" : "Where to save the copy, ending .sundayloop (or .json for a bare project file)",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "path"
+        ],
+        "type" : "object"
+      },
+      "name" : "save_as"
+    },
+    {
+      "description" : "The open project: every layer with all its settings, the loop settings and the length the loop solver chose, export settings, and any limits the project already breaks.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {},
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "get_project"
+    },
+    {
+      "description" : "The layer types: what each looks like, whether it can be the background or go above it, how it moves and loops, and every setting with its range, choices, unit and default.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "types" : {
+            "description" : "Only these type ids (default: all)",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "list_layer_types"
+    },
+    {
+      "description" : "Add a layer above the background, of a type or from one of the user's layer presets. Returns its index and id.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "blend_mode" : {
+            "description" : "How the layer combines with those below. screen and add brighten (good for light, particles and glows) but tint towards the colour underneath; lighten brightens and keeps the layer's own colour (gold glows over green); multiply darkens; softLight adds contrast",
+            "enum" : [
+              "normal",
+              "screen",
+              "add",
+              "softLight",
+              "multiply",
+              "lighten"
+            ],
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Name shown in the layer list",
+            "type" : "string"
+          },
+          "opacity" : {
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "position" : {
+            "description" : "Stack index to insert at: 1 is just above the background. Default: the top",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "preset" : {
+            "description" : "Instead of type: a layer preset id from list_presets",
+            "type" : "string"
+          },
+          "seed" : {
+            "description" : "Random seed for the layer's pattern. A different seed gives a different arrangement of the same look",
+            "maximum" : 4294967295,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "settings" : {
+            "additionalProperties" : true,
+            "description" : "Setting values by id, as list_layer_types gives them: numbers, choice ids (strings), colours as lists of hex strings, toggles as booleans. Settings left out keep their values.",
+            "type" : "object"
+          },
+          "type" : {
+            "description" : "Layer type id (see list_layer_types)",
+            "type" : "string"
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "add_layer"
+    },
+    {
+      "description" : "Change a layer: its settings, name, opacity, blend mode, seed or visibility, or its type (settings both types share, such as colours, are kept). Locked layers can't be changed.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "blend_mode" : {
+            "description" : "How the layer combines with those below. screen and add brighten (good for light, particles and glows) but tint towards the colour underneath; lighten brightens and keeps the layer's own colour (gold glows over green); multiply darkens; softLight adds contrast",
+            "enum" : [
+              "normal",
+              "screen",
+              "add",
+              "softLight",
+              "multiply",
+              "lighten"
+            ],
+            "type" : "string"
+          },
+          "layer" : {
+            "description" : "The layer: its index in the stack (0 is the background), its id, or its name",
+            "type" : [
+              "integer",
+              "string"
+            ]
+          },
+          "name" : {
+            "description" : "Name shown in the layer list",
+            "type" : "string"
+          },
+          "opacity" : {
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "seed" : {
+            "description" : "Random seed for the layer's pattern. A different seed gives a different arrangement of the same look",
+            "maximum" : 4294967295,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "settings" : {
+            "additionalProperties" : true,
+            "description" : "Setting values by id, as list_layer_types gives them: numbers, choice ids (strings), colours as lists of hex strings, toggles as booleans. Settings left out keep their values.",
+            "type" : "object"
+          },
+          "type" : {
+            "description" : "Change to this layer type id",
+            "type" : "string"
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "layer"
+        ],
+        "type" : "object"
+      },
+      "name" : "update_layer"
+    },
+    {
+      "description" : "Remove a layer. The background and locked layers can't be removed.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "layer" : {
+            "description" : "The layer: its index in the stack (0 is the background), its id, or its name",
+            "type" : [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required" : [
+          "layer"
+        ],
+        "type" : "object"
+      },
+      "name" : "remove_layer"
+    },
+    {
+      "description" : "Move a layer up or down the stack. Nothing goes below the background.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "layer" : {
+            "description" : "The layer: its index in the stack (0 is the background), its id, or its name",
+            "type" : [
+              "integer",
+              "string"
+            ]
+          },
+          "position" : {
+            "description" : "New stack index: 1 is just above the background",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "layer",
+          "position"
+        ],
+        "type" : "object"
+      },
+      "name" : "move_layer"
+    },
+    {
+      "description" : "Loop length and motion settings. By default the loop solver picks a length near the variety's target (shorter 10s, balanced 20s, longer 30s) that fits every layer's speed. A maximum length keeps it at or under that many seconds; locking the length fixes it exactly (and wins over a maximum). Both adjust speeds to fit where needed. Motion intensity scales every layer's speed.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "locked_duration" : {
+            "description" : "Fix the loop to this many seconds (1 to 60); null to unlock",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "max_duration" : {
+            "description" : "Keep the loop at or under this many seconds (1 to 60); null for no maximum",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "motion_intensity" : {
+            "description" : "Scales every layer's speed, 0 (as still as each layer allows) to 2 (livelier); 1 is as set. Each layer stays within its own speed range.",
+            "type" : "number"
+          },
+          "variety" : {
+            "enum" : [
+              "shorter",
+              "balanced",
+              "longer"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "set_loop"
+    },
+    {
+      "description" : "Export settings: resolution, frame rate and quality (bitrate).",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "fps" : {
+            "enum" : [
+              24,
+              25,
+              30,
+              50,
+              60
+            ],
+            "type" : "integer"
+          },
+          "quality" : {
+            "enum" : [
+              "standard",
+              "high",
+              "maximum"
+            ],
+            "type" : "string"
+          },
+          "resolution" : {
+            "enum" : [
+              "1080",
+              "900",
+              "720",
+              "540"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "set_export"
+    },
+    {
+      "description" : "The palettes: built-in (general and church seasons) and the user's own saved ones, each from dark to light; which one new projects start with; and the schemes for random palettes.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {},
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "list_palettes"
+    },
+    {
+      "description" : "Save a palette under a name (a brand's colours, say, \"CCD Christmas 2026\"), so it can be used again by name in set_palette and in the app's palette menu. Saves the open project's palette unless colors are given.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "colors" : {
+            "description" : "Hex colours, dark to light (default: the open project's palette)",
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 3,
+            "type" : "array"
+          },
+          "for_new_projects" : {
+            "description" : "Also make new projects (without a preset) start with it",
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "replace" : {
+            "description" : "Replace a saved palette of the same name (default false)",
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "name"
+        ],
+        "type" : "object"
+      },
+      "name" : "save_palette"
+    },
+    {
+      "description" : "Set the project palette: 3 to 5 colours, from dark to light by convention. Layers whose colours are \"palette\" follow it, each taking the colours its setting picks (backgrounds the darkest, particles and light the lightest), so this recolours them. Give exactly one of colors, preset, random or from_image.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "colors" : {
+            "description" : "Hex colours, dark to light",
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 3,
+            "type" : "array"
+          },
+          "from_image" : {
+            "description" : "Path to an image to take the main colours from",
+            "type" : "string"
+          },
+          "preset" : {
+            "description" : "A palette from list_palettes, built-in or saved: its id or name",
+            "type" : "string"
+          },
+          "random" : {
+            "description" : "A harmonious random palette: {\"seed\": integer, \"scheme\": analogous | complementary | triadic | monochrome}; both optional",
+            "properties" : {
+              "scheme" : {
+                "enum" : [
+                  "analogous",
+                  "complementary",
+                  "triadic",
+                  "monochrome"
+                ],
+                "type" : "string"
+              },
+              "seed" : {
+                "type" : "integer"
+              }
+            },
+            "type" : "object"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "set_palette"
+    },
+    {
+      "description" : "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default). Values left out are kept; all zero is no change.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "brightness" : {
+            "maximum" : 1,
+            "minimum" : -1,
+            "type" : "number"
+          },
+          "contrast" : {
+            "maximum" : 0.5,
+            "minimum" : -0.5,
+            "type" : "number"
+          },
+          "reset" : {
+            "description" : "Start from no change before applying the others",
+            "type" : "boolean"
+          },
+          "saturation" : {
+            "maximum" : 1,
+            "minimum" : -1,
+            "type" : "number"
+          },
+          "tint" : {
+            "description" : "Hex colour",
+            "type" : "string"
+          },
+          "tint_amount" : {
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "vignette" : {
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "vignette_color" : {
+            "description" : "What the edges fade towards: a hex colour (\"#000000\", black, is the default), or \"palette\" for the palette's darkest",
+            "type" : "string"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "set_grade"
+    },
+    {
+      "description" : "Text-safe dimming: darkens the area where the lyrics go, with soft edges, so they stay readable. Part of the final grade.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "amount" : {
+            "description" : "How much to darken it: 1 takes off 70% of the light (default 0.5)",
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "area" : {
+            "description" : "centre (a soft oval over the middle), lowerThird (a soft band across the bottom third) or off",
+            "enum" : [
+              "off",
+              "centre",
+              "lowerThird"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "set_text_safe"
+    },
+    {
+      "description" : "Randomise the design: new seeds and settings moved from their current values, keeping the layer types. subtle (default) keeps the look; balanced also turns the palette's hues a little; bold moves settings further, may change choices, and takes a new random palette. Locked layers are left alone. Variations that break a limit, are too bright or flash are skipped. Returns the seed, which reproduces it from the same project.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "layer" : {
+            "description" : "Only this layer (index, id or name); the palette is kept",
+            "type" : [
+              "integer",
+              "string"
+            ]
+          },
+          "seed" : {
+            "maximum" : 4294967295,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "strength" : {
+            "enum" : [
+              "subtle",
+              "balanced",
+              "bold"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "randomise"
+    },
+    {
+      "description" : "Presets: built-in designs to start a project from (create_project's preset), and the user's own project and layer presets (a layer preset adds with add_layer's preset).",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {},
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "list_presets"
+    },
+    {
+      "description" : "Save the open project, or one of its layers (not the background), as one of the user's presets, which then appears in the app's preset gallery.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "layer" : {
+            "description" : "Save just this layer (index, id or name)",
+            "type" : [
+              "integer",
+              "string"
+            ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "replace" : {
+            "description" : "Replace a preset of the same name (default false)",
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "name"
+        ],
+        "type" : "object"
+      },
+      "name" : "save_preset"
+    },
+    {
+      "description" : "Render frames of the open project as PNG images, to see what it looks like. Phase 0 is the start of the loop and 1 the end (the same as 0). Look at a few phases to see the motion.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "height" : {
+            "description" : "Image height in pixels, 16:9 (default 540)",
+            "maximum" : 1080,
+            "minimum" : 108,
+            "type" : "integer"
+          },
+          "lyrics" : {
+            "description" : "Draw sample lyrics over the stills, as the app's Lyrics button does, to judge readability: white with a soft shadow, where the text-safe area is (the middle if it's off). Never exported. true for the standard sample, or an object to choose",
+            "properties" : {
+              "area" : {
+                "description" : "Where to put them (default: the text-safe area)",
+                "enum" : [
+                  "centre",
+                  "lowerThird"
+                ],
+                "type" : "string"
+              },
+              "font" : {
+                "description" : "An installed font family (\"Avenir Next\", drawn semibold where it has one). Default: the system font, semibold",
+                "type" : "string"
+              },
+              "size" : {
+                "description" : "Points on a 1080p slide, as presentation software counts them (default 65)",
+                "maximum" : 160,
+                "minimum" : 20,
+                "type" : "number"
+              },
+              "text" : {
+                "description" : "The lines, separated by \\n; long ones wrap (default: two lines of Amazing Grace)",
+                "type" : "string"
+              }
+            },
+            "type" : [
+              "boolean",
+              "object"
+            ]
+          },
+          "phases" : {
+            "description" : "Points in the loop, from 0 to 1 (default [0])",
+            "items" : {
+              "maximum" : 1,
+              "minimum" : 0,
+              "type" : "number"
+            },
+            "maxItems" : 4,
+            "type" : "array"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "render_still"
+    },
+    {
+      "description" : "See the motion, which stills can't show: a filmstrip of frames a short time apart in one image (left to right, then down, each labelled with its time), and speeds measured from rendered frames for each layer and the whole project: how fast and which way things travel (frame heights per second), the largest step between frames, and how much the picture changes. Use it to judge whether the motion is calm enough and to compare layers. The person can also watch a low-resolution preview: export with preview true.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "frames" : {
+            "description" : "How many frames (default 8)",
+            "maximum" : 12,
+            "minimum" : 4,
+            "type" : "integer"
+          },
+          "height" : {
+            "description" : "Height of each frame in pixels (default 180)",
+            "maximum" : 360,
+            "minimum" : 90,
+            "type" : "integer"
+          },
+          "interval" : {
+            "description" : "Seconds between frames, rounded to whole frames. Default: chosen so the fastest parts move about 3% of the frame height between frames",
+            "maximum" : 5,
+            "minimum" : 0.01,
+            "type" : "number"
+          },
+          "layer" : {
+            "description" : "Show just this layer on its own (index, id or name); the numbers still cover every layer",
+            "type" : [
+              "integer",
+              "string"
+            ]
+          },
+          "start" : {
+            "description" : "Where in the loop the filmstrip starts, 0 to 1 (default 0)",
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "show_motion"
+    },
+    {
+      "description" : "Run the checks: every layer and the whole project loop with no visible join and no jump in speed at it; the setting limits; and brightness (lyrics stay readable) and flashing over the whole loop. Takes a few seconds.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {},
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "check"
+    },
+    {
+      "description" : "Export the loop as H.264 mp4 with the export settings, then check the file (frames, timing, the join). Can take a minute for long loops at 1080p60.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "overwrite" : {
+            "description" : "Replace an existing file (default false)",
+            "type" : "boolean"
+          },
+          "path" : {
+            "description" : "Output .mp4. Default: beside the project, named like \"Name 1080p60 20s.mp4\"",
+            "type" : "string"
+          },
+          "preview" : {
+            "description" : "A small preview for the person to watch instead (540p, 30 fps, the whole loop), named like \"Name preview 20s.mp4\". The project's export settings are left as they are",
+            "type" : "boolean"
+          }
+        },
+        "required" : [],
+        "type" : "object"
+      },
+      "name" : "export"
+    },
+    {
+      "description" : "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "path" : {
+            "description" : "Path to the image",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "path"
+        ],
+        "type" : "object"
+      },
+      "name" : "import_image"
+    }
+  ]
+}

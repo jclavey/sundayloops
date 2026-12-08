@@ -263,6 +263,27 @@ export class Document {
     }
   }
 
+  /**
+   * Opens a project for the AI assistant, never with a dialog: returns why it
+   * can't instead. `copyOf` is the project as it was when save_as wrote this
+   * copy of it: an untitled project still like that is safe in the copy, so it
+   * gives way without being saved.
+   */
+  async openForAssistant(path: string, copyOf?: Project): Promise<string | undefined> {
+    if (this.hasSession && path === this.path) return undefined;
+    if (this.hasSession && this.path === null && this.untitledEdited && copyOf !== undefined && this.editor.project === copyOf) {
+      this.untitledEdited = false;
+    }
+    if (this.hasSession && this.path === null && this.untitledEdited) {
+      return "The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project.";
+    }
+    this.error = "";
+    await this.open(path);
+    const e = this.error;
+    this.error = "";
+    return e || undefined;
+  }
+
   /** Imports an image into the project's assets; returns its file name. */
   async importImage(src?: string): Promise<string | undefined> {
     src ??= (await invoke<string | null>("pick_image")) ?? undefined;

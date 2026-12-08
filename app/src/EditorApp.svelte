@@ -99,6 +99,9 @@
           unlisten.push(await listen<string[]>("files-dropped", (e) => { dropping = false; void dropped(e.payload); }));
           unlisten.push(await win.onDragDropEvent((e) => { dropping = e.payload.type === "enter" || e.payload.type === "over"; }));
           await doc.start();
+          // AI assistant control: the relay (SundayLoops --mcp) connects once this listens.
+          const { startAssistant } = await import("./assistant/appHost");
+          await startAssistant(app);
           if (fileCheck) {
             const { checkFiles } = await import("./files/filecheck");
             await save("files.json", await checkFiles(doc, editor, fileCheck));
