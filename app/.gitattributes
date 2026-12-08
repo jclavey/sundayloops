@@ -1,3 +1,6 @@
 # The test data is compared byte for byte with what the Swift code wrote:
 # check it out exactly as committed (no CRLF on Windows).
 tests/** -text
+
+# Embedded in the relay and compared with what the tools generate: keep LF on Windows.
+src-tauri/assistant-tools.json -text
