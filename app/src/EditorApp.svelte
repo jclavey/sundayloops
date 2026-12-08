@@ -14,6 +14,7 @@
   import LayerList from "./editor/LayerList.svelte";
   import { installMenus } from "./editor/menus.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
+  import ConnectSheet from "./editor/ConnectSheet.svelte";
   import PresetGallery from "./editor/PresetGallery.svelte";
   import SampleLyrics from "./editor/SampleLyrics.svelte";
   import StartScreen from "./editor/StartScreen.svelte";
@@ -101,7 +102,7 @@
           await doc.start();
           // AI assistant control: the relay (SundayLoops --mcp) connects once this listens.
           const { startAssistant } = await import("./assistant/appHost");
-          await startAssistant(app);
+          app.assistantError = (await startAssistant(app)) ?? "";
           if (fileCheck) {
             const { checkFiles } = await import("./files/filecheck");
             await save("files.json", await checkFiles(doc, editor, fileCheck));
@@ -217,6 +218,7 @@
 <PresetGallery {app} />
 <ExportSheet {app} />
 <NamePrompt {app} />
+<ConnectSheet {app} />
 
 <style>
   .window { display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }

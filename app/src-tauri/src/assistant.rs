@@ -92,6 +92,30 @@ pub fn assistant_path(scope: tauri::State<'_, Scope>, path: String) -> Result<Pa
     Ok(PathInfo { exists: p.exists(), folder_exists: p.parent().is_some_and(Path::is_dir) })
 }
 
+/// The name the relay is registered under while the Swift app keeps `sundayloops` (PLAN: until phase 7).
+pub const SERVER_NAME: &str = "sundayloops-next";
+
+#[derive(serde::Serialize)]
+pub struct Setup { command: String, #[serde(rename = "desktopJson")] desktop_json: String, exe: String }
+
+/// How to connect Claude to this copy of the app (Help › Connect to Claude…): the Claude
+/// Code command, and the entry for Claude Desktop's configuration.
+#[tauri::command]
+pub fn assistant_setup() -> Result<Setup, String> {
+    let exe = crate::files::plain(std::env::current_exe().map_err(|e| e.to_string())?).to_string_lossy().to_string();
+    Ok(setup_for(&exe))
+}
+
+fn setup_for(exe: &str) -> Setup {
+    let quoted = if cfg!(windows) { format!("\"{exe}\"") } else { format!("'{}'", exe.replace('\'', "'\\''")) };
+    let desktop = serde_json::json!({ "mcpServers": { SERVER_NAME: { "command": exe, "args": ["--mcp"] } } });
+    Setup {
+        command: format!("claude mcp add --scope user {SERVER_NAME} -- {quoted} --mcp"),
+        desktop_json: serde_json::to_string_pretty(&desktop).unwrap_or_default(),
+        exe: exe.to_string(),
+    }
+}
+
 /// The tools' arguments that name files, by tool. Projects are remembered (as if
 /// picked), so they reopen from the recent list after a restart.
 const PATHS: &[(&str, &str, bool)] = &[
@@ -137,6 +161,16 @@ mod tests {
         assert!(named_paths(&call("open_project", serde_json::json!({"path": "relative.sundayloop"}))).is_empty());
         assert!(named_paths(&call("get_project", serde_json::json!({"path": abs("x")}))).is_empty(), "only the tools' path arguments");
         assert!(named_paths(r#"{"method":"notifications/cancelled","params":{"requestId":1}}"#).is_empty());
+    }
+
+    #[test]
+    fn setup_commands_quote_the_path() {
+        let s = setup_for("/Applications/Sunday Loops.app/Contents/MacOS/SundayLoops");
+        if !cfg!(windows) {
+            assert_eq!(s.command, "claude mcp add --scope user sundayloops-next -- '/Applications/Sunday Loops.app/Contents/MacOS/SundayLoops' --mcp");
+        }
+        let j: serde_json::Value = serde_json::from_str(&s.desktop_json).unwrap();
+        assert_eq!(j["mcpServers"]["sundayloops-next"]["args"][0], "--mcp");
     }
 
     #[test]

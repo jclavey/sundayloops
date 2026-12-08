@@ -13,9 +13,11 @@ src/export/    WebCodecs H.264 export and the mp4 writer
 src/files/     the open project's file, images
 src/editor/    Svelte interface
 src/checks/    check mode's renderer checks (hash, parity with Metal, loop, speed)
+src/assistant/ the AI assistant's tools, run in the app
 public/shaders WGSL: one kernel per layer type, the particle core, output
 public/projects example projects
-src-tauri/     Rust: files (the .sundayloop zip), the file scope, dialogs, the window
+src-tauri/     Rust: files (the .sundayloop zip), the file scope, dialogs, the window,
+               the assistant's socket and its MCP relay (SundayLoops --mcp)
 tests/         Vitest: the core against data from the Swift code (tests/swift, tests/old)
 checks/        the renderer checks' scenes, and the Windows check kit
 ```
@@ -35,11 +37,43 @@ Needs Node 22 and Rust (stable), plus Xcode on the Mac.
 - `npm run swift-data` regenerates `tests/swift` and the declarations from
   the Swift code (`looptool spike-core`).
 
+## AI assistant control (MCP)
+
+Describe a look to Claude and it builds it in the app: it reads the project,
+adds and changes layers, sets palettes, the grade, the loop and export, renders
+stills and filmstrips to see what it made, runs the checks and exports. The
+tools are the Swift app's, with the same names and wording. Changes that put a
+setting out of range, make the background too bright for lyrics or make it
+flash are refused with the reason; each change is one undo step
+("Undo Claude: Add Snow").
+
+Help › Connect to Claude… shows the command for this copy of the app. On the
+Mac, with the app in Applications:
+
+```
+claude mcp add --scope user sundayloops-next -- '/Applications/SundayLoops.app/Contents/MacOS/SundayLoops' --mcp
+```
+
+On Windows it's the installed `SundayLoops.exe`, quoted, with `--mcp`. It's
+`sundayloops-next` until the Swift app (registered as `sundayloops`) is
+retired.
+
+`SundayLoops --mcp` is a relay: it answers MCP's `initialize` and
+`tools/list` itself (from `src-tauri/assistant-tools.json`, generated from
+`src/assistant/specs.ts`: `UPDATE_ASSISTANT_TOOLS=1 npx vitest run assistant`
+rewrites it, and a test fails if it's stale), and passes each tool call to the
+running app, opening the app first if it isn't running. They talk over a
+Unix-domain socket, `assistant.sock` in the app's data folder (Windows 10 1803
+and later have these too), which only your user account can open; there's no
+network port. `SUNDAYLOOPS_SOCKET` sets another path, for both.
+
 ## Files
 
 The page reads and writes files only through Rust commands, and only paths
 the user picked in the app's own dialogs (remembered for the next launch), the
 app's data and cache folders and the examples. See `src-tauri/src/scope.rs`.
+Paths an assistant tool call names (a project to open or create, an image, an
+export) are allowed too, since only the user's own relay can reach the socket.
 
 ## Check mode
 
