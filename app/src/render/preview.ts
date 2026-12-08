@@ -158,11 +158,13 @@ export class Preview {
     // At most 60 frames a second while playing: the loops are 60 or 30 fps, and
     // drawing every refresh of a 120 Hz screen doubled the GPU's work for nothing.
     // Due times step by 1/60 s, so faster screens (144 Hz) average 60 too.
-    if (this.playing && !this.suspended) {
-      if (this.due && now < this.due - 1) return;
-      this.due = Math.max((this.due || now) + 1000 / maxPreviewFps, now - 1000 / maxPreviewFps);
-    } else this.due = 0;
+    // The slot is taken only by a frame that is drawn: one held back because the
+    // GPU is busy draws at the next refresh, not the next slot (the Intel GPU fell
+    // from 50 to 40 fps at 1080p on a 120 Hz screen when skipped ticks used it).
+    const paced = this.playing && !this.suspended;
+    if (paced && this.due && now < this.due - 1) return;
     if (this.inFlight >= this.maxInFlight) { this.skipped++; return; }
+    this.due = paced ? Math.max((this.due || now) + 1000 / maxPreviewFps, now - 1000 / maxPreviewFps) : 0;
     this.dirty = false;
     if (this.last && this.playing) this.intervals.push(now - this.last);
     this.last = this.playing ? now : 0;
