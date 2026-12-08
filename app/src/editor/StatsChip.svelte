@@ -32,7 +32,6 @@
         <tr><th>Preview size</th><td>{Math.round((app.previewHeight * 16) / 9)} × {app.previewHeight}</td></tr>
         <tr><th>Loop</th><td>{plan.duration.toFixed(2)} s, {plan.frameCount} frames at {plan.fps} fps</td></tr>
       </tbody></table>
-      <p class="caption">Frame figures are for the last half second. Change → frame: the last 30 edits. Open → first frame includes compiling shaders and loading images.</p>
     </Popover.Content>
   </Popover.Portal>
 </Popover.Root>
@@ -40,9 +39,8 @@
 <style>
   :global(.chip) { font: inherit; font-size: 12px; color: var(--text-3); background: #15171a; border: 1px solid var(--line-soft); border-radius: 999px; padding: 1px 9px; }
   :global(.chip:hover) { color: var(--text-2); }
-  :global(.popover.stats) { width: 21rem; padding: 10px 12px; }
+  :global(.popover.stats) { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 14px; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th { white-space: nowrap; text-align: left; font-weight: normal; color: var(--text-2); padding: 2px 0; }
+  th { white-space: nowrap; text-align: left; font-weight: normal; color: var(--text-2); padding: 2px 1.5rem 2px 0; }
   td { white-space: nowrap; text-align: right; }
-  p { margin: 6px 0 0; }
 </style>

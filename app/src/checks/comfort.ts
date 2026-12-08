@@ -71,7 +71,30 @@ export async function comfortCheck(renderer: Renderer, project: Project, plan: L
   const cells = Math.floor(w / block) * Math.floor(h / block);
   const phases = Array.from({ length: n }, (_, f) => f / n);
   const data = await renderer.comfortCells(phases, w, h, block);
-  return measure(data, n, cells, fps);
+  return measureOffThread(data, n, cells, fps);
+}
+
+let worker: Worker | null | undefined;
+let nextId = 0;
+const waiting = new Map<number, (r: ComfortResult) => void>();
+
+/** `measure` in a worker where there is one (the app), else here (tests). */
+function measureOffThread(data: Float32Array, n: number, cells: number, fps: number): Promise<ComfortResult> {
+  if (worker === undefined) {
+    try {
+      worker = typeof Worker === "undefined" ? null : new Worker(new URL("./comfortWorker.ts", import.meta.url), { type: "module" });
+      worker?.addEventListener("message", (e: MessageEvent<{ id: number; result: ComfortResult }>) => {
+        waiting.get(e.data.id)?.(e.data.result);
+        waiting.delete(e.data.id);
+      });
+    } catch { worker = null; }
+  }
+  if (!worker) return Promise.resolve(measure(data, n, cells, fps));
+  const id = nextId++;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    worker!.postMessage({ id, data, n, cells, fps }, [data.buffer]);
+  });
 }
 
 /** The result from cells (frame-major (luminance, red) pairs), as ComfortCheck.run. */

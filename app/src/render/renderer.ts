@@ -21,6 +21,8 @@ interface Kernel {
 
 interface LayerResources { settings: GPUBuffer; uniforms: GPUBuffer; images: { binding: number; texture: GPUTexture }[] }
 
+/** GPU time per batch of comfort frames: short enough for the preview to keep its frame rate. */
+const comfortBatchMs = 6;
 let shared: Promise<GPUDevice> | null = null;
 /** The GPU in use (vendor and architecture), for the checks' results. */
 export let gpuInfo = "";
@@ -352,9 +354,16 @@ export class Renderer {
       return groups.get(tex)!;
     };
     try {
-      for (let start = 0; start < n; start += 60) {
+      // A few milliseconds of GPU work at a time, waiting for each to finish
+      // and letting the page run between: queued all at once, a whole loop
+      // held up the preview and the window's own drawing (Randomise froze
+      // the app). The batch size adapts to how long the last one took.
+      let size = 8;
+      for (let start = 0, end = 0; start < n; start = end) {
+        end = Math.min(start + size, n);
+        const t0 = performance.now();
         const enc = this.device.createCommandEncoder();
-        for (let f = start; f < Math.min(start + 60, n); f++) {
+        for (let f = start; f < end; f++) {
           for (let i = 0; i < L; i++) enc.copyBufferToBuffer(staging, f * perFrame + i * 32, this.resources[i].uniforms, 0, 32);
           enc.copyBufferToBuffer(staging, f * perFrame + L * 32, params, 0, 16);
           const pass = enc.beginComputePass();
@@ -364,8 +373,14 @@ export class Renderer {
           pass.dispatchWorkgroups(Math.ceil(cw / 8), Math.ceil(ch / 8));
           pass.end();
         }
-        if (start + 60 >= n) enc.copyBufferToBuffer(out, 0, read, 0, n * cells * 8);
+        const last = end >= n;
+        if (last) enc.copyBufferToBuffer(out, 0, read, 0, n * cells * 8);
         this.device.queue.submit([enc.finish()]);
+        if (last) break;
+        await this.device.queue.onSubmittedWorkDone();
+        const took = performance.now() - t0;
+        await new Promise((r) => setTimeout(r, 0));
+        size = Math.max(2, Math.min(120, Math.round(size * Math.min(2, comfortBatchMs / Math.max(took, 0.5)))));
       }
       await read.mapAsync(GPUMapMode.READ);
       return new Float32Array(read.getMappedRange().slice(0));
