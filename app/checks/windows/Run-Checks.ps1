@@ -3,16 +3,19 @@
 # Runs the app's checks in WebView2 (the app is in app\, no install needed),
 # once on each GPU, then zips the results to bring back to the Mac.
 # The app's window opens and closes many times: leave it alone while it runs
-# (the preview checks need it visible). About 15-25 minutes in all.
+# (the preview checks need it visible). About 20-30 minutes in all.
 #
 #   Right-click > Run with PowerShell, or in PowerShell:
 #   powershell -ExecutionPolicy Bypass -File .\Run-Checks.ps1
 #
-# -Gpu high, low or both (default both); -Quick runs only the GPU check.
+# -Gpu high, low or both (default both); -Quick runs only the GPU check;
+# -Renderer runs only the GPU check and the renderer checks (parity with the
+# Mac's Metal frames and loops, over the corpus in scenes\; about 5 minutes).
 
 param(
     [ValidateSet("both", "high", "low")] [string] $Gpu = "both",
-    [switch] $Quick
+    [switch] $Quick,
+    [switch] $Renderer
 )
 
 $ErrorActionPreference = "Stop"
@@ -95,13 +98,18 @@ foreach ($g in @("high", "low")) {
     Run-App "gpu-$g" (Join-Path $out $g) @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow"; SUNDAYLOOPS_GPU = $g } 5
 }
 
+$scenes = Join-Path $here "scenes"
+if (-not $Quick -and -not (Test-Path (Join-Path $scenes "scenes.json"))) { throw "Can't find $scenes\scenes.json. Unzip the whole folder first." }
+
 if (-not $Quick) {
     $gpus = if ($Gpu -eq "both") { @("high", "low") } else { @($Gpu) }
     $projects = Join-Path $appDir "projects"
     foreach ($g in $gpus) {
         $dir = Join-Path $out $g
-        # Step 1: the WebGPU checks (matches Metal, loops, speed).
-        Run-App "$g-checks" $dir @{ SUNDAYLOOPS_RUN = "parity,loop"; SUNDAYLOOPS_SCENES = "gradient-snow,sprites,linear-gradient"; SUNDAYLOOPS_GPU = $g }
+        # Step 1: the renderer against the Mac's Metal frames, every layer type, preset, blend mode
+        # and grade (failing frames saved as pictures), then every scene's loop.
+        Run-App "$g-renderer" $dir @{ SUNDAYLOOPS_RUN = "match,loops"; SUNDAYLOOPS_ARGS = "scenes=$(Url $scenes)&pictures=1"; SUNDAYLOOPS_GPU = $g } 30
+        if ($Renderer) { continue }
         Run-App "$g-speed" $dir @{ SUNDAYLOOPS_RUN = "bench,readback,preview"; SUNDAYLOOPS_SCENES = "gradient-snow,heavy"; SUNDAYLOOPS_GPU = $g }
         # Step 3: scripted slider drags in the editor at 540p and 1080p.
         Run-App "$g-editor" $dir @{ SUNDAYLOOPS_RUN = "editor"; SUNDAYLOOPS_ARGS = "heights=540,1080"; SUNDAYLOOPS_GPU = $g }
@@ -111,6 +119,9 @@ if (-not $Quick) {
         $list = (@("gradient-snow", "heavy", "sprites") | ForEach-Object { Url (Join-Path $projects "$_.json") }) -join ","
         Run-App "$g-export" $dir @{ SUNDAYLOOPS_RUN = "export"; SUNDAYLOOPS_ARGS = "out=$(Url $exports)&projects=$list"; SUNDAYLOOPS_GPU = $g } 20
     }
+}
+
+if (-not $Quick -and -not $Renderer) {
     # Step 4, once: open a package the Swift code wrote, import images, Save As.
     $files = Join-Path $out "filecheck"
     Copy-Item -Recurse (Join-Path $here "filecheck") $files
@@ -119,9 +130,17 @@ if (-not $Quick) {
 
 # --- Results ---------------------------------------------------------------------
 
+foreach ($f in Get-ChildItem $out -Recurse -Filter "*-match.json") {
+    $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
+    Say ("{0}: {1} of {2} scenes match the Mac" -f $f.Directory.Name, ($r.scenes - $r.failed.Count), $r.scenes)
+}
+foreach ($f in Get-ChildItem $out -Recurse -Filter "*-loops.json") {
+    $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
+    Say ("{0}: {1} of {2} scenes loop" -f $f.Directory.Name, ($r.scenes - $r.failed.Count), $r.scenes)
+}
 $zip = "$out.zip"
 Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
 Say "Done. Bring back: $zip"
 Write-Host ""
-Write-Host "Now the checks by hand in README.txt, please."
+if (-not $Renderer) { Write-Host "Now the checks by hand in README.txt, please." }
 Read-Host "Press Enter to close"

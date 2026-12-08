@@ -21,7 +21,12 @@ function checkScenes(): Plugin {
       })
     },
     writeBundle(options) {
-      if (process.env.SUNDAYLOOPS_CHECK_BUILD) cpSync(scenes, join(options.dir!, 'scenes'), { recursive: true, dereference: true })
+      if (process.env.SUNDAYLOOPS_CHECK_BUILD) cpSync(scenes, join(options.dir!, 'scenes'), {
+        recursive: true, dereference: true,
+        // Only the spike's scenes: the parity corpus (folders with a project.json, and its list)
+        // is read from disk with the scenes= argument, never bundled.
+        filter: (src) => !existsSync(join(src, 'project.json')) && !src.endsWith(sep + 'scenes.json'),
+      })
     },
   }
 }

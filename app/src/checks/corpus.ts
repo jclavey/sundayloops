@@ -29,7 +29,9 @@ export class Corpus {
   async bytes(path: string): Promise<ArrayBuffer> {
     if (tauri() && this.dir) {
       const { invoke } = await import("@tauri-apps/api/core");
-      return invoke<ArrayBuffer>("read_file", { path: `${this.dir}/${path}` });
+      // Joined with the folder's own separator (a Windows path has backslashes).
+      const sep = this.dir.includes("\\") ? "\\" : "/";
+      return invoke<ArrayBuffer>("read_file", { path: this.dir + sep + path.replaceAll("/", sep) });
     }
     const r = await fetch(`scenes/${path}`);
     if (!r.ok) throw new Error(`scenes/${path}: ${r.status}`);
