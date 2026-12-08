@@ -10,7 +10,7 @@
 import type { Scene, SceneGrade, SceneLayer } from "../core/scene";
 import { loadWGSL, pack, settingsLayout, type Layout } from "./wgsl";
 import type { AssetSource } from "../files/assets";
-import { imageTexture, mipBlendTexture } from "./images";
+import { imageDecoding, imageTexture, mipBlendTexture } from "./images";
 
 interface Kernel {
   pipeline: GPUComputePipeline;
@@ -147,6 +147,9 @@ export class Renderer {
     const blob = await assets.load(name);
     return blob ? imageTexture(this.device, blob) : null;
   }
+
+  /** How images are decoded on this machine (see images.ts). */
+  imageDecoding() { return imageDecoding(this.device); }
 
   /** Every mip level of an image as the renderer loads it, as RGBA8 (for the checks). */
   async imageLevels(assets: AssetSource, name: string): Promise<{ width: number; height: number; data: Uint8Array }[]> {

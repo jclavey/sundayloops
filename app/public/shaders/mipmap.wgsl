@@ -20,11 +20,16 @@
 @group(0) @binding(0) var above: texture_2d<f32>;
 @group(0) @binding(1) var below: texture_storage_2d<rgba8unorm, write>;
 
+// Set when the browser premultiplied the image already (WebView2's ImageBitmap
+// does, whatever it's asked): then this pass only copies.
+override alreadyPremultiplied: bool = false;
+
 @compute @workgroup_size(8, 8)
 fn premultiply(@builtin(global_invocation_id) id: vec3u) {
     let size = textureDimensions(below);
     if (id.x >= size.x || id.y >= size.y) { return; }
     let c = round(textureLoad(above, id.xy, 0) * 255.0);
+    if (alreadyPremultiplied) { textureStore(below, id.xy, c / 255.0); return; }
     textureStore(below, id.xy, vec4f(round(c.rgb * c.a / 255.0), c.a) / 255.0);
 }
 

@@ -165,7 +165,8 @@ export async function runCorpus(test: "match" | "loops", dir: string, filter: st
     results.push(r);
     say(`${test} ${s.name}: ${r.ok ? "ok" : "FAIL"}${"maxCodes" in r ? ` (max ${r.maxCodes} codes)` : ""}${r.error ? ` ${r.error}` : ""}`);
   }
+  const images = await renderer.imageDecoding();
   renderer.release();
   const failed = results.filter((r) => !r.ok).map((r) => r.scene);
-  return { test, scenes: results.length, failed, ok: failed.length === 0, results };
+  return { test, scenes: results.length, failed, ok: failed.length === 0, images, results };
 }
