@@ -5,7 +5,8 @@
 // whole path is checked, not a copy of it.
 //
 //   match: WebGPU against Metal at each reference phase, in 8-bit codes. A
-//          scene passes if no pixel is off by half a code or more.
+//          scene passes if no pixel is off by half a code or more, or, for
+//          scenes with images, within IMAGE_BOUND (see there).
 //   loops: phase 1 must equal phase 0 exactly, and the step across the loop
 //          point must look like any other step (as LoopRenderTests does).
 //
@@ -66,7 +67,8 @@ async function load(renderer: Renderer, corpus: Corpus, s: CorpusScene) {
   await renderer.setScene(scene, corpus.assets(s.name));
   const problems = Object.entries(renderer.problems);
   renderer.problems = {};
-  return { plan, problems };
+  const usesImages = scene.layers.some((l) => Object.values(l.values).some((v) => typeof v === "string"));
+  return { plan, problems, usesImages };
 }
 
 /** Saves a check's picture (the app's results folder), if pictures were asked for. */
@@ -85,9 +87,22 @@ async function png(w: number, h: number, value: (i: number, c: number) => number
   return canvas.convertToBlob({ type: "image/png" });
 }
 
+/**
+ * Layers drawn from images are held to a looser bound (decided 8 December
+ * 2026, milestone S phase 1). Metal's references come from the AMD 5300M,
+ * whose driver blends mip levels "brilinear"; other GPUs (both Windows ones,
+ * probably Apple Silicon) blend linearly, and the hardware's blend is kept
+ * rather than written out in the shaders. Forcing a linear blend on the Mac
+ * reproduces Windows' figures scene by scene, so this is the reference GPU,
+ * not the port. Measured worst on the Windows GPUs and the Mac: 12.7 codes at
+ * a few sprite pixels, 3.6 at the 99.9th percentile, a mean of 0.03.
+ * Everything else must be within half a code.
+ */
+export const IMAGE_BOUND = { max: 16, p999: 4, mean: 0.1 };
+
 /** WebGPU against Metal for one scene. With `picture`, failing frames are saved: WebGPU's, Metal's and the difference (×16). */
 export async function match(renderer: Renderer, corpus: Corpus, s: CorpusScene, picture: SavePicture = null) {
-  const { plan, problems } = await load(renderer, corpus, s);
+  const { plan, problems, usesImages } = await load(renderer, corpus, s);
   const frames = [];
   for (const phase of s.phases) {
     const ref = new Uint16Array(await corpus.bytes(`${s.name}/ref-${phase.toFixed(4)}.rgb16`));
@@ -124,7 +139,12 @@ export async function match(renderer: Renderer, corpus: Corpus, s: CorpusScene, 
   const maxCodes = Math.max(...frames.map((f) => f.maxCodes as number));
   // The plan must be Swift's too, or the frames compared aren't the same moment.
   const samePlan = Math.abs(plan.duration - s.duration) < 1e-9 && plan.frameCount === s.frameCount;
-  return { scene: s.name, ok: maxCodes < 0.5 && problems.length === 0 && samePlan, maxCodes, samePlan, settingsProblems: problems, frames };
+  const strict = maxCodes < 0.5;
+  const close = frames.every((f) => (f.maxCodes as number) < IMAGE_BOUND.max && (f.p999Codes as number) < IMAGE_BOUND.p999
+    && (f.meanCodes as number) < IMAGE_BOUND.mean);
+  const pass = strict || (usesImages && close);
+  return { scene: s.name, ok: pass && problems.length === 0 && samePlan, strict, bound: usesImages ? "images" : "strict",
+           maxCodes, samePlan, settingsProblems: problems, frames };
 }
 
 /** Phase 1 equals phase 0, and the join is an ordinary step. */
