@@ -1,0 +1,127 @@
+# SundayLoops (Tauri) on Windows: check mode on each GPU.
+#
+# Runs the app's checks in WebView2 (the app is in app\, no install needed),
+# once on each GPU, then zips the results to bring back to the Mac.
+# The app's window opens and closes many times: leave it alone while it runs
+# (the preview checks need it visible). About 15-25 minutes in all.
+#
+#   Right-click > Run with PowerShell, or in PowerShell:
+#   powershell -ExecutionPolicy Bypass -File .\Run-Checks.ps1
+#
+# -Gpu high, low or both (default both); -Quick runs only the GPU check.
+
+param(
+    [ValidateSet("both", "high", "low")] [string] $Gpu = "both",
+    [switch] $Quick
+)
+
+$ErrorActionPreference = "Stop"
+$here = $PSScriptRoot
+$stamp = Get-Date -Format "yyyyMMdd-HHmm"
+$out = Join-Path $here "results-$stamp"
+New-Item -ItemType Directory -Force $out | Out-Null
+$log = Join-Path $out "run-log.txt"
+
+function Say($text) {
+    $line = "$(Get-Date -Format 'HH:mm:ss')  $text"
+    Write-Host $line
+    Add-Content -Path $log -Value $line
+}
+
+# --- The app ------------------------------------------------------------------------
+
+# A plain folder (no installer): app\ beside this script, with the example projects.
+$app = Join-Path $here "app\SundayLoops.exe"
+if (-not (Test-Path $app)) { throw "Can't find $app. Unzip the whole folder first." }
+Unblock-File -Path $app -ErrorAction SilentlyContinue   # downloaded files are marked as from the internet
+$appDir = Split-Path $app
+Say "App: $app"
+
+# --- About this PC ----------------------------------------------------------------
+
+$webview = $null
+foreach ($k in @("HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+                 "HKCU:\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}")) {
+    if (Test-Path $k) { $webview = (Get-ItemProperty $k).pv; break }
+}
+$os = Get-CimInstance Win32_OperatingSystem
+$system = [ordered]@{
+    windows = "$($os.Caption) $($os.Version)"
+    webview2 = $webview
+    gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object { [ordered]@{ name = $_.Name; driver = $_.DriverVersion } })
+    displays = @(Get-CimInstance Win32_VideoController | ForEach-Object { "$($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution) $($_.CurrentRefreshRate) Hz" })
+    # Settings > System > Display > Graphics, per app (2 = high performance, 1 = power saving).
+    gpuPreferences = @(if (Test-Path "HKCU:\Software\Microsoft\DirectX\UserGpuPreferences") {
+        $p = Get-ItemProperty "HKCU:\Software\Microsoft\DirectX\UserGpuPreferences"
+        $p.PSObject.Properties | Where-Object { $_.Name -notlike "PS*" } | ForEach-Object { "$($_.Name) = $($_.Value)" }
+    })
+}
+$system | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out "system.json")
+Say "Windows $($system.windows), WebView2 $webview"
+foreach ($g in $system.gpus) { Say "GPU: $($g.name) ($($g.driver))" }
+
+# --- Running the app -----------------------------------------------------------------
+
+function Run-App([string] $label, [string] $results, [hashtable] $vars, [int] $minutes = 15) {
+    New-Item -ItemType Directory -Force $results | Out-Null
+    $names = @("SUNDAYLOOPS_RUN", "SUNDAYLOOPS_SCENES", "SUNDAYLOOPS_ARGS", "SUNDAYLOOPS_GPU", "SUNDAYLOOPS_RESULTS", "SUNDAYLOOPS_QUIT")
+    foreach ($n in $names) { Remove-Item "Env:$n" -ErrorAction SilentlyContinue }
+    $env:SUNDAYLOOPS_RESULTS = $results
+    $env:SUNDAYLOOPS_QUIT = "1"
+    foreach ($k in $vars.Keys) { Set-Item "Env:$k" $vars[$k] }
+    Say "$label ..."
+    $t = Get-Date
+    $p = Start-Process $app -WorkingDirectory $appDir -PassThru -RedirectStandardError (Join-Path $results "$label-stderr.txt")
+    $null = $p.Handle   # keeps the process handle, so ExitCode is known after it exits
+    if (-not $p.WaitForExit($minutes * 60 * 1000)) {
+        Say "$label didn't finish in $minutes minutes: stopping it"
+        Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+    }
+    Say ("$label finished in {0:N0} s (exit {1})" -f ((Get-Date) - $t).TotalSeconds, $p.ExitCode)
+    foreach ($n in $names) { Remove-Item "Env:$n" -ErrorAction SilentlyContinue }
+    # Let WebView2's own processes close before the next run (a new GPU choice needs a fresh one).
+    for ($i = 0; $i -lt 20; $i++) {
+        $left = Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.StartTime -ge $t }
+        if (-not $left) { break }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+function Url([string] $s) { [uri]::EscapeDataString($s) }
+
+# Which GPU WebView2 uses with no flag, and with each flag.
+Run-App "gpu-default" (Join-Path $out "default") @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow" } 5
+foreach ($g in @("high", "low")) {
+    Run-App "gpu-$g" (Join-Path $out $g) @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow"; SUNDAYLOOPS_GPU = $g } 5
+}
+
+if (-not $Quick) {
+    $gpus = if ($Gpu -eq "both") { @("high", "low") } else { @($Gpu) }
+    $projects = Join-Path $appDir "projects"
+    foreach ($g in $gpus) {
+        $dir = Join-Path $out $g
+        # Step 1: the WebGPU checks (matches Metal, loops, speed).
+        Run-App "$g-checks" $dir @{ SUNDAYLOOPS_RUN = "parity,loop"; SUNDAYLOOPS_SCENES = "gradient-snow,sprites,linear-gradient"; SUNDAYLOOPS_GPU = $g }
+        Run-App "$g-speed" $dir @{ SUNDAYLOOPS_RUN = "bench,readback,preview"; SUNDAYLOOPS_SCENES = "gradient-snow,heavy"; SUNDAYLOOPS_GPU = $g }
+        # Step 3: scripted slider drags in the editor at 540p and 1080p.
+        Run-App "$g-editor" $dir @{ SUNDAYLOOPS_RUN = "editor"; SUNDAYLOOPS_ARGS = "heights=540,1080"; SUNDAYLOOPS_GPU = $g }
+        # Step 5: export three projects (QP 12, grain 5, if WebView2 offers constant quality).
+        $exports = Join-Path $dir "export"
+        New-Item -ItemType Directory -Force $exports | Out-Null
+        $list = (@("gradient-snow", "heavy", "sprites") | ForEach-Object { Url (Join-Path $projects "$_.json") }) -join ","
+        Run-App "$g-export" $dir @{ SUNDAYLOOPS_RUN = "export"; SUNDAYLOOPS_ARGS = "out=$(Url $exports)&projects=$list"; SUNDAYLOOPS_GPU = $g } 20
+    }
+    # Step 4, once: open a package the Swift code wrote, import images, Save As.
+    $files = Join-Path $out "filecheck"
+    Copy-Item -Recurse (Join-Path $here "filecheck") $files
+    Run-App "files" (Join-Path $out "files") @{ SUNDAYLOOPS_RUN = "files"; SUNDAYLOOPS_ARGS = "dir=$(Url $files)" } 5
+}
+
+# --- Results ---------------------------------------------------------------------
+
+$zip = "$out.zip"
+Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
+Say "Done. Bring back: $zip"
+Write-Host ""
+Write-Host "Now the checks by hand in README.txt, please."
+Read-Host "Press Enter to close"
