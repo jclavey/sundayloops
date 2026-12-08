@@ -12,3 +12,10 @@ export function stepFor(fmt: string): number | "any" {
   const m = fmt.match(/%\+?\.(\d+)f/);
   return m && +m[1] === 0 ? 1 : "any";
 }
+
+/** The platform's export size estimate: the Mac encodes at a bitrate; Windows at a
+ *  constant quality, which comes out smaller on most designs (milestone S phase 3). */
+export function sizeText(bytes: number): string {
+  const mb = Math.round(bytes / 1e6);
+  return /Windows/.test(navigator.userAgent) ? `up to about ${mb} MB` : `about ${mb} MB`;
+}

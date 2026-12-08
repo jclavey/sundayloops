@@ -3,11 +3,11 @@
 // quick successive changes such as a slider drag into one step) and hands the
 // new scene straight to the renderer, without waiting for Svelte to update.
 
-import { clamp, link, withSetting } from "../core/content";
-import { findType, param, type Value } from "../core/declarations";
+import { clamp, converted, link, withSetting } from "../core/content";
+import { canBeBackground, findType, param, type Value } from "../core/declarations";
 import { decodeProject, encodeProject } from "../core/file";
 import {
-  addLayer, duplicateLayer, moveLayer, newLayer, removeLayer, updateLayer, type Layer, type Project,
+  addLayer, duplicateLayer, indexOf, moveLayer, newLayer, removeLayer, updateLayer, type Grade, type Layer, type LoopSettings, type Project,
 } from "../core/project";
 import { buildScene, type Scene } from "../core/scene";
 import { loopPlan, type LoopPlan } from "../core/solver";
@@ -20,8 +20,8 @@ export type SceneSink = (scene: Scene, changedAt: number, opened?: boolean) => v
 export class Editor {
   project = $state.raw<Project>(undefined as unknown as Project);
   plan = $state.raw<LoopPlan>(undefined as unknown as LoopPlan);
-  /** The selected layer's id, or "project" for the project's own settings. */
-  selected = $state<string>("project");
+  /** The selected layer's id ("" with none). */
+  selected = $state<string>("");
   /** Where the project's images are. */
   assets = $state.raw<AssetSource>(httpAssets("projects/assets", ["star.png"]));
   /** The images in it, for the picker. */
@@ -47,7 +47,7 @@ export class Editor {
     this.project = p;
     this.plan = loopPlan(p);
     this.fileName = fileName;
-    this.selected = p.layers.at(-1)?.id ?? "project";
+    this.selected = p.layers.at(-1)?.id ?? "";
     this.history.clear();
     this.version++;
     this.sink(buildScene(p, this.plan), performance.now(), true);
@@ -97,16 +97,25 @@ export class Editor {
   redo() { const p = this.history.redo(this.project); if (p) { this.set(p, performance.now()); this.fixSelection(); this.version++; this.edited = true; this.onChanged(); } }
 
   private fixSelection() {
-    if (this.selected !== "project" && !this.project.layers.some((l) => l.id === this.selected)) {
-      this.selected = this.project.layers.at(-1)?.id ?? "project";
-    }
+    if (!this.project.layers.some((l) => l.id === this.selected)) this.selected = this.project.layers.at(-1)?.id ?? "";
   }
 
   get layer(): Layer | undefined { return this.project.layers.find((l) => l.id === this.selected); }
 
   // MARK: - Edits
 
+  /** A named change as its own undo step (not merged with the one before or after). */
+  perform(name: string, edit: (p: Project) => Project) {
+    this.endEdit();
+    this.change(edit, name);
+    this.endEdit();
+  }
+
+  /** Whether a layer can be edited: locked layers can't (except to unlock, hide or show them). */
+  private editable(layerId: string) { return this.project.layers.some((l) => l.id === layerId && !l.isLocked); }
+
   setSetting(layerId: string, id: string, v: Value, label?: string) {
+    if (!this.editable(layerId)) return;
     this.change((p) => updateLayer(p, layerId, (l) => {
       const spec = param(l.content.type, id);
       return spec ? { ...l, content: withSetting(l.content, id, clamp(spec, v)) } : l;
@@ -114,45 +123,101 @@ export class Editor {
   }
 
   linkColors(layerId: string, id: string, on: boolean) {
-    this.change((p) => updateLayer(p, layerId, (l) => ({ ...l, content: link(l.content, id, on, [...p.palette]) })),
-      on ? "Follow Palette" : "Own Colours");
-    this.endEdit();
+    if (!this.editable(layerId)) return;
+    this.perform(on ? "Follow Palette" : "Own Colours",
+      (p) => updateLayer(p, layerId, (l) => ({ ...l, content: link(l.content, id, on, [...p.palette]) })));
   }
 
-  setLayer(layerId: string, fields: Partial<Omit<Layer, "id" | "content">>, label: string) {
+  /** Name, opacity or blend mode (merged while dragging). */
+  setLayer(layerId: string, fields: Partial<Pick<Layer, "name" | "opacity" | "blendMode">>, label: string) {
+    if (!this.editable(layerId)) return;
     this.change((p) => updateLayer(p, layerId, (l) => ({ ...l, ...fields })), label);
+  }
+
+  toggleVisible(id: string) {
+    const l = this.project.layers.find((x) => x.id === id);
+    if (l) this.perform(l.isVisible ? "Hide Layer" : "Show Layer", (p) => updateLayer(p, id, (x) => ({ ...x, isVisible: !x.isVisible })));
+  }
+
+  toggleLocked(id: string) {
+    const l = this.project.layers.find((x) => x.id === id);
+    if (l) this.perform(l.isLocked ? "Unlock Layer" : "Lock Layer", (p) => updateLayer(p, id, (x) => ({ ...x, isLocked: !x.isLocked })));
+  }
+
+  newSeed(id: string) {
+    if (!this.editable(id)) return;
+    this.perform("New Seed", (p) => updateLayer(p, id, (l) => ({ ...l, seed: randomSeed() })));
+  }
+
+  /** Changes the background's type, keeping the settings both types share (its colours, say). */
+  setBackgroundType(typeId: string) {
+    const type = findType(typeId), bg = this.project.layers[0];
+    if (!type || !canBeBackground(type) || !bg || bg.content.type.id === typeId || bg.isLocked) return;
+    this.perform("Change Background", (p) => updateLayer(p, bg.id, (l) => ({
+      ...l, content: converted(l.content, type), name: l.name === l.content.type.name ? type.name : l.name })));
   }
 
   add(typeId: string) {
     const type = findType(typeId);
     if (!type) return;
-    const layer = newLayer(type, { followingPalette: true, seed: 1 + Math.floor(Math.random() * 0xfffff) });
-    const above = this.selected !== "project" ? this.selected : undefined;
-    this.change((p) => addLayer(p, layer, above), `Add ${type.name}`);
+    this.addLayer(newLayer(type, { followingPalette: true, seed: randomSeed() }), `Add ${type.name}`);
+  }
+
+  /** Adds a layer above the selected one, and selects it. */
+  addLayer(layer: Layer, name: string) {
+    const above = this.layer ? this.selected : undefined;
+    this.perform(name, (p) => addLayer(p, layer, above));
     this.selected = layer.id;
-    this.endEdit();
   }
 
   remove(id = this.selected) {
     let next: string | undefined;
-    this.change((p) => { const [q, n] = removeLayer(p, id); next = n; return q; }, "Remove Layer");
+    this.perform("Delete Layer", (p) => { const [q, n] = removeLayer(p, id); next = n; return q; });
     if (next) this.selected = next;
-    this.endEdit();
   }
 
   duplicate(id = this.selected) {
     let copy: string | undefined;
-    this.change((p) => { const [q, c] = duplicateLayer(p, id); copy = c; return q; }, "Duplicate Layer");
+    this.perform("Duplicate Layer", (p) => { const [q, c] = duplicateLayer(p, id); copy = c; return q; });
     if (copy) this.selected = copy;
-    this.endEdit();
   }
 
   move(id: string, delta: number) {
-    this.change((p) => moveLayer(p, id, delta), "Move Layer");
-    this.endEdit();
+    this.perform(delta > 0 ? "Move Layer Up" : "Move Layer Down", (p) => moveLayer(p, id, delta));
+  }
+
+  /** Drag and drop in the layer list: puts a layer at a stack index (1 or more: the background stays). */
+  moveTo(id: string, index: number) {
+    const i = indexOf(this.project, id);
+    if (i > 0 && index !== i) this.perform("Move Layer", (p) => moveLayer(p, id, index - i));
   }
 
   setProject(fields: Partial<Project>, label: string) {
     this.change((p) => ({ ...p, ...fields }), label);
   }
+
+  setLoop(fields: Partial<LoopSettings>, label: string) {
+    this.change((p) => ({ ...p, loop: { ...p.loop, ...fields } }), label);
+  }
+
+  setGrade(fields: Partial<Grade>, label: string) {
+    this.change((p) => ({ ...p, grade: { ...p.grade, ...fields } }), label);
+  }
+
+  get lengthLocked() { return this.project.loop.lockedDuration !== undefined; }
+
+  /** Locks the loop at its current length, or lets the solver choose again. */
+  setLengthLocked(locked: boolean) {
+    const d = this.plan.duration;
+    this.perform(locked ? "Lock Length" : "Unlock Length",
+      (p) => ({ ...p, loop: { ...p.loop, lockedDuration: locked ? d : undefined } }));
+  }
+
+  /** Replaces the whole project as one undo step (a Randomise variation), keeping the selection if it can. */
+  replaceProject(next: Project, name: string) {
+    this.perform(name, () => next);
+    this.fixSelection();
+  }
 }
+
+export const randomSeed = () => 1 + Math.floor(Math.random() * 0xfffffffe);

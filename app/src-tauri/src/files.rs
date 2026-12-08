@@ -3,7 +3,7 @@
 //     Name.sundayloop      one file: a zip, entries stored, in this order
 //       project.json
 //       assets/<name>      imported images, referred to by file name
-//       thumbnail.png      (the Mac app writes one; the spike doesn't)
+//       thumbnail.png      320 × 180, the design at phase 0 (for the start screen and the preset gallery)
 //
 // While a project is open its images are unpacked into a working folder in
 // the cache (Open/<name>-<hash of path>/assets), where the renderer reads
@@ -28,6 +28,7 @@ use crate::scope::Scope;
 const EXTENSION: &str = "sundayloop";
 const JSON_NAME: &str = "project.json";
 const ASSETS_NAME: &str = "assets";
+const THUMBNAIL_NAME: &str = "thumbnail.png";
 
 fn is_project_file(p: &Path) -> bool {
     p.extension().is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION))
@@ -124,7 +125,8 @@ pub fn untitled_path(app: tauri::AppHandle) -> Result<String, String> {
 /// `used` from a bare JSON file's folder (it may be shared). They're also
 /// linked into the destination's working folder, for a Save As.
 #[tauri::command]
-pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, json: String, assets_from: Option<String>, used: Vec<String>) -> Result<(), String> {
+pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, json: String, assets_from: Option<String>, used: Vec<String>,
+                    thumbnail: Option<Vec<u8>>) -> Result<(), String> {
     scope.check(&path)?;
     let dest = PathBuf::from(&path);
     let tmp = dest.with_file_name(format!(".{}.{}.tmp", dest.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), stamp()));
@@ -149,6 +151,10 @@ pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, js
         for (name, file) in &images {
             zip.start_file(format!("{ASSETS_NAME}/{name}"), stored).map_err(err)?;
             zip.write_all(&fs::read(file).map_err(err)?).map_err(err)?;
+        }
+        if let Some(png) = &thumbnail {
+            zip.start_file(THUMBNAIL_NAME, stored).map_err(err)?;
+            zip.write_all(png).map_err(err)?;
         }
         zip.finish().map_err(err)?.sync_all().map_err(err)?;
         fs::rename(&tmp, &dest).map_err(err)
@@ -190,6 +196,23 @@ pub fn bring_images(app: tauri::AppHandle, scope: State<Scope>, from_assets: Str
     scope.check(&to)?;
     fs::create_dir_all(&to).map_err(err)?;
     share(Some(&names), Path::new(&from_assets), &to)
+}
+
+/// The thumbnail saved in a project file: empty if it has none or can't be read.
+#[tauri::command]
+pub fn read_thumbnail(scope: State<Scope>, path: String) -> tauri::ipc::Response {
+    let bytes = scope.check(&path).ok().and_then(|_| thumbnail(Path::new(&path))).unwrap_or_default();
+    tauri::ipc::Response::new(bytes)
+}
+
+fn thumbnail(p: &Path) -> Option<Vec<u8>> {
+    let mut zip = zip::ZipArchive::new(fs::File::open(p).ok()?).ok()?;
+    // At the top, or inside one enclosing folder (a zipped folder).
+    let name = (0..zip.len()).filter_map(|i| zip.by_index_raw(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string())))
+        .find(|n| !n.starts_with("__MACOSX/") && (n == THUMBNAIL_NAME || (n.matches('/').count() == 1 && n.ends_with(&format!("/{THUMBNAIL_NAME}")))))?;
+    let mut bytes = vec![];
+    zip.by_name(&name).ok()?.read_to_end(&mut bytes).ok()?;
+    Some(bytes)
 }
 
 /// A file's bytes (images for the renderer, and image files to import).

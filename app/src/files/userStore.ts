@@ -29,7 +29,7 @@ export interface UserFiles {
   remove(path: string): Promise<void>;
   trash(path: string): Promise<void>;
   /** A project file, with the images it uses from `assetsFrom` (a project's file, as save_project takes it). */
-  writeProject(path: string, json: string, assetsFrom: string | null, used: string[]): Promise<void>;
+  writeProject(path: string, json: string, assetsFrom: string | null, used: string[], thumbnail?: Uint8Array): Promise<void>;
   readProject(path: string): Promise<string>;
 }
 
@@ -156,24 +156,24 @@ export class UserPresets {
 
   /** Saves a whole project as a preset, with the images it uses from `assetsFrom`
    *  (the project's file). Refuses to replace one with the same name unless `replace`. */
-  saveProject(project: Project, name: string, assetsFrom: string | null, replace = false): Promise<Preset> {
-    return this.write(project, name, "project", assetsFrom, replace);
+  saveProject(project: Project, name: string, assetsFrom: string | null, replace = false, thumbnail?: Uint8Array): Promise<Preset> {
+    return this.write(project, name, "project", assetsFrom, replace, thumbnail);
   }
 
   /** Saves one layer (above the background) as a preset, with the project's
    *  palette, so it looks the same until the palette changes. */
-  async saveLayer(layer: Layer, palette: readonly string[], name: string, assetsFrom: string | null, replace = false): Promise<Preset> {
+  async saveLayer(layer: Layer, palette: readonly string[], name: string, assetsFrom: string | null, replace = false, thumbnail?: Uint8Array): Promise<Preset> {
     if (!canBeOverlay(layer.content.type)) throw new UserStoreError(`${layer.content.type.name} can only be a background`);
-    return this.write({ ...newProject(name, [layer]), palette: [...palette] }, name, "layer", assetsFrom, replace);
+    return this.write({ ...newProject(name, [layer]), palette: [...palette] }, name, "layer", assetsFrom, replace, thumbnail);
   }
 
-  private async write(project: Project, name: string, kind: Preset["kind"], assetsFrom: string | null, replace: boolean): Promise<Preset> {
+  private async write(project: Project, name: string, kind: Preset["kind"], assetsFrom: string | null, replace: boolean, thumbnail?: Uint8Array): Promise<Preset> {
     const clean = fileName(name);
     if (!clean) throw new UserStoreError("A preset needs a name");
     const path = join(await this.folder(kind), `${clean}.sundayloop`);
     if (!replace && (await this.files.exists(path))) throw new UserStoreError(`There's already a ${kind} preset called "${clean}"`);
     const p = { ...project, name: clean };
-    await this.files.writeProject(path, encodeProject(p), assetsFrom, projectImages(p));
+    await this.files.writeProject(path, encodeProject(p), assetsFrom, projectImages(p), thumbnail);
     return { id: `user/${kind}/${clean}`, name: clean, group: userGroup, summary: "", kind, project: p, path };
   }
 
@@ -196,7 +196,7 @@ export async function tauriFiles(): Promise<UserFiles> {
     exists: (path) => invoke<boolean>("file_exists", { path }),
     remove: (path) => invoke("trash_file", { path, permanently: true }),
     trash: (path) => invoke("trash_file", { path, permanently: false }),
-    writeProject: (path, json, assetsFrom, used) => invoke("save_project", { path, json, assetsFrom, used }),
+    writeProject: (path, json, assetsFrom, used, thumbnail) => invoke("save_project", { path, json, assetsFrom, used, thumbnail: thumbnail ? [...thumbnail] : null }),
     readProject: async (path) => (await invoke<{ json: string }>("read_project", { path })).json,
   };
 }

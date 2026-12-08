@@ -90,16 +90,44 @@ export class Preview {
 
   stop() { this.stopped = true; this.resize.disconnect(); document.removeEventListener("visibilitychange", this.onVisibility); }
 
-  /** The loop's phase now, 0 to 1. */
+  /** Plays the last second and the first second, repeatedly (Check seam). */
+  private seam = false;
+
+  /** The loop's phase now, 0 to 1. A pure function of the clock: nothing accumulates. */
   phase(duration: number, now = performance.now()): number {
-    return this.playing ? (((now - this.start) / 1000 / duration) % 1 + 1) % 1 : this.pausedPhase;
+    if (!this.playing) return this.pausedPhase;
+    const elapsed = (now - this.start) / 1000;
+    if (this.seam) {
+      const window = Math.min(1, duration / 2);
+      const t = (elapsed % (2 * window)) - window;
+      return ((t / duration + 1) % 1 + 1) % 1;
+    }
+    return ((elapsed / duration) % 1 + 1) % 1;
   }
 
   setPlaying(on: boolean, duration: number) {
     if (on === this.playing) return;
     if (!on) this.pausedPhase = this.phase(duration);
-    else this.start = performance.now() - this.pausedPhase * duration * 1000;
+    else this.start = performance.now() - (this.seam ? 0 : this.pausedPhase * duration * 1000);
     this.playing = on;
+    this.dirty = true;
+  }
+
+  get checkingSeam() { return this.seam; }
+
+  /** Check seam on or off; turning it on plays. */
+  setCheckSeam(on: boolean, duration: number) {
+    if (!on && this.seam && this.playing) this.pausedPhase = this.phase(duration);
+    this.seam = on;
+    this.playing = false;
+    this.setPlaying(true, duration);
+  }
+
+  /** Shows one phase, paused (the scrubber). */
+  scrub(phase: number) {
+    this.seam = false;
+    this.playing = false;
+    this.pausedPhase = Math.min(Math.max(phase, 0), 0.9999);
     this.dirty = true;
   }
 

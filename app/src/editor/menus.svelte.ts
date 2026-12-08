@@ -1,68 +1,127 @@
-// Native File and Edit menus in Tauri. Undo and Redo are the editor's own,
-// with names ("Undo Density"); Cut, Copy, Paste and Select All are the
-// system's, for text fields. File works through the document (step 4).
+// The native menu bar in Tauri (SundayLoopsApp's commands): the app menu,
+// File, Edit and Layer. Undo and Redo are the editor's own, with names
+// ("Undo Density"); Cut, Copy, Paste and Select All are the system's, for
+// text fields. Names and enabled states follow the window's state.
 
-import type { Editor } from "./editor.svelte";
-import type { Document } from "../files/document";
+import type { MenuItem as MenuItemT, Submenu as SubmenuT } from "@tauri-apps/api/menu";
+import { canBeOverlay, categories, layerTypes } from "../core/declarations";
+import { canMove } from "../core/project";
+import { stem } from "../files/document.svelte";
+import type { AppState } from "./app.svelte";
 
-export const examples = ["gradient-snow", "heavy", "sprites", "embers", "linear-gradient"];
-
-export async function installMenus(editor: Editor, doc: Document, actions: { exportVideo: () => void }) {
-  if (!("__TAURI_INTERNALS__" in window)) return;
+export async function installMenus(app: AppState, actions: { importImage: () => void }) {
+  if (!("__TAURI_INTERNALS__" in window) || !app.doc) return;
+  const doc = app.doc, editor = app.editor;
   const { invoke } = await import("@tauri-apps/api/core");
-  const examplesDir = await invoke<string>("examples_dir");
   const { Menu, Submenu, MenuItem, PredefinedMenuItem } = await import("@tauri-apps/api/menu");
+  const sep = () => PredefinedMenuItem.new({ item: "Separator" });
+  const item = (text: string, action: () => void, accelerator?: string) => MenuItem.new({ text, action, accelerator });
 
-  const undo = await MenuItem.new({ id: "undo", text: "Undo", accelerator: "CmdOrCtrl+Z", action: () => editor.undo() });
-  const redo = await MenuItem.new({ id: "redo", text: "Redo", accelerator: "CmdOrCtrl+Shift+Z", action: () => editor.redo() });
-  const app = await Submenu.new({ text: "SundayLoops", items: [
+  const isMac = /Mac/.test(navigator.platform);
+  const app_ = await Submenu.new({ text: "SundayLoops", items: [
     await PredefinedMenuItem.new({ item: { About: null } }),
-    await PredefinedMenuItem.new({ item: "Separator" }),
+    await sep(),
     await PredefinedMenuItem.new({ item: "Hide" }),
     await PredefinedMenuItem.new({ item: "HideOthers" }),
-    await PredefinedMenuItem.new({ item: "Separator" }),
+    await sep(),
     // Not the system's Quit, which ends the app without a close request: write any change still waiting first.
-    await MenuItem.new({ text: "Quit SundayLoops", accelerator: "CmdOrCtrl+Q", action: async () => { await doc.flush(); await invoke("quit"); } }),
+    await item("Quit SundayLoops", async () => { await doc.flush(); await invoke("quit"); }, "CmdOrCtrl+Q"),
   ] });
+
+  // File
+  const recent = await Submenu.new({ text: "Open Recent", items: [] });
+  const save = await item("Save", () => void doc.save(), "CmdOrCtrl+S");
+  const saveAs = await item("Save As…", () => void doc.saveAs(), "CmdOrCtrl+Shift+S");
+  const savePreset = await item("Save Project as Preset…", () => app.saveProjectAsPreset());
+  const exportItem = await item("Export…", () => (app.showExport = true), "CmdOrCtrl+E");
+  const importItem = await item("Import Image…", () => actions.importImage(), "CmdOrCtrl+I");
   const file = await Submenu.new({ text: "File", items: [
-    await MenuItem.new({ text: "New", accelerator: "CmdOrCtrl+N", action: () => void doc.newProject() }),
-    await MenuItem.new({ text: "Open…", accelerator: "CmdOrCtrl+O", action: () => void doc.openDialog() }),
-    await Submenu.new({ text: "Open Example", items: await Promise.all(examples.map((name) =>
-      MenuItem.new({ text: name, action: () => void doc.open(`${examplesDir}/${name}.json`) }))) }),
-    await PredefinedMenuItem.new({ item: "Separator" }),
-    await MenuItem.new({ text: "Save", accelerator: "CmdOrCtrl+S", action: () => void doc.save() }),
-    await MenuItem.new({ text: "Save As…", accelerator: "CmdOrCtrl+Shift+S", action: () => void doc.saveAs() }),
-    await PredefinedMenuItem.new({ item: "Separator" }),
-    await MenuItem.new({ text: "Export Video…", accelerator: "CmdOrCtrl+E", action: () => actions.exportVideo() }),
-    await MenuItem.new({ text: "Import Image…", accelerator: "CmdOrCtrl+I", action: async () => {
-      // Into the selected layer's first image setting, if it has one.
-      const l = editor.layer, spec = l?.content.type.params.find((p) => p.type.kind === "image");
-      const name = await doc.importImage();
-      if (name && l && spec) { editor.setSetting(l.id, spec.id, name, "Image"); editor.endEdit(); }
-    } }),
-    await PredefinedMenuItem.new({ item: "Separator" }),
-    await PredefinedMenuItem.new({ item: "CloseWindow" }),
+    await item("New", () => void doc.newProject(), "CmdOrCtrl+N"),
+    await item("New from Preset…", () => (app.showPresets = true), "CmdOrCtrl+Shift+N"),
+    await item("Open…", () => void doc.openDialog(), "CmdOrCtrl+O"),
+    recent,
+    await sep(), save, saveAs, await sep(), savePreset, await sep(), exportItem, importItem,
+    ...(isMac ? [await sep(), await PredefinedMenuItem.new({ item: "CloseWindow" })] : []),
   ] });
+
+  // Edit
+  const undo = await item("Undo", () => editor.undo(), "CmdOrCtrl+Z");
+  const redo = await item("Redo", () => editor.redo(), "CmdOrCtrl+Shift+Z");
   const edit = await Submenu.new({ text: "Edit", items: [
-    undo, redo,
-    await PredefinedMenuItem.new({ item: "Separator" }),
+    undo, redo, await sep(),
     await PredefinedMenuItem.new({ item: "Cut" }),
     await PredefinedMenuItem.new({ item: "Copy" }),
     await PredefinedMenuItem.new({ item: "Paste" }),
     await PredefinedMenuItem.new({ item: "SelectAll" }),
-    await PredefinedMenuItem.new({ item: "Separator" }),
-    await MenuItem.new({ text: "Duplicate Layer", accelerator: "CmdOrCtrl+D", action: () => editor.duplicate() }),
-    await MenuItem.new({ text: "Delete Layer", accelerator: "CmdOrCtrl+Backspace", action: () => editor.remove() }),
   ] });
-  const menu = await Menu.new({ items: [app, file, edit] });
+
+  // Layer
+  const addItems: (MenuItemT | Awaited<ReturnType<typeof sep>>)[] = [];
+  for (const c of categories) {
+    const types = layerTypes.filter((t) => canBeOverlay(t) && t.category === c.id);
+    if (!types.length) continue;
+    if (addItems.length) addItems.push(await sep());
+    for (const t of types) addItems.push(await item(t.name, () => editor.add(t.id)));
+  }
+  const add = await Submenu.new({ text: "Add", items: addItems });
+  const layerPresets = await Submenu.new({ text: "Add Your Layer Preset", items: [] });
+  const duplicate = await item("Duplicate", () => editor.duplicate(), "CmdOrCtrl+D");
+  const del = await item("Delete", () => editor.remove(), "CmdOrCtrl+Backspace");
+  const up = await item("Move Up", () => editor.move(editor.selected, 1), "CmdOrCtrl+]");
+  const down = await item("Move Down", () => editor.move(editor.selected, -1), "CmdOrCtrl+[");
+  const hide = await item("Hide Layer", () => editor.layer && editor.toggleVisible(editor.layer.id), "CmdOrCtrl+Shift+H");
+  const lock = await item("Lock Layer", () => editor.layer && editor.toggleLocked(editor.layer.id), "CmdOrCtrl+L");
+  const saveLayer = await item("Save Layer as Preset…", () => app.saveLayerAsPreset());
+  const randomise = await item("Randomise…", () => (app.showRandomise = true), "CmdOrCtrl+Alt+R");
+  const layer = await Submenu.new({ text: "Layer", items: [
+    add, layerPresets, duplicate, del, await sep(), up, down, await sep(), hide, lock, await sep(), saveLayer, randomise,
+  ] });
+
+  const menu = await Menu.new({ items: [...(isMac ? [app_] : []), file, edit, layer] });
   await menu.setAsAppMenu();
 
-  // Keep the names and enabled states in step with the undo history.
+  // A submenu's items, replaced.
+  async function refill(sub: SubmenuT, items: (MenuItemT | Awaited<ReturnType<typeof sep>>)[]) {
+    for (const old of await sub.items()) await sub.remove(old);
+    await sub.append(items);
+  }
+
   $effect.root(() => {
+    // Undo and Redo, named after the step.
     $effect(() => {
-      const u = editor.undoName, r = editor.redoName, cu = editor.canUndo, cr = editor.canRedo;
+      const u = editor.undoName, r = editor.redoName, cu = editor.canUndo && doc.hasSession, cr = editor.canRedo && doc.hasSession;
       void undo.setText(u ? `Undo ${u}` : "Undo"); void undo.setEnabled(cu);
       void redo.setText(r ? `Redo ${r}` : "Redo"); void redo.setEnabled(cr);
+    });
+    // Commands that need a project open, a layer selected, or a layer above the background.
+    $effect(() => {
+      const on = doc.hasSession, p = editor.project, l = editor.layer, i = l ? p.layers.indexOf(l) : -1;
+      for (const m of [save, saveAs, savePreset, exportItem, importItem, add, layerPresets, randomise]) void m.setEnabled(on);
+      void savePreset.setEnabled(on && !!app.presets);
+      void duplicate.setEnabled(on && i > 0);
+      void del.setEnabled(on && i > 0);
+      void up.setEnabled(on && !!l && canMove(p, l.id, 1));
+      void down.setEnabled(on && !!l && canMove(p, l.id, -1));
+      void hide.setEnabled(on && !!l); void hide.setText(l && !l.isVisible ? "Show Layer" : "Hide Layer");
+      void lock.setEnabled(on && !!l); void lock.setText(l?.isLocked ? "Unlock Layer" : "Lock Layer");
+      void saveLayer.setEnabled(on && i > 0 && !!app.presets);
+    });
+    // Open Recent.
+    $effect(() => {
+      const list = [...doc.recent];
+      void (async () => refill(recent, [
+        ...(await Promise.all(list.map((path) => item(stem(path), () => void doc.open(path))))),
+        ...(list.length ? [await sep()] : []),
+        await MenuItem.new({ text: "Clear Menu", enabled: list.length > 0, action: () => doc.clearRecent() }),
+      ]))();
+    });
+    // The user's layer presets.
+    $effect(() => {
+      const presets = app.userPresets.filter((p) => p.kind === "layer");
+      void (async () => {
+        await refill(layerPresets, await Promise.all(presets.map((p) => item(p.name, () => void app.addLayerPreset(p)))));
+        await layerPresets.setEnabled(doc.hasSession && presets.length > 0);
+      })();
     });
   });
 }

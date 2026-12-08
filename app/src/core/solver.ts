@@ -105,3 +105,11 @@ export function loopPlan(p: Project, fps: number = p.export.fps): LoopPlan {
   cyc.forEach(([id], i) => { cycles[id] = s.cycles[i]; speedRatios[id] = s.speedRatios[i]; });
   return { fps, frameCount: s.frameCount, duration: s.frameCount / fps, cycles, speedRatios };
 }
+
+/** A layer's speed change to fit the loop, as a signed fraction (0.07 for 7% faster). */
+export const speedChange = (plan: LoopPlan, id: string) => (plan.speedRatios[id] ?? 1) - 1;
+/** True when the layer's speed had to change by more than the tolerance. */
+export const isAdjusted = (plan: LoopPlan, id: string) => Math.abs(speedChange(plan, id)) > tolerance + 1e-9;
+/** The lengths a variety aims for. */
+export const varietyRange = (v: Variety): [number, number] => [varietyTarget[v] * 0.8, varietyTarget[v] * 1.2];
+export const varietyLabel: Record<Variety, string> = { shorter: "Shorter", balanced: "Balanced", longer: "Longer" };
