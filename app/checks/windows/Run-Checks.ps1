@@ -17,14 +17,17 @@
 # check and phase 3's export checks (four projects at each quality level and
 # at a sweep of QPs, each checked after export with PSNR and banding; about
 # 40 minutes). Its movies stay in the results folder; only two per GPU are
-# zipped, to check by eye on the Mac.
+# zipped, to check by eye on the Mac. -Interface runs only the GPU check, the
+# scripted editor drags on each GPU and the files check (milestone S phase 4;
+# about 5 minutes), before the interface is tried by hand (README-interface.txt).
 
 param(
     [ValidateSet("both", "high", "low")] [string] $Gpu = "both",
     [switch] $Quick,
     [switch] $Renderer,
     [switch] $Checks,
-    [switch] $Export
+    [switch] $Export,
+    [switch] $Interface
 )
 
 $ErrorActionPreference = "Stop"
@@ -108,7 +111,7 @@ foreach ($g in @("high", "low")) {
 }
 
 $scenes = Join-Path $here "scenes"
-if (-not $Quick -and -not $Export -and -not (Test-Path (Join-Path $scenes "scenes.json"))) { throw "Can't find $scenes\scenes.json. Unzip the whole folder first." }
+if (-not $Quick -and -not $Export -and -not $Interface -and -not (Test-Path (Join-Path $scenes "scenes.json"))) { throw "Can't find $scenes\scenes.json. Unzip the whole folder first." }
 
 if (-not $Quick) {
     $gpus = if ($Gpu -eq "both") { @("high", "low") } else { @($Gpu) }
@@ -131,6 +134,10 @@ if (-not $Quick) {
             foreach ($m in @("dark-gradient-high.mp4", "heavy-high.mp4")) {
                 if (Test-Path (Join-Path $exports $m)) { Copy-Item (Join-Path $exports $m) $sample }
             }
+            continue
+        }
+        if ($Interface) {
+            Run-App "$g-editor" $dir @{ SUNDAYLOOPS_RUN = "editor"; SUNDAYLOOPS_ARGS = "heights=540,1080"; SUNDAYLOOPS_GPU = $g }
             continue
         }
         if ($Checks) {
@@ -188,5 +195,6 @@ if ($Export) {
 Say "Done. Bring back: $zip"
 Write-Host ""
 if ($Export) { Write-Host "The movies are in $out\<gpu>\export: please play some in ProPresenter (README-export.txt)." }
+elseif ($Interface) { Write-Host "Now try the interface by hand: README-interface.txt, please." }
 elseif (-not $Renderer -and -not $Checks) { Write-Host "Now the checks by hand in README.txt, please." }
 Read-Host "Press Enter to close"

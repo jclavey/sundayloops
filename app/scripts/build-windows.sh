@@ -19,14 +19,19 @@
 # --export  makes the export kit instead (no corpus): Check-Export.cmd exports
 # four projects at each quality level and at a sweep of QPs on both GPUs,
 # with the checks after export, PSNR and banding (milestone S phase 3).
+#
+# --interface  makes the interface kit instead (no corpus, not a check build):
+# the app to try by hand (README-interface.txt), and Check-Interface.cmd, a
+# short run of the editor and files checks (milestone S phase 4).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-focus=""; export_kit=""
+focus=""; export_kit=""; interface_kit=""
 if [ "${1:-}" = "--focus" ]; then focus="$2"; fi
 if [ "${1:-}" = "--export" ]; then export_kit=1; fi
+if [ "${1:-}" = "--interface" ]; then interface_kit=1; fi
 # The corpus has to be there, with its Metal frames (not for the export kit).
 corpus=(checks/scenes/{preset,example,type,blend,grade}-*)
-if [ -z "$export_kit" ] && { [ ! -f checks/scenes/scenes.json ] || ! ls "${corpus[0]}"/ref-*.rgb16 >/dev/null 2>&1; }; then
+if [ -z "$export_kit$interface_kit" ] && { [ ! -f checks/scenes/scenes.json ] || ! ls "${corpus[0]}"/ref-*.rgb16 >/dev/null 2>&1; }; then
   echo "No parity corpus in checks/scenes: run scripts/make-check-scenes.sh first." >&2; exit 1
 fi
 # Rust's own LLVM tools under the names cargo-xwin calls (rustup component add llvm-tools).
@@ -35,10 +40,15 @@ export PATH="$HOME/.cargo/bin:$WINTOOLS:$PATH"
 # llvm-rc is scripts/mini-rc.py (no Homebrew LLVM here); linked from here, so it follows the repo.
 mkdir -p "$WINTOOLS" && ln -sf "$PWD/scripts/mini-rc.py" "$WINTOOLS/llvm-rc"
 
-SUNDAYLOOPS_CHECK_BUILD=1 npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle \
-  --config '{"build":{"beforeBuildCommand":"npm run build && node scripts/trim-dist.mjs"}}'
+if [ -n "$interface_kit" ]; then
+  # As people will run it: no check scenes in the build.
+  npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle
+else
+  SUNDAYLOOPS_CHECK_BUILD=1 npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle \
+    --config '{"build":{"beforeBuildCommand":"npm run build && node scripts/trim-dist.mjs"}}'
+fi
 
-name=SundayLoops-windows${focus:+-focus}${export_kit:+-export}
+name=SundayLoops-windows${focus:+-focus}${export_kit:+-export}${interface_kit:+-interface}
 out=dist-windows/$name
 rm -rf "$out" "dist-windows/$name.zip"
 mkdir -p "$out/app"
@@ -49,6 +59,9 @@ cp checks/windows/Run-Checks.ps1 "$out/"
 mkdir -p "$out/scenes"
 if [ -n "$export_kit" ]; then
   cp checks/windows/Check-Export.cmd checks/windows/README-export.txt "$out/"
+elif [ -n "$interface_kit" ]; then
+  cp checks/windows/Check-Interface.cmd checks/windows/README-interface.txt "$out/"
+  rsync -a --exclude .DS_Store checks/windows/filecheck "$out/"
 elif [ -z "$focus" ]; then
   cp checks/windows/README.txt checks/windows/Check-Checks.cmd "$out/"
   rsync -a --exclude .DS_Store checks/windows/filecheck "$out/"
