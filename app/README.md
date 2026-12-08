@@ -3,8 +3,8 @@
 The next version of SundayLoops, for the Mac and Windows: Tauri 2, Svelte 5,
 TypeScript and WebGPU (WGSL). It's being brought up to parity with the Swift
 app in the repository root, which stays in use until this one passes its
-checks. It started as the app-shell spike, and so far draws 4 of the 18 layer
-types.
+checks. It started as the app-shell spike; it now draws all 18 layer types,
+matching the Metal renderer, and has the core, the checks and export.
 
 ```
 src/core/      project model, declarations, loop solver, file format, undo (plain TypeScript)
@@ -50,3 +50,11 @@ Scripted runs for testing, set by environment variables: `SUNDAYLOOPS_RUN`
 Windows, `SUNDAYLOOPS_GPU=high|low`. The renderer checks need Metal's
 reference frames in `checks/scenes` (made with `looptool scene`, not in git)
 and a check build (`SUNDAYLOOPS_CHECK_BUILD=1`) to include them.
+
+`SUNDAYLOOPS_RUN=export` exports projects and checks each file as the app
+does after every export: `SUNDAYLOOPS_ARGS=out=<folder>&projects=<a.json>,<b.json>`,
+with `quality=standard,high,maximum` (each), `qps=10,13` or `bitrates=20`
+(fixed rate control, one pass, for calibration), `psnr=1` (compare every
+frame with a render), `banding=0,300` (and measure banding at those frames),
+`keep=0` (delete each movie after checking), `res=` and `fps=` overrides.
+`scripts/build-windows.sh --export` makes the Windows export kit.
