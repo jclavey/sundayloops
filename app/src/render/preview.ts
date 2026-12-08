@@ -28,6 +28,9 @@ export interface PreviewStats {
   changeWorstMs: number | null;
 }
 
+/** The preview's frame rate limit while playing (Hz). */
+export const maxPreviewFps = 60;
+
 export class Preview {
   private h = 540;
   get height() { return this.h; }
@@ -50,6 +53,8 @@ export class Preview {
   private frame = 0;
   private intervals: number[] = [];
   private last = 0;
+  /** When the next frame is due while playing (0: draw at the next refresh). */
+  private due = 0;
   private lastStats = 0;
   private changes: number[] = [];
   private appliedChanges: number[] = [];
@@ -150,6 +155,13 @@ export class Preview {
       }
       if (this.suspended || !this.dirty) return;
     }
+    // At most 60 frames a second while playing: the loops are 60 or 30 fps, and
+    // drawing every refresh of a 120 Hz screen doubled the GPU's work for nothing.
+    // Due times step by 1/60 s, so faster screens (144 Hz) average 60 too.
+    if (this.playing && !this.suspended) {
+      if (this.due && now < this.due - 1) return;
+      this.due = Math.max((this.due || now) + 1000 / maxPreviewFps, now - 1000 / maxPreviewFps);
+    } else this.due = 0;
     if (this.inFlight >= this.maxInFlight) { this.skipped++; return; }
     this.dirty = false;
     if (this.last && this.playing) this.intervals.push(now - this.last);
