@@ -104,8 +104,10 @@ function Run-App([string] $label, [string] $results, [hashtable] $vars, [int] $m
 
 function Url([string] $s) { [uri]::EscapeDataString($s) }
 
-# Which GPU WebView2 uses with no flag, and with each flag.
-Run-App "gpu-default" (Join-Path $out "default") @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow" } 5
+# Which GPU WebView2 uses with no flag (Windows' choice), and with each flag.
+Run-App "gpu-default" (Join-Path $out "default") @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow"; SUNDAYLOOPS_GPU = "system" } 5
+# And as the app runs when opened by hand (the discrete GPU, unless asked otherwise).
+Run-App "gpu-app" (Join-Path $out "app") @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow" } 5
 foreach ($g in @("high", "low")) {
     Run-App "gpu-$g" (Join-Path $out $g) @{ SUNDAYLOOPS_RUN = "hash"; SUNDAYLOOPS_SCENES = "gradient-snow"; SUNDAYLOOPS_GPU = $g } 5
 }

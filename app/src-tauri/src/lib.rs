@@ -8,7 +8,8 @@
 // query-string form. Results are written to SUNDAYLOOPS_RESULTS (by default
 // app/results when built here, else Documents/SundayLoops Check Results),
 // and the app quits when SUNDAYLOOPS_QUIT is set. On Windows,
-// SUNDAYLOOPS_GPU=high or low asks WebView2 for that GPU.
+// the app asks WebView2 for the discrete GPU; SUNDAYLOOPS_GPU=low asks for
+// the integrated one, and SUNDAYLOOPS_GPU=system leaves it to Windows.
 
 #[cfg(target_os = "macos")]
 mod mac_quit;
@@ -195,10 +196,12 @@ pub fn run() {
             {
                 // Tauri's own default arguments, plus the GPU asked for.
                 let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection");
+                // The discrete GPU unless asked otherwise: WebView2 otherwise picks the integrated
+                // one, several times slower (PLAN: "pass it by default"). "system" leaves it to Windows.
                 match var("SUNDAYLOOPS_GPU").as_str() {
-                    "high" => args.push_str(" --force_high_performance_gpu"),
                     "low" => args.push_str(" --force_low_power_gpu"),
-                    _ => {}
+                    "system" => {}
+                    _ => args.push_str(" --force_high_performance_gpu"),
                 }
                 builder = builder.additional_browser_args(&args);
             }
