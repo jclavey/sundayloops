@@ -10,14 +10,18 @@ async function start() {
   const target = document.getElementById("app")!;
   installAppFeel();
   if (!("__TAURI_INTERNALS__" in window)) {
-    // Development only: ?corpus=match (or loops), with &scenes=a,b to filter, runs the renderer checks
+    // Development only: ?corpus=match (or loops, checks, randomise), with &scenes=a,b to filter, runs the checks
     // in a plain browser over /scenes, so browsers other than the app's can be checked (scripts/browser-checks.mjs).
     const corpus = new URLSearchParams(location.search).get("corpus");
-    if (import.meta.env.DEV && (corpus === "match" || corpus === "loops")) {
+    if (import.meta.env.DEV && (corpus === "match" || corpus === "loops" || corpus === "checks" || corpus === "randomise")) {
       const { runCorpus } = await import("./checks/corpus");
+      const { runChecks, runRandomise } = await import("./checks/phase2");
       const filter = (new URLSearchParams(location.search).get("scenes") ?? "").split(",").filter(Boolean);
+      const say = (s: string) => console.log(s);
       try {
-        (window as { checkResult?: unknown }).checkResult = await runCorpus(corpus, "", filter, (s) => console.log(s));
+        (window as { checkResult?: unknown }).checkResult = corpus === "checks" ? await runChecks("", filter, say)
+          : corpus === "randomise" ? await runRandomise(say, filter.length ? filter : undefined)
+          : await runCorpus(corpus, "", filter, say);
       } catch (e) {
         (window as { checkResult?: unknown }).checkResult = { error: String(e) };
       }

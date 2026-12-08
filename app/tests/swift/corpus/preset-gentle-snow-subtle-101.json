@@ -19,64 +19,64 @@
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 61,
+          "angle" : 106,
           "colors" : "palette",
           "kind" : "linear",
-          "radius" : 0.9145588846206665,
+          "radius" : 0.6864412565231324,
           "rotationSpeed" : 0,
-          "x" : 0.5884504699707032,
-          "y" : 0.4335512113571167
+          "x" : 0.5806631803512573,
+          "y" : 0.6171746969223022
         },
         "type" : "gradient"
       },
-      "id" : "D5D56520-1C18-4F32-BECB-3B472EF0D937",
+      "id" : "B671B122-32D9-4728-A940-8E7FBF7A9C75",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 1484734633
+      "seed" : 2281523018
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "density" : 0.3798062133789063,
-          "height" : 0.6563069157600403,
-          "scale" : 1.318423047065735,
-          "speed" : 0.2107700823575824
+          "density" : 0.41865394115448,
+          "height" : 0.6630212545394897,
+          "scale" : 1.7321166443824767,
+          "speed" : 0.22207842076032946
         },
         "type" : "fog"
       },
-      "id" : "16F2B93C-4F78-4DE2-952E-CA1D7005BB39",
+      "id" : "4B4DBAE7-B4A4-4F58-9C58-0A7434892256",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Soft fog",
-      "opacity" : 0.3427504396438598,
-      "seed" : 2660128883
+      "opacity" : 0.2910711169242859,
+      "seed" : 429189261
     },
     {
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 300,
+          "angle" : 286,
           "colors" : "palette",
-          "density" : 119,
-          "depth" : 0.7315797424316406,
-          "size" : 0.004854422779083252,
-          "sizeVariety" : 0.5033446741104126,
-          "softness" : 0.6873463869094848,
-          "speed" : 0.04887703593499376,
-          "sway" : 0.02213156852722168
+          "density" : 128,
+          "depth" : 0.6597048950195312,
+          "size" : 0.008297289161682129,
+          "sizeVariety" : 0.6708512449264527,
+          "softness" : 0.6367447471618652,
+          "speed" : 0.05407319168890824,
+          "sway" : 0.02308896179199219
         },
         "type" : "snow"
       },
-      "id" : "CFF7B31E-53FC-4B20-81B1-403BE3018393",
+      "id" : "EF0D5BDC-7FA4-4E07-B2EF-81C478F882CB",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Snow",
-      "opacity" : 0.8384537649154663,
-      "seed" : 1257181173
+      "opacity" : 0.7564272069931031,
+      "seed" : 2141342926
     }
   ],
   "loop" : {

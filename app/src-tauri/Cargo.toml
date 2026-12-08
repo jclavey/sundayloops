@@ -24,6 +24,7 @@ tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+trash = { version = "5.4.0", default-features = false, features = ["coinit_apartmentthreaded"] }
 
 # Small download: the app's own Rust is little, so size over speed costs nothing
 # that shows (the rendering is on the GPU).

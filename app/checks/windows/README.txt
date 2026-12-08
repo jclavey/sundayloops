@@ -27,6 +27,9 @@ For a quick look first: .\Run-Checks.ps1 -Quick (just which GPU it gets, about a
 For the renderer checks alone: .\Run-Checks.ps1 -Renderer (about 5 minutes): every layer
 type, preset, blend mode and grade setting drawn on each GPU and compared with the Mac's
 frames, and each scene's loop. It shows how many pass at the end; then section 2 isn't needed.
+For the checks of limits, brightness and flashing, loops and motion, and Randomise's speed:
+double-click Check-Checks.cmd, or .\Run-Checks.ps1 -Checks (about 10 minutes); section 2 isn't
+needed either.
 
 2. By hand, afterwards (10 minutes)
 -----------------------------------

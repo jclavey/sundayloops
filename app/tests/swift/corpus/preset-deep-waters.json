@@ -27,7 +27,7 @@
         },
         "type" : "mesh"
       },
-      "id" : "538FFD0E-1E28-4A68-8471-03EB6F82AAA3",
+      "id" : "941D27A9-6911-46E7-A97C-961AC10D6F58",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -48,7 +48,7 @@
         },
         "type" : "morph"
       },
-      "id" : "459B1EAA-DEA2-4137-BD84-A28A968C62CF",
+      "id" : "EC7C8DB4-8766-4847-B83A-EF4E59ED0A65",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
@@ -68,7 +68,7 @@
         },
         "type" : "blobs"
       },
-      "id" : "2513A330-3AB4-4100-8534-20906EC8DC71",
+      "id" : "D85B87F5-4570-473C-8CA2-E9A10BB7A5CE",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Blurry blobs",

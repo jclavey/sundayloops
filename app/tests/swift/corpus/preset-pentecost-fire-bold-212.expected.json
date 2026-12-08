@@ -1,5 +1,8 @@
 {
   "bitrate" : 25000000,
+  "limits" : [
+
+  ],
   "plans" : [
     {
       "cycles" : {
@@ -583,7 +586,7 @@
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 494661247,
+        "seed" : 1396474397,
         "shader" : "layer_mesh",
         "type" : "mesh",
         "values" : {
@@ -614,20 +617,20 @@
             ]
           ],
           "colorsCount" : 4,
-          "drift" : 0.4244833111763,
+          "drift" : 0.050000000000000003,
           "loopCycles" : 0,
           "points" : 4,
           "softness" : 0.41999999999999998,
-          "speed" : 0.026036871462876549,
-          "wanderRadius" : 0.082877935919302217
+          "speed" : 0.081489427044447199,
+          "wanderRadius" : 0.25938890247700302
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Blurry blobs",
-        "opacity" : 0.25,
-        "seed" : 2847764884,
+        "opacity" : 0.29763684272766111,
+        "seed" : 1765741346,
         "shader" : "layer_blobs",
         "type" : "blobs",
         "values" : {
@@ -652,25 +655,25 @@
             ]
           ],
           "colorsCount" : 3,
-          "count" : 2,
-          "drift" : 0.53058487415313715,
+          "count" : 3,
+          "drift" : 0.059999999999999998,
           "loopCycles" : 0,
-          "size" : 0.42715258479118345,
-          "softness" : 0.75470656156539917,
-          "speed" : 0.059949584150973068,
-          "wanderRadius" : 0.1908254530786182
+          "size" : 0.33782969594001766,
+          "softness" : 0.91000000000000003,
+          "speed" : 0.027873878963987974,
+          "wanderRadius" : 0.088725312405277701
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Embers",
-        "opacity" : 0.80370430946350102,
-        "seed" : 2033274073,
+        "opacity" : 0.89604314565658572,
+        "seed" : 1310440298,
         "shader" : "layer_embers",
         "type" : "embers",
         "values" : {
-          "angle" : 119,
+          "angle" : 36,
           "colors" : [
             [
               0.91690688981059432,
@@ -692,16 +695,16 @@
             ]
           ],
           "colorsCount" : 3,
-          "density" : 17,
-          "depth" : 0.39784123897552492,
-          "glow" : 0.47052345275878904,
-          "lifetime" : 1.7000000000000002,
+          "density" : 102,
+          "depth" : 0.32420179843902586,
+          "glow" : 0.75122563838958745,
+          "lifetime" : 4.0506844282150265,
           "loopCycles" : 0,
-          "size" : 0.0024000000000000002,
-          "sizeVariety" : 0.10000000000000001,
-          "speed" : 0.083714276074877289,
-          "sway" : 0.038238462209701535,
-          "twinkle" : 0.84677994251251221
+          "size" : 0.0045092536449432372,
+          "sizeVariety" : 0.1996769905090332,
+          "speed" : 0.052345234383522933,
+          "sway" : 0.02836199641227722,
+          "twinkle" : 0.88842077255249019
         }
       }
     ]

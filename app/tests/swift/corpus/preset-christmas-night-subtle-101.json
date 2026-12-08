@@ -20,69 +20,69 @@
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "drift" : 0.24702397108078003,
-          "points" : 7,
-          "softness" : 0.7942666091918945,
-          "speed" : 0.031764848231839636
+          "drift" : 0.20033807754516603,
+          "points" : 8,
+          "softness" : 0.6778146896362304,
+          "speed" : 0.029618330739070227
         },
         "type" : "mesh"
       },
-      "id" : "85B9F322-9B2E-424C-9376-450C955D0B56",
+      "id" : "5F63F5D1-6DDE-4BE4-99B8-9F8B56944A77",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 46639231
+      "seed" : 3212059603
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 90,
+          "angle" : 66,
           "colors" : "palette",
-          "density" : 15,
-          "depth" : 0.6643942594528198,
-          "edge" : 0.38556183338165284,
-          "lifetime" : 8.54662079334259,
+          "density" : 9,
+          "depth" : 0.6001752948760987,
+          "edge" : 0.4096827459335327,
+          "lifetime" : 7.615357279777527,
           "shape" : "circle",
-          "size" : 0.05553806548118591,
-          "sizeVariety" : 0.5232341766357421,
-          "softness" : 0.34166229486465455,
-          "speed" : 0.013058292068490235,
-          "sway" : 0.014309445571899414,
-          "twinkle" : 0.20463573932647705
+          "size" : 0.05951489653587341,
+          "sizeVariety" : 0.6174275922775269,
+          "softness" : 0.2345285439491272,
+          "speed" : 0.013557957081085948,
+          "sway" : 0.009935961723327637,
+          "twinkle" : 0.24963074684143066
         },
         "type" : "bokeh"
       },
-      "id" : "0CBF3B88-6847-41DD-9574-435D4FE780A7",
+      "id" : "0154EF43-7E63-43E1-97EE-C91D8599774B",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Bokeh",
-      "opacity" : 0.36727400302886964,
-      "seed" : 2903227262
+      "opacity" : 0.4165843200683594,
+      "seed" : 3531886588
     },
     {
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 305,
+          "angle" : 265,
           "colors" : "palette",
-          "density" : 24,
-          "depth" : 0.7927335214614868,
-          "size" : 0.006550494174957276,
-          "sizeVariety" : 0.5430180644989013,
-          "softness" : 0.4962973308563232,
-          "speed" : 0.04555451094842939,
-          "sway" : 0.029007491302490234
+          "density" : 115,
+          "depth" : 0.6590448713302612,
+          "size" : 0.009317998237609863,
+          "sizeVariety" : 0.6027233791351319,
+          "softness" : 0.6636288356781006,
+          "speed" : 0.05199512897151862,
+          "sway" : 0.027997311019897463
         },
         "type" : "snow"
       },
-      "id" : "8240559F-0D63-43C6-9F32-A24A31D27686",
+      "id" : "43E3997A-F57D-4A58-800F-2340AFDFDF49",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Snow",
-      "opacity" : 0.6490246391296386,
-      "seed" : 1078230532
+      "opacity" : 0.7139622569084167,
+      "seed" : 3617107286
     }
   ],
   "loop" : {

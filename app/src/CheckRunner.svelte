@@ -71,6 +71,18 @@
       await save(`${t}.json`, { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
       say(`${t}: ${result.scenes - result.failed.length} of ${result.scenes} pass${result.failed.length ? `; failed: ${result.failed.join(", ")}` : ""}`);
     }
+    // Milestone S phase 2: the checks against Swift's figures, and Randomise's speed.
+    if (tests.includes("checks")) {
+      const { runChecks } = await import("./checks/phase2");
+      const result = await runChecks(q.get("scenes") ?? "", cfg.scenes ? cfg.scenes.split(",") : [], say);
+      await save("checks.json", { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
+      say(`checks: ${result.scenes - result.failed.length} of ${result.scenes} agree with Swift${result.failed.length ? `; not: ${result.failed.join(", ")}` : ""}`);
+    }
+    if (tests.includes("randomise")) {
+      const { runRandomise } = await import("./checks/phase2");
+      const result = await runRandomise(say, q.get("presets")?.split(","));
+      await save("randomise.json", { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
+    }
     // mips: an image's mip levels as the renderer makes them (image=<file>), to compare with Metal's.
     if (tests.includes("mips")) {
       const file = q.get("image") ?? "";
@@ -83,7 +95,7 @@
       say(`mips: ${levels.length} levels saved`);
     }
     // The WebGPU spike's checks, per scene (its own renderer and scenes).
-    const spikeTests = tests.filter((t) => t !== "match" && t !== "loops" && t !== "mips");
+    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise"].includes(t));
     if (spikeTests.length) {
       for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
         for (const t of spikeTests) await runOne(t, sc, q);

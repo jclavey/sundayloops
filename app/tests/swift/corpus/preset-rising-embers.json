@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "9827D8D9-82D2-4C73-9D33-2A4E69E6B0FB",
+      "id" : "979E86D6-F48C-4CBB-B56F-85087D30B715",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -49,7 +49,7 @@
         },
         "type" : "blobs"
       },
-      "id" : "D220F864-CC14-4170-A390-A09122C03A94",
+      "id" : "50E9C551-684C-4D98-84E4-B01749A27866",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Blurry blobs",
@@ -74,7 +74,7 @@
         },
         "type" : "embers"
       },
-      "id" : "621BE78A-0525-47A1-B460-EB987D1795F5",
+      "id" : "B4417FCA-A1F1-48E7-B6BB-42DC3596B5BD",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Embers",

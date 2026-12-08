@@ -19,67 +19,67 @@
       "blendMode" : "normal",
       "content" : {
         "settings" : {
-          "angle" : 220,
+          "angle" : 137,
           "colors" : "palette",
           "kind" : "radial",
-          "radius" : 1.82,
+          "radius" : 1.0221987581253051,
           "rotationSpeed" : 0,
-          "x" : 0.10255792140960696,
-          "y" : 0.2972386360168457
+          "x" : 0.5519384384155274,
+          "y" : 0.12480814456939698
         },
         "type" : "gradient"
       },
-      "id" : "9827D8D9-82D2-4C73-9D33-2A4E69E6B0FB",
+      "id" : "979E86D6-F48C-4CBB-B56F-85087D30B715",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 3704831539
+      "seed" : 3063606551
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "count" : 8,
-          "drift" : 0.06,
-          "size" : 0.5449999999999999,
+          "count" : 2,
+          "drift" : 0.54,
+          "size" : 0.368123687505722,
           "softness" : 0.91,
-          "speed" : 0.023864012345842033
+          "speed" : 0.022366251040704766
         },
         "type" : "blobs"
       },
-      "id" : "D220F864-CC14-4170-A390-A09122C03A94",
+      "id" : "50E9C551-684C-4D98-84E4-B01749A27866",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Blurry blobs",
       "opacity" : 0.25,
-      "seed" : 3039453308
+      "seed" : 111346485
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 124,
+          "angle" : 36,
           "colors" : "palette",
-          "density" : 46,
-          "depth" : 0.9,
-          "glow" : 0.7711252689361572,
-          "lifetime" : 1.7000000000000002,
-          "size" : 0.0024000000000000002,
-          "sizeVariety" : 0.18073015213012694,
-          "speed" : 0.08335496040823308,
-          "sway" : 0.015973960161209107,
-          "twinkle" : 0.8091436147689819
+          "density" : 89,
+          "depth" : 0.1,
+          "glow" : 0.33521409034729005,
+          "lifetime" : 6.54302101135254,
+          "size" : 0.0107814799785614,
+          "sizeVariety" : 0.8476771593093873,
+          "speed" : 0.04511182390247125,
+          "sway" : 0.030193766355514524,
+          "twinkle" : 0.3106879711151123
         },
         "type" : "embers"
       },
-      "id" : "621BE78A-0525-47A1-B460-EB987D1795F5",
+      "id" : "B4417FCA-A1F1-48E7-B6BB-42DC3596B5BD",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Embers",
-      "opacity" : 1,
-      "seed" : 545764388
+      "opacity" : 0.6550848603248597,
+      "seed" : 1825100866
     }
   ],
   "loop" : {

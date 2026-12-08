@@ -262,15 +262,38 @@ export class Renderer {
   encode(phase: number, width: number, height: number, encoder: GPUCommandEncoder): GPUTexture | null {
     if (this.layers.length === 0) return null;
     this.targets(width, height);
-    const u = new ArrayBuffer(32), dv = new DataView(u);
-    this.layers.forEach((l, i) => {
-      dv.setFloat32(0, width, true); dv.setFloat32(4, height, true);
-      dv.setFloat32(8, phase, true); dv.setFloat32(12, this.duration, true);
-      dv.setFloat32(16, l.opacity, true); dv.setUint32(20, l.blendMode, true);
-      dv.setUint32(24, l.seed, true); dv.setUint32(28, i === 0 ? 1 : 0, true);
-      this.device.queue.writeBuffer(this.resources[i].uniforms, 0, u);
-    });
+    this.layers.forEach((_, i) => this.device.queue.writeBuffer(this.resources[i].uniforms, 0, this.layerUniforms(i, phase, width, height)));
+    this.writeGrade(width, height);
     const pass = encoder.beginComputePass();
+    const out = this.encodePasses(pass, width, height);
+    pass.end();
+    return out;
+  }
+
+  /** LayerUniforms (layer.wgsl) for layer `i` at `phase`: 32 bytes. */
+  private layerUniforms(i: number, phase: number, width: number, height: number): ArrayBuffer {
+    const l = this.layers[i], u = new ArrayBuffer(32), dv = new DataView(u);
+    dv.setFloat32(0, width, true); dv.setFloat32(4, height, true);
+    dv.setFloat32(8, phase, true); dv.setFloat32(12, this.duration, true);
+    dv.setFloat32(16, l.opacity, true); dv.setUint32(20, l.blendMode, true);
+    dv.setUint32(24, l.seed, true); dv.setUint32(28, i === 0 ? 1 : 0, true);
+    return u;
+  }
+
+  private writeGrade(width: number, height: number) {
+    if (!this.grade || !this.gradePipeline) return;
+    // GradeUniforms (grade.wgsl): two vec4s, size, seven scalars; 80 bytes.
+    const g = this.grade, gu = new ArrayBuffer(80), gv = new DataView(gu);
+    g.tint.forEach((x, i) => gv.setFloat32(i * 4, x, true));
+    g.vignetteColor.forEach((x, i) => gv.setFloat32(16 + i * 4, x, true));
+    [width, height, g.brightness, g.contrast, g.saturation, g.tintAmount, g.vignette, g.textSafeAmount]
+      .forEach((x, i) => gv.setFloat32(32 + i * 4, x, true));
+    gv.setUint32(64, g.textSafeArea, true);
+    this.device.queue.writeBuffer(this.gradeUniforms!, 0, gu);
+  }
+
+  /** The layers and the grade, into `pass` (uniforms already written); returns the result's texture. */
+  private encodePasses(pass: GPUComputePassEncoder, width: number, height: number): GPUTexture {
     this.layers.forEach((_, i) => {
       pass.setPipeline(this.kernelFor[i].pipeline);
       pass.setBindGroup(0, this.bindGroups[i]);
@@ -278,19 +301,76 @@ export class Renderer {
     });
     const last = (this.layers.length - 1) % 2;
     if (this.grade && this.gradePipeline) {
-      // GradeUniforms (grade.wgsl): two vec4s, size, seven scalars; 80 bytes.
-      const g = this.grade, gu = new ArrayBuffer(80), gv = new DataView(gu);
-      g.tint.forEach((x, i) => gv.setFloat32(i * 4, x, true));
-      g.vignetteColor.forEach((x, i) => gv.setFloat32(16 + i * 4, x, true));
-      [width, height, g.brightness, g.contrast, g.saturation, g.tintAmount, g.vignette, g.textSafeAmount]
-        .forEach((x, i) => gv.setFloat32(32 + i * 4, x, true));
-      gv.setUint32(64, g.textSafeArea, true);
-      this.device.queue.writeBuffer(this.gradeUniforms!, 0, gu);
       pass.setPipeline(this.gradePipeline);
       pass.setBindGroup(0, this.gradeBindGroups[last]);
       pass.dispatchWorkgroups(Math.ceil(width / 16), Math.ceil(height / 16));
     }
-    pass.end();
     return this.textures[this.grade && this.gradePipeline ? 1 - last : last];
+  }
+
+  // MARK: - Many frames, reduced on the GPU (the comfort check)
+
+  private comfortPipeline?: Promise<GPUComputePipeline>;
+
+  /**
+   * Renders the stack at each phase and reduces each frame to cells of
+   * `block` × `block` pixels: (mean relative luminance, WCAG's red flash
+   * measure) per cell, frame-major, as Renderer.comfortCells does on the Mac.
+   * Only the cells are read back, once, so WebKit's slow readback costs little.
+   * Frames go to the GPU 60 to a submit: each frame's uniforms are copied into
+   * place inside the command buffer, from one buffer written up front.
+   */
+  async comfortCells(phases: number[], width: number, height: number, block: number): Promise<Float32Array> {
+    const n = phases.length, cw = Math.floor(width / block), ch = Math.floor(height / block), cells = cw * ch;
+    if (this.layers.length === 0 || n === 0) return new Float32Array(n * cells * 2);
+    this.targets(width, height);
+    this.writeGrade(width, height);
+    const pipeline = await (this.comfortPipeline ??= (async () => {
+      const code = await loadWGSL("comfort.wgsl");
+      const module = this.device.createShaderModule({ code, label: "comfort" });
+      const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
+      if (errors.length) throw new Error("comfort: " + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
+      return this.device.createComputePipelineAsync({ layout: "auto", compute: { module, entryPoint: "comfort_cells" } });
+    })());
+    const L = this.layers.length;
+    // Per frame: each layer's 32 bytes, then the comfort pass's 16.
+    const perFrame = L * 32 + 16;
+    const staging = this.device.createBuffer({ size: n * perFrame, usage: GPUBufferUsage.COPY_SRC, mappedAtCreation: true });
+    const bytes = new Uint8Array(staging.getMappedRange());
+    phases.forEach((phase, f) => {
+      for (let i = 0; i < L; i++) bytes.set(new Uint8Array(this.layerUniforms(i, phase, width, height)), f * perFrame + i * 32);
+      bytes.set(new Uint8Array(new Uint32Array([block, f * cells, 0, 0]).buffer), f * perFrame + L * 32);
+    });
+    staging.unmap();
+    const params = this.device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const out = this.device.createBuffer({ size: n * cells * 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const read = this.device.createBuffer({ size: n * cells * 8, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const groups = new Map<GPUTexture, GPUBindGroup>();
+    const group = (tex: GPUTexture) => {
+      if (!groups.has(tex)) groups.set(tex, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
+        { binding: 0, resource: tex.createView() }, { binding: 1, resource: { buffer: out } }, { binding: 2, resource: { buffer: params } }] }));
+      return groups.get(tex)!;
+    };
+    try {
+      for (let start = 0; start < n; start += 60) {
+        const enc = this.device.createCommandEncoder();
+        for (let f = start; f < Math.min(start + 60, n); f++) {
+          for (let i = 0; i < L; i++) enc.copyBufferToBuffer(staging, f * perFrame + i * 32, this.resources[i].uniforms, 0, 32);
+          enc.copyBufferToBuffer(staging, f * perFrame + L * 32, params, 0, 16);
+          const pass = enc.beginComputePass();
+          const tex = this.encodePasses(pass, width, height);
+          pass.setPipeline(pipeline);
+          pass.setBindGroup(0, group(tex));
+          pass.dispatchWorkgroups(Math.ceil(cw / 8), Math.ceil(ch / 8));
+          pass.end();
+        }
+        if (start + 60 >= n) enc.copyBufferToBuffer(out, 0, read, 0, n * cells * 8);
+        this.device.queue.submit([enc.finish()]);
+      }
+      await read.mapAsync(GPUMapMode.READ);
+      return new Float32Array(read.getMappedRange().slice(0));
+    } finally {
+      read.unmap(); [staging, params, out, read].forEach((b) => b.destroy());
+    }
   }
 }

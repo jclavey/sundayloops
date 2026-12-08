@@ -42,7 +42,7 @@ cp -R public/projects "$out/app/projects"     # the examples, where resource_dir
 cp checks/windows/Run-Checks.ps1 "$out/"
 mkdir -p "$out/scenes"
 if [ -z "$focus" ]; then
-  cp checks/windows/README.txt "$out/"
+  cp checks/windows/README.txt checks/windows/Check-Checks.cmd "$out/"
   rsync -a --exclude .DS_Store checks/windows/filecheck "$out/"
   # The parity corpus: the projects, their images and Metal's frames (read from disk, not bundled).
   cp checks/scenes/scenes.json "$out/scenes/"

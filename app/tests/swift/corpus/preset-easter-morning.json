@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "927E92A9-FD5E-4F97-8674-5199C4FCED66",
+      "id" : "AFCB4FC9-58A0-4D17-8A99-30FD5986E0F6",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -52,7 +52,7 @@
         },
         "type" : "rays"
       },
-      "id" : "34146D07-4317-4B47-AD03-A75CC2D172F6",
+      "id" : "4E35888F-5267-457D-8E97-6F76181A03C7",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Light rays",
@@ -77,7 +77,7 @@
         },
         "type" : "dust"
       },
-      "id" : "00C4131B-C2CF-4429-928F-C3D8ADCFEDC4",
+      "id" : "534DD14E-F599-44B4-B3CA-EBACF73E1177",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Dust",

@@ -169,7 +169,8 @@ pub fn run() {
             run_config, save_result, save_result_bytes, quit, examples_dir,
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
-            files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused
+            files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
+            files::user_folders, files::file_exists, files::trash_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running SundayLoops");

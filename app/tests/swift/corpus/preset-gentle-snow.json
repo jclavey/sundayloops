@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "D5D56520-1C18-4F32-BECB-3B472EF0D937",
+      "id" : "B671B122-32D9-4728-A940-8E7FBF7A9C75",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -48,7 +48,7 @@
         },
         "type" : "fog"
       },
-      "id" : "16F2B93C-4F78-4DE2-952E-CA1D7005BB39",
+      "id" : "4B4DBAE7-B4A4-4F58-9C58-0A7434892256",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Soft fog",
@@ -71,7 +71,7 @@
         },
         "type" : "snow"
       },
-      "id" : "CFF7B31E-53FC-4B20-81B1-403BE3018393",
+      "id" : "EF0D5BDC-7FA4-4E07-B2EF-81C478F882CB",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Snow",
