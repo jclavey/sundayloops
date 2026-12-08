@@ -5,9 +5,9 @@
 //   Open and the recent projects.
 // - A saved project autosaves to its .sundayloop file a moment after each change.
 // - An untitled project autosaves to Untitled.sundayloop in the app's own
-//   data folder, so nothing is lost on quit; if it has changes it's offered
-//   on the start screen, and replacing it (New, a preset, opening project
-//   JSON) first offers to save it.
+//   data folder while it's open. Replacing it (New, a preset, Open) or
+//   closing the app first offers to save it if it has changes; after that
+//   it's discarded, so the next launch starts afresh.
 // - Opening project JSON makes it untitled, bringing in the images it uses.
 // - Save As names the project after the file, without an undo step.
 // - Every save writes a thumbnail (the design at phase 0) into the file.
@@ -35,12 +35,11 @@ export class Document {
   hasSession = $state(false);
   /** Saved projects opened or saved lately, most recent first. */
   recent = $state<string[]>([]);
-  /** Whether the untitled project kept in the data folder has changes the user hasn't decided about. */
+  /** Whether the open untitled project has changes the user hasn't decided about. */
   untitledEdited = $state(false);
   /** The last problem with a file, shown in a banner until dismissed. */
   error = $state("");
   untitled = "";
-  private untitledExists = $state(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<void> = Promise.resolve();
 
@@ -58,13 +57,11 @@ export class Document {
     return invoke<string>("project_assets", { path: projectPath });
   }
 
-  /** The untitled project in the data folder has changes not saved by the user. */
-  get untitledHasChanges() { return this.untitledEdited && this.untitledExists; }
-
   /** At launch: reads the recent projects; opens nothing (the start screen shows). */
   async start() {
     this.untitled = await invoke<string>("untitled_path");
-    this.untitledEdited = localStorage.getItem(keys.untitledEdited) === "1";
+    // Nothing is kept from the last session's untitled project (its changes were offered at close).
+    await this.discardUntitled();
     let recent: string[] = [];
     try { recent = JSON.parse(localStorage.getItem(keys.recent) ?? "[]"); } catch { /* none */ }
     // Before the start screen, only the last project was kept, to reopen at launch.
@@ -75,13 +72,12 @@ export class Document {
     await this.updateTitle();
   }
 
-  /** Drops recent projects that have been moved or deleted, and notes whether the untitled one is there. */
+  /** Drops recent projects that have been moved or deleted. */
   async refreshRecent() {
     const exists = (p: string) => invoke<boolean>("file_exists", { path: p }).catch(() => false);
     const kept: string[] = [];
     for (const p of this.recent) if (await exists(p)) kept.push(p);
     if (kept.length !== this.recent.length) this.setRecent(kept);
-    this.untitledExists = !!this.untitled && (await exists(this.untitled));
   }
 
   private setRecent(list: string[]) {
@@ -127,12 +123,10 @@ export class Document {
     const project = this.editor.project, assets = this.editor.assets;
     const json = encodeProject(project);
     const used = projectImages(project);
-    if (to === this.untitled) localStorage.setItem(keys.untitledEdited, this.untitledEdited ? "1" : "0");
     this.saving = this.saving.then(async () => {
       let thumbnail: number[] | null = null;
       try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(project, assets)).arrayBuffer())]; } catch { /* saved without one */ }
       await invoke<void>("save_project", { path: to, json, assetsFrom, used, thumbnail });
-      if (to === this.untitled) this.untitledExists = true;
       this.error = "";
     }).catch((e) => { this.error = `Couldn't save ${baseName(to)}: ${e}`; });
     return this.saving;
@@ -165,35 +159,38 @@ export class Document {
     this.editor.assets = await folderAssets(await Document.folder(path));
     this.editor.edited = false;
     this.noteRecent(path);
-    if (wasUntitled) {
-      // The untitled project now lives in the file: start the next one afresh.
-      this.untitledEdited = false;
-      localStorage.setItem(keys.untitledEdited, "0");
-      await invoke("trash_file", { path: this.untitled, permanently: true }).catch(() => {});
-      this.untitledExists = false;
-    }
+    // The untitled project now lives in the file: start the next one afresh.
+    if (wasUntitled) await this.discardUntitled();
     await this.updateTitle();
   }
 
   // MARK: Replacing the open project
 
+  /** Before replacing the open project: offers to save an untitled one with changes. False if cancelled. */
+  private async confirmReplace(): Promise<boolean> {
+    if (!this.hasSession) return true;
+    if (this.path === null && this.untitledEdited) return this.askToSaveUntitled();
+    await this.write();
+    return true;
+  }
+
   /**
-   * Before replacing the open project: offers to save an untitled one with
-   * changes. `replacingAutosave`: the next project will be untitled too, so
-   * it takes the place of the untitled project kept in the data folder; if
-   * that has changes (from before the start screen, say), it's opened first,
-   * so the user can see what they're deciding about. False if cancelled.
+   * Before the window closes or the app quits: offers to save an untitled
+   * project with changes, writes a saved one, and discards the untitled
+   * autosave. False if cancelled.
    */
-  private async confirmReplace(replacingAutosave: boolean): Promise<boolean> {
-    if (this.hasSession && this.path === null) {
-      if (!this.untitledEdited) { await this.write(); return true; }
-      return this.askToSaveUntitled();
-    }
-    if (this.hasSession) await this.write();
-    if (!replacingAutosave || !this.untitledHasChanges) return true;
-    await this.resumeUntitled();
-    if (!this.hasSession || this.path !== null) return true;   // couldn't be read: nothing to save
-    return this.askToSaveUntitled();
+  async confirmClose(): Promise<boolean> {
+    if (!(await this.confirmReplace())) return false;
+    await this.flush();
+    if (this.path === null) await this.discardUntitled();
+    return true;
+  }
+
+  /** Deletes the untitled autosave (and forgets its changes). */
+  private async discardUntitled() {
+    this.untitledEdited = false;
+    localStorage.removeItem(keys.untitledEdited);
+    if (this.untitled) await invoke("trash_file", { path: this.untitled, permanently: true }).catch(() => {});
   }
 
   private async askToSaveUntitled(): Promise<boolean> {
@@ -206,29 +203,16 @@ export class Document {
     return false;
   }
 
-  /** Opens the untitled project kept in the data folder. */
-  async resumeUntitled() {
-    try {
-      const { json } = await invoke<{ json: string }>("read_project", { path: this.untitled });
-      const edited = this.untitledEdited;
-      await this.show(decodeProject(json), null);
-      this.untitledEdited = edited;
-      this.editor.edited = edited;
-    } catch (e) {
-      this.error = `Couldn't open the untitled project: ${e}`;
-    }
-  }
-
   /** A new untitled project, with the palette chosen for new projects. */
   async newProject() {
-    if (!(await this.confirmReplace(true))) return;
+    if (!(await this.confirmReplace())) return;
     const palette = await this.palettes.newProjectPalette().catch(() => undefined);
     await this.startUntitled(starterProject(palette?.colors));
   }
 
   /** A new untitled project from a preset (with its images, for one of the user's own). */
   async newFromPreset(preset: Preset) {
-    if (preset.kind !== "project" || !(await this.confirmReplace(true))) return;
+    if (preset.kind !== "project" || !(await this.confirmReplace())) return;
     const p = projectFrom(preset);
     try {
       if (preset.path) {
@@ -257,7 +241,7 @@ export class Document {
     if (this.hasSession && path === this.path) return;
     const isJSON = /\.json$/i.test(path);
     if (!isJSON && !isProjectFile(path)) { this.error = `${baseName(path)} isn't a SundayLoops project.`; return; }
-    if (!(await this.confirmReplace(isJSON))) return;
+    if (!(await this.confirmReplace())) return;
     try {
       const { json, assets } = await invoke<{ json: string; assets: string }>("read_project", { path });
       const p = decodeProject(json);

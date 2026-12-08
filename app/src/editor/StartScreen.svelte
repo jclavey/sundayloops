@@ -22,16 +22,10 @@
   </div>
   <div class="recent">
     <h3>Recent</h3>
-    {#if !doc.untitledHasChanges && doc.recent.length === 0}
+    {#if doc.recent.length === 0}
       <p class="muted">Projects you open or save will be listed here.</p>
     {:else}
       <div class="list">
-        {#if doc.untitledHasChanges}
-          <button class="row" onclick={() => void doc.resumeUntitled()}>
-            <span class="pic"><Thumb src={projectFileThumb(doc.untitled, Date.now())} /></span>
-            <span class="text"><span class="title">Untitled</span><span class="caption">Unsaved changes, kept from last time</span></span>
-          </button>
-        {/if}
         {#each doc.recent as path (path)}
           <button class="row" title={path} onclick={() => void doc.open(path)}>
             <span class="pic"><Thumb src={projectFileThumb(path)} alt={baseName(path)} /></span>

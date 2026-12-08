@@ -24,8 +24,8 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     await PredefinedMenuItem.new({ item: "Hide" }),
     await PredefinedMenuItem.new({ item: "HideOthers" }),
     await sep(),
-    // Not the system's Quit, which ends the app without a close request: write any change still waiting first.
-    await item("Quit SundayLoops", async () => { await doc.flush(); await invoke("quit"); }, "CmdOrCtrl+Q"),
+    // Not the system's Quit, which ends the app without a close request: offer to save first.
+    await item("Quit SundayLoops", async () => { if (await doc.confirmClose()) await invoke("quit"); }, "CmdOrCtrl+Q"),
   ] });
 
   // File

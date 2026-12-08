@@ -90,9 +90,12 @@
           await installMenus(app, { importImage: () => void useImage() });
           const { getCurrentWindow } = await import("@tauri-apps/api/window");
           const { listen } = await import("@tauri-apps/api/event");
+          const { invoke } = await import("@tauri-apps/api/core");
           const win = getCurrentWindow();
-          // Write any change still waiting for autosave, then close.
-          await win.onCloseRequested(async () => { await doc.flush(); });
+          // Offer to save an untitled project with changes, then close (or don't, if cancelled).
+          await win.onCloseRequested(async (e) => { if (!(await doc.confirmClose())) e.preventDefault(); });
+          // Quitting from outside the window (the Dock): the app asks first, as for the close button.
+          unlisten.push(await listen("quit-requested", async () => { if (await doc.confirmClose()) await invoke("quit"); }));
           unlisten.push(await listen<string[]>("files-dropped", (e) => { dropping = false; void dropped(e.payload); }));
           unlisten.push(await win.onDragDropEvent((e) => { dropping = e.payload.type === "enter" || e.payload.type === "over"; }));
           await doc.start();

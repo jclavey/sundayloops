@@ -10,6 +10,8 @@
 // and the app quits when SUNDAYLOOPS_QUIT is set. On Windows,
 // SUNDAYLOOPS_GPU=high or low asks WebView2 for that GPU.
 
+#[cfg(target_os = "macos")]
+mod mac_quit;
 mod files;
 mod scope;
 
@@ -80,7 +82,11 @@ fn examples(app: &tauri::AppHandle) -> PathBuf {
 fn examples_dir(app: tauri::AppHandle) -> String { examples(&app).to_string_lossy().into() }
 
 #[tauri::command]
-fn quit(app: tauri::AppHandle) { app.exit(0); }
+fn quit(app: tauri::AppHandle) {
+    #[cfg(target_os = "macos")]
+    mac_quit::allow();
+    app.exit(0);
+}
 
 // MARK: Dialogs. The path the user picks is allowed (scope.rs) before the page gets it.
 
@@ -178,6 +184,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            mac_quit::install(app.handle().clone());
             app.manage(make_scope(app.handle()));
             // The window is made here (create: false in tauri.conf.json) so WebView2 can be given a GPU.
             let config = app.config().app.windows[0].clone();
