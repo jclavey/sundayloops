@@ -9,7 +9,23 @@ import { installAppFeel } from "./shell/appfeel";
 async function start() {
   const target = document.getElementById("app")!;
   installAppFeel();
-  if (!("__TAURI_INTERNALS__" in window)) return mount(EditorApp, { target });
+  if (!("__TAURI_INTERNALS__" in window)) {
+    // Development only: ?corpus=match (or loops), with &scenes=a,b to filter, runs the renderer checks
+    // in a plain browser over /scenes, so browsers other than the app's can be checked (scripts/browser-checks.mjs).
+    const corpus = new URLSearchParams(location.search).get("corpus");
+    if (import.meta.env.DEV && (corpus === "match" || corpus === "loops")) {
+      const { runCorpus } = await import("./checks/corpus");
+      const filter = (new URLSearchParams(location.search).get("scenes") ?? "").split(",").filter(Boolean);
+      try {
+        (window as { checkResult?: unknown }).checkResult = await runCorpus(corpus, "", filter, (s) => console.log(s));
+      } catch (e) {
+        (window as { checkResult?: unknown }).checkResult = { error: String(e) };
+      }
+      target.textContent = "done";
+      return;
+    }
+    return mount(EditorApp, { target });
+  }
   const { invoke } = await import("@tauri-apps/api/core");
   const config = await invoke<{ run: string; args: string; quit: boolean }>("run_config");
   if (config.run && config.run !== "editor" && config.run !== "files" && config.run !== "export") return mount(CheckRunner, { target });

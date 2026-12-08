@@ -556,13 +556,34 @@
     "duration" : 20,
     "fps" : 60,
     "frameCount" : 1200,
+    "grade" : {
+      "brightness" : -0.5,
+      "contrast" : 0,
+      "saturation" : 0,
+      "textSafeAmount" : 0,
+      "textSafeArea" : 0,
+      "tint" : [
+        0.62599347968366725,
+        0.01616269925746816,
+        0.080807757898525012,
+        0
+      ],
+      "tintAmount" : 0,
+      "vignette" : 0.29999999999999999,
+      "vignetteColor" : [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
     "layers" : [
       {
         "blendMode" : 0,
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 77674438,
+        "seed" : 1705821875,
         "shader" : "layer_mesh",
         "type" : "mesh",
         "values" : {
@@ -593,20 +614,20 @@
             ]
           ],
           "colorsCount" : 4,
-          "drift" : 0.37319135665893555,
+          "drift" : 0.27492505311965942,
           "loopCycles" : 0,
-          "points" : 7,
-          "softness" : 0.74824345588684082,
-          "speed" : 0.047982254468033815,
-          "wanderRadius" : 0.15273225958561526
+          "points" : 5,
+          "softness" : 1.0182020854949951,
+          "speed" : 0.043809305580340276,
+          "wanderRadius" : 0.13944935073069017
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Morphing colour",
-        "opacity" : 0.6313347697257996,
-        "seed" : 2938597823,
+        "opacity" : 0.65742497444152836,
+        "seed" : 4218864176,
         "shader" : "layer_morph",
         "type" : "morph",
         "values" : {
@@ -637,21 +658,21 @@
             ]
           ],
           "colorsCount" : 4,
-          "contrast" : 1.310788688659668,
+          "contrast" : 0.47999999999999998,
           "loopCycles" : 0,
-          "scale" : 1.4895189833641052,
+          "scale" : 2.8316159510612486,
           "source" : 0,
-          "speed" : 0.069315362024124166,
-          "wanderRadius" : 0.22063764996687207,
-          "warp" : 0.30349893569946296
+          "speed" : 0.026118305915355831,
+          "wanderRadius" : 0.083137149832303414,
+          "warp" : 0.78857007026672366
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Blurry blobs",
-        "opacity" : 0.50061979293823244,
-        "seed" : 2092410422,
+        "opacity" : 0.50813502073287964,
+        "seed" : 1841598374,
         "shader" : "layer_blobs",
         "type" : "blobs",
         "values" : {
@@ -677,12 +698,12 @@
           ],
           "colorsCount" : 3,
           "count" : 3,
-          "drift" : 0.35030626773834228,
+          "drift" : 0.059999999999999998,
           "loopCycles" : 0,
-          "size" : 0.52185843467712401,
+          "size" : 0.105,
           "softness" : 0.91000000000000003,
-          "speed" : 0.0472304706587897,
-          "wanderRadius" : 0.15033925739806217
+          "speed" : 0.045488934420349514,
+          "wanderRadius" : 0.14479577537963373
         }
       }
     ]

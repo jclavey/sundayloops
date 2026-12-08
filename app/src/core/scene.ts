@@ -3,10 +3,10 @@
 // writes them for the WebGPU spike). Kept separate from the renderer, so it
 // can be tested against Swift without a GPU.
 
-import { oklab, parseHex } from "./color";
+import { oklab, parseHex, pickColors, srgbToLinear } from "./color";
 import { choice, image, number, signedCycles, toggle, colors as contentColors } from "./content";
 import { blendIndex } from "./declarations";
-import { renderContent, type Project } from "./project";
+import { renderContent, type Grade, type Project } from "./project";
 import type { LoopPlan } from "./solver";
 
 export type ShaderValue = number | string | number[][];
@@ -22,7 +22,40 @@ export interface SceneLayer {
   values: Record<string, ShaderValue>;
 }
 
-export interface Scene { duration: number; fps: number; frameCount: number; layers: SceneLayer[] }
+/** The grade pass's values, as Renderer.encode fills GradeUniforms; null when the grade changes nothing. */
+export interface SceneGrade {
+  tint: number[];            // Oklab, w unused
+  vignetteColor: number[];   // linear sRGB, w unused
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  tintAmount: number;
+  vignette: number;
+  textSafeAmount: number;
+  textSafeArea: number;      // 0 off, 1 centre, 2 lower third
+}
+
+export interface Scene { duration: number; fps: number; frameCount: number; layers: SceneLayer[]; grade: SceneGrade | null }
+
+const dimsText = (g: Grade) => g.textSafe !== "off" && g.textSafeAmount > 0;
+
+export function isNeutral(g: Grade): boolean {
+  return g.brightness === 0 && g.contrast === 0 && g.saturation === 0 && g.tintAmount === 0 && g.vignette === 0 && !dimsText(g);
+}
+
+export function sceneGrade(g: Grade, palette: readonly string[]): SceneGrade | null {
+  if (isNeutral(g)) return null;
+  // The palette's darkest (Grade.vignetteRGB).
+  const vc = g.vignetteColor === "palette" ? (pickColors({ pick: "darkest", n: 1 }, [...palette], 1, 1)[0] ?? "#000000") : g.vignetteColor;
+  const v = parseHex(vc) ?? { r: 0, g: 0, b: 0 };
+  return {
+    tint: [...oklab(parseHex(g.tint) ?? { r: 0, g: 0, b: 0 }), 0],
+    vignetteColor: [srgbToLinear(v.r), srgbToLinear(v.g), srgbToLinear(v.b), 0],
+    brightness: g.brightness, contrast: g.contrast, saturation: g.saturation, tintAmount: g.tintAmount, vignette: g.vignette,
+    textSafeAmount: dimsText(g) ? g.textSafeAmount : 0,
+    textSafeArea: { off: 0, centre: 1, lowerThird: 2 }[g.textSafe],
+  };
+}
 
 export function buildScene(p: Project, plan: LoopPlan): Scene {
   const layers = p.layers.filter((l) => l.isVisible).map((layer, index): SceneLayer => {
@@ -55,5 +88,5 @@ export function buildScene(p: Project, plan: LoopPlan): Scene {
       blendMode: blendIndex(layer.blendMode), seed: layer.seed, isBackground: index === 0 ? 1 : 0, values,
     };
   });
-  return { duration: plan.duration, fps: plan.fps, frameCount: plan.frameCount, layers };
+  return { duration: plan.duration, fps: plan.fps, frameCount: plan.frameCount, layers, grade: sceneGrade(p.grade, p.palette) };
 }

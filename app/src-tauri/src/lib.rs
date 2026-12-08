@@ -54,6 +54,19 @@ fn save_result(app: tauri::AppHandle, name: String, contents: String) -> Result<
     Ok(())
 }
 
+/// Saves a check's binary result (a PNG, say) by plain name: the body is the bytes, the name a header.
+#[tauri::command]
+fn save_result_bytes(app: tauri::AppHandle, request: tauri::ipc::Request) -> Result<(), String> {
+    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).map(files::percent_decode).ok_or("missing name")?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("expected raw bytes".into()) };
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains("..") {
+        return Err(format!("bad result name {name:?}"));
+    }
+    let dir = results_dir(&app);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join(&name), bytes).map_err(|e| e.to_string())
+}
+
 /// The example projects: public/projects when built here, else the copy bundled as a resource.
 fn examples(app: &tauri::AppHandle) -> PathBuf {
     match source_dir() {
@@ -153,7 +166,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            run_config, save_result, quit, examples_dir,
+            run_config, save_result, save_result_bytes, quit, examples_dir,
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused

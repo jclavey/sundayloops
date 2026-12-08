@@ -46,7 +46,7 @@ export function bitrate(e: ExportSettings): number {
   return Math.trunc(mbps * 1_000_000 * Math.pow((w * h * e.fps) / (1920 * 1080 * 60), 0.75));
 }
 
-/** The final grade. Not rendered yet, but kept and saved exactly. */
+/** The final grade (LoopCore/Grade.swift), applied after compositing. */
 export interface Grade {
   readonly brightness: number;
   readonly contrast: number;

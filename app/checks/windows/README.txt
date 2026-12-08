@@ -5,10 +5,11 @@ In this folder:
   app\              the app itself: no installing, just run "SundayLoops.exe"
   Run-Checks.ps1    runs the checks and zips the results
   filecheck\        files the files check opens and imports
+  scenes\           the renderer checks' scenes, with the Mac's frames of each to compare with
 
 Unzip the whole folder first (Extract All); it won't run from inside the zip.
 
-1. The automatic checks (15-25 minutes)
+1. The automatic checks (20-30 minutes)
 ---------------------------------------
 Plug the laptop in. In this folder, right-click Run-Checks.ps1 > Run with PowerShell.
 If Windows refuses to run scripts, open PowerShell here and type:
@@ -23,6 +24,9 @@ GPU ("high") and then the Intel one ("low"). At the end you get a zip,
 results-<date>.zip, beside the script: bring that back.
 
 For a quick look first: .\Run-Checks.ps1 -Quick (just which GPU it gets, about a minute).
+For the renderer checks alone: .\Run-Checks.ps1 -Renderer (about 5 minutes): every layer
+type, preset, blend mode and grade setting drawn on each GPU and compared with the Mac's
+frames, and each scene's loop. It shows how many pass at the end; then section 2 isn't needed.
 
 2. By hand, afterwards (10 minutes)
 -----------------------------------

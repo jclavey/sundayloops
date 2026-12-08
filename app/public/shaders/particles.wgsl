@@ -77,10 +77,14 @@ fn particles(p: vec2f, f: ParticleField, colors: array<vec4f, 4>, colorCount: u3
         var cellAlong = cell;
         var wrap = 0;
         if (flow) {
-            wrap = max(1, i32(floor(tile / cell)));
+            wrap = max(1, i32(floor(tile / cell + 1e-3)));
             cellAlong = tile / f32(wrap);
         }
-        let slots = min(ceil(density * cellAlong * cell), PARTICLE_MAX_SLOTS);
+        // Counts that should come out whole (30 cells across a tile of 3 at
+        // a cell of 0.1, one slot at a density of 100) can land a bit either
+        // side on different GPUs: NVIDIA's maths put 2 slots where Metal had
+        // 1, moving half the stars. Within 0.001 of a whole number counts as it.
+        let slots = min(ceil(density * cellAlong * cell - 1e-3), PARTICLE_MAX_SLOTS);
         let presence = density * cellAlong * cell / slots;
 
         let u = select(along, along / s - travel, flow);

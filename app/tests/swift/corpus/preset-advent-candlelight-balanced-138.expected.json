@@ -556,17 +556,38 @@
     "duration" : 20,
     "fps" : 60,
     "frameCount" : 1200,
+    "grade" : {
+      "brightness" : 0,
+      "contrast" : 0,
+      "saturation" : 0,
+      "textSafeAmount" : 0,
+      "textSafeArea" : 0,
+      "tint" : [
+        0.62599347968366725,
+        0.01616269925746816,
+        0.080807757898525012,
+        0
+      ],
+      "tintAmount" : 0,
+      "vignette" : 0.29999999999999999,
+      "vignetteColor" : [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
     "layers" : [
       {
         "blendMode" : 0,
         "isBackground" : 1,
         "name" : "Background",
         "opacity" : 1,
-        "seed" : 2355514934,
+        "seed" : 917965951,
         "shader" : "layer_gradient",
         "type" : "gradient",
         "values" : {
-          "angle" : 27,
+          "angle" : 176,
           "colors" : [
             [
               0.25438148776733377,
@@ -584,18 +605,18 @@
           "colorsCount" : 2,
           "kind" : 1,
           "loopCycles" : 0,
-          "radius" : 0.90526666402816769,
+          "radius" : 1.3496619844436646,
           "rotationSpeed" : 0,
-          "x" : 0.53461544513702397,
-          "y" : 0.52125099897384641
+          "x" : 0.61548476219177251,
+          "y" : 0.62935003042221072
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Lens flare \/ light leak",
-        "opacity" : 0.48359634876251223,
-        "seed" : 203626338,
+        "opacity" : 0.39072396755218508,
+        "seed" : 4088464968,
         "shader" : "layer_flare",
         "type" : "flare",
         "values" : {
@@ -621,29 +642,29 @@
           ],
           "colorsCount" : 3,
           "count" : 2,
-          "drift" : 0.10067845702171326,
-          "ghosts" : 9,
-          "intensity" : 0.96154848337173471,
+          "drift" : 0.24078162431716918,
+          "ghosts" : 4,
+          "intensity" : 0.73986508846282961,
           "look" : 1,
           "loopCycles" : 0,
-          "size" : 0.91775305271148688,
-          "speed" : 0.030413984895208527,
-          "streak" : 0.58661290407180788,
-          "wanderRadius" : 0.096810720703893557,
-          "x" : -0.03647980690002442,
-          "y" : 0.74869402647018435
+          "size" : 1.135710129737854,
+          "speed" : 0.034150296144571983,
+          "streak" : 0.14144231081008912,
+          "wanderRadius" : 0.10870376878921455,
+          "x" : 0.28611080169677738,
+          "y" : 0.8210004091262818
         }
       },
       {
         "blendMode" : 1,
         "isBackground" : 0,
         "name" : "Bokeh",
-        "opacity" : 0.60361759662628178,
-        "seed" : 2189092557,
+        "opacity" : 0.48984583616256716,
+        "seed" : 3766786255,
         "shader" : "layer_bokeh",
         "type" : "bokeh",
         "values" : {
-          "angle" : 169,
+          "angle" : 25,
           "colors" : [
             [
               0.84181042055548516,
@@ -666,17 +687,17 @@
           ],
           "colorsCount" : 3,
           "density" : 19,
-          "depth" : 0.80830432176589961,
-          "edge" : 0.46490520238876343,
-          "lifetime" : 3.3158423900604248,
+          "depth" : 0.47937970161437987,
+          "edge" : 0.46189973354339603,
+          "lifetime" : 11.702466607093811,
           "loopCycles" : 0,
           "shape" : 0,
-          "size" : 0.065036660671234134,
-          "sizeVariety" : 0.54521369934082031,
-          "softness" : 0.050000000000000003,
-          "speed" : 0.011859290966610434,
-          "sway" : 0.016785326480865479,
-          "twinkle" : 0.11268932819366455
+          "size" : 0.073598337829113,
+          "sizeVariety" : 0.80017933845520017,
+          "softness" : 0.41516494989395136,
+          "speed" : 0.01766420662888054,
+          "sway" : 0.016920137882232664,
+          "twinkle" : 0.096292948722839361
         }
       }
     ]

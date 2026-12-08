@@ -4,12 +4,11 @@
   // for now: drag to reorder is a later step.
   import { canBeOverlay, layerTypes } from "../core/declarations";
   import { canMove } from "../core/project";
-  import { renderableTypes } from "../render/renderer";
   import type { Editor } from "./editor.svelte";
 
   let { editor }: { editor: Editor } = $props();
   const rows = $derived([...editor.project.layers].reverse());
-  const addable = layerTypes.filter((t) => canBeOverlay(t) && renderableTypes.has(t.id));
+  const addable = layerTypes.filter((t) => canBeOverlay(t));
 </script>
 
 <div class="list">

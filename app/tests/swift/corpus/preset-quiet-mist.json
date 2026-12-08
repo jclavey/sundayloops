@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "EC2EF8E1-294C-41E0-AAF5-7715C69255F2",
+      "id" : "01B6D9BC-A1B4-4D42-8C02-06FE6E193636",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -48,7 +48,7 @@
         },
         "type" : "fog"
       },
-      "id" : "F669C77E-6E8D-4272-895B-D906716EE095",
+      "id" : "5B341B5C-859E-4B97-8ADC-845B6E3C08CD",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Soft fog",
@@ -73,7 +73,7 @@
         },
         "type" : "dust"
       },
-      "id" : "A35B5828-6714-4B3E-915C-B7FCEF75E622",
+      "id" : "776AEDCA-4D1D-48BD-AA5F-BAE9A063B29A",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Dust",

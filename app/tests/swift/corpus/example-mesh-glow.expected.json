@@ -556,6 +556,7 @@
     "duration" : 20,
     "fps" : 60,
     "frameCount" : 1200,
+    "grade" : null,
     "layers" : [
       {
         "blendMode" : 0,

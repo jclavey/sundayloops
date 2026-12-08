@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "CDC7CE8E-6B48-4A3F-A820-12E3F700C35E",
+      "id" : "51655599-34EE-41E4-A6F1-8815AE8FB635",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -48,7 +48,7 @@
         },
         "type" : "fog"
       },
-      "id" : "CF4427E8-C90A-4C40-AECF-FF75516BDE0E",
+      "id" : "BE2D759A-E56C-4A72-91D7-067854C9431B",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Soft fog",

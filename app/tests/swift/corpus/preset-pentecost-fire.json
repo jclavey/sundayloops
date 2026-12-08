@@ -27,7 +27,7 @@
         },
         "type" : "mesh"
       },
-      "id" : "96E38596-3ECA-4F1B-8790-DEFB175568A3",
+      "id" : "8E87D699-7418-4C20-BEC4-459F166D32E3",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -47,7 +47,7 @@
         },
         "type" : "blobs"
       },
-      "id" : "8036C8D2-C71C-4701-B058-C257C6E45BC8",
+      "id" : "F7631974-2A35-40CF-ACC3-C1C2AD78DA3B",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Blurry blobs",
@@ -72,7 +72,7 @@
         },
         "type" : "embers"
       },
-      "id" : "E990CADF-9BD1-4CE1-8719-7AA9A3AFDF88",
+      "id" : "785422D0-688B-4CF2-8BAA-2C8E9F5BFC3A",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Embers",

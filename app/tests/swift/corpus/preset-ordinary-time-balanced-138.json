@@ -20,67 +20,67 @@
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "drift" : 0.31564915776252744,
-          "points" : 5,
-          "softness" : 0.9045035028457641,
-          "speed" : 0.0227871338159111
+          "drift" : 0.25247551798820494,
+          "points" : 6,
+          "softness" : 0.7016840410232543,
+          "speed" : 0.023660629999268806
         },
         "type" : "mesh"
       },
-      "id" : "BFB757C4-0B0A-4550-8DA2-948A76E37403",
+      "id" : "70DBCF47-B353-4B19-8528-0087814B9ED8",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
       "opacity" : 1,
-      "seed" : 2751440566
+      "seed" : 1082645236
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
           "colors" : "palette",
-          "contrast" : 0.9197698926925659,
+          "contrast" : 0.833487777709961,
           "image" : "",
-          "scale" : 2.534526360034943,
+          "scale" : 0.4644309055805207,
           "source" : "colors",
-          "speed" : 0.026593587344189096,
-          "warp" : 0.24657802581787114
+          "speed" : 0.02817006000272296,
+          "warp" : 1.1144033908843993
         },
         "type" : "morph"
       },
-      "id" : "248A08CF-6F7C-4975-A0CE-B3B78DA4D1CC",
+      "id" : "7C43CF18-B215-4C24-8B1F-8F3EF6F8E342",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Morphing colour",
-      "opacity" : 0.3706679105758667,
-      "seed" : 3145292929
+      "opacity" : 0.25,
+      "seed" : 2061963397
     },
     {
       "blendMode" : "screen",
       "content" : {
         "settings" : {
-          "angle" : 35,
+          "angle" : 0,
           "colors" : "palette",
-          "density" : 20,
-          "depth" : 0.30829224586486814,
-          "edge" : 0.5199601173400878,
-          "lifetime" : 10.120562851428986,
+          "density" : 11,
+          "depth" : 0.6155893564224243,
+          "edge" : 0.4273760557174683,
+          "lifetime" : 9.17581741809845,
           "shape" : "circle",
-          "size" : 0.08002040559053421,
-          "sizeVariety" : 0.6849286794662476,
-          "softness" : 0.22949384093284605,
-          "speed" : 0.01257702487243716,
-          "sway" : 0.003963119983673095,
-          "twinkle" : 0
+          "size" : 0.06837106865644454,
+          "sizeVariety" : 0.750849437713623,
+          "softness" : 0.3647084873914718,
+          "speed" : 0.018440878662810946,
+          "sway" : 0.004638744831085205,
+          "twinkle" : 0.3272008180618286
         },
         "type" : "bokeh"
       },
-      "id" : "F99A3F33-D94B-4B0A-A8DA-15099F8D6C9D",
+      "id" : "50330C09-812E-4829-BE93-3F437B2C27CE",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Bokeh",
-      "opacity" : 0.466437965631485,
-      "seed" : 3856617738
+      "opacity" : 0.25,
+      "seed" : 344769685
     }
   ],
   "loop" : {

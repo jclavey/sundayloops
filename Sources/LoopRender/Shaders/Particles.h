@@ -121,10 +121,14 @@ inline float4 particles(float2 p, thread const ParticleField &f, constant float4
         float cellAlong = cell;
         int wrap = 0;
         if (flow) {
-            wrap = max(1, int(floor(tile / cell)));
+            wrap = max(1, int(floor(tile / cell + 1e-3f)));
             cellAlong = tile / float(wrap);
         }
-        float slots = min(ceil(density * cellAlong * cell), float(PARTICLE_MAX_SLOTS));
+        // Counts that should come out whole (30 cells across a tile of 3 at
+        // a cell of 0.1, one slot at a density of 100) can land a bit either
+        // side on different GPUs: NVIDIA's maths put 2 slots where Metal had
+        // 1, moving half the stars. Within 0.001 of a whole number counts as it.
+        float slots = min(ceil(density * cellAlong * cell - 1e-3f), float(PARTICLE_MAX_SLOTS));
         float presence = density * cellAlong * cell / slots;
 
         // The pixel in grid units.

@@ -29,7 +29,7 @@
         },
         "type" : "gradient"
       },
-      "id" : "88D9FF03-4920-4C27-A095-DF23A29DD1EF",
+      "id" : "D419D9D3-5562-4620-A961-D9522F7A6D30",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Background",
@@ -54,7 +54,7 @@
         },
         "type" : "flare"
       },
-      "id" : "0D3093ED-DAF7-43E6-92CA-0C78055396E9",
+      "id" : "172DE63D-BFA8-47A0-890D-00F1BD3107CA",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Lens flare \/ light leak",
@@ -81,7 +81,7 @@
         },
         "type" : "bokeh"
       },
-      "id" : "94ED9E86-F971-4036-A26B-DEA17076F093",
+      "id" : "A7CD764F-4C04-4C41-A046-465F146F7DF9",
       "isLocked" : false,
       "isVisible" : true,
       "name" : "Bokeh",
