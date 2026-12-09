@@ -231,7 +231,7 @@ mod tests {
         let scope = Scope::new(vec![], None);
         let project = abs("Docs/Advent.sundayloop");
         scope.allow_picked(Path::new(&project));
-        let dest = abs("Docs/Advent 1080p60 20s.mp4");
+        let dest = abs(&format!("Docs{}Advent 1080p60 20s.mp4", std::path::MAIN_SEPARATOR)); // as the app joins it
         assert!(scope.check(&dest).is_err());
         assert!(beside(&scope, &project, "../evil.mp4").is_err());
         assert!(beside(&scope, &project, "notes.txt").is_err());
