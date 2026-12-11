@@ -4,7 +4,7 @@
 // files store them, so a saved result is exactly the same.
 
 import { fromOklab, oklab, parseHex, toHex, type Lab } from "./color";
-import data from "./generated/declarations.json";
+import data from "./data/declarations.json";
 import { hash, unit } from "./hash";
 
 const limits = (data as unknown as { limits: { paletteMin: number; paletteMax: number } }).limits;

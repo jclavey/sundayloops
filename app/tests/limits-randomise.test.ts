@@ -1,8 +1,9 @@
-// Milestone S phase 2: Limits, Randomise, palettes and presets against Swift.
-// `looptool spike-core` writes checks.json (Swift's answers for setting
-// problems, broken projects, layer-scope variations, random palettes and hue
-// turns) and presets.json, and records each corpus project's limit problems.
-// Regenerate with `npm run swift-data`.
+// Limits, Randomise, palettes and presets against the Swift app's answers,
+// frozen in tests/reference when Swift was retired (tag swift-final):
+// checks.json (setting problems, broken projects, layer-scope variations,
+// random palettes and hue turns), presets.json, and each corpus project's
+// limit problems. A deliberate change that alters an answer updates the
+// expected data, and says why in the commit.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +21,7 @@ import { newLayer, newProject, type Project } from "../src/core/project";
 import { fileName, UserPalettes, UserPresets, UserStoreError, type UserFiles } from "../src/files/userStore";
 import { oklab, parseHex } from "../src/core/color";
 
-const dir = join(__dirname, "swift");
+const dir = join(__dirname, "reference");
 const checks = JSON.parse(readFileSync(join(dir, "checks.json"), "utf8"));
 const corpusDir = join(dir, "corpus");
 const read = (f: string) => readFileSync(join(corpusDir, f), "utf8");

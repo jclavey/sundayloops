@@ -1,9 +1,10 @@
-// Layer type declarations, read from `generated/declarations.json`, which
-// `looptool spike-core` writes from the Swift declarations (LoopCore's
-// LayerType and LayerTypes/*.swift). One source for both, so the two can't
-// drift apart during a transition. Regenerate with `npm run swift-data`.
+// Layer type declarations, read from `data/declarations.json`: the source of
+// every layer type's settings, motion, shader name and defaults, and of the
+// blend modes, categories, grade settings and limits. Edit the JSON to add or
+// change a type (see CLAUDE.md). It was first written from the Swift app's
+// declarations, retired in milestone S phase 7.
 
-import data from "./generated/declarations.json";
+import data from "./data/declarations.json";
 
 /** A setting's value as project files store it: a number, a choice or image
  *  file name, colours as "#RRGGBB", a toggle, or "palette" (colours that

@@ -92,8 +92,8 @@ pub fn assistant_path(scope: tauri::State<'_, Scope>, path: String) -> Result<Pa
     Ok(PathInfo { exists: p.exists(), folder_exists: p.parent().is_some_and(Path::is_dir) })
 }
 
-/// The name the relay is registered under while the Swift app keeps `sundayloops` (PLAN: until phase 7).
-pub const SERVER_NAME: &str = "sundayloops-next";
+/// The name the relay is registered under with Claude.
+pub const SERVER_NAME: &str = "sundayloops";
 
 #[derive(serde::Serialize)]
 pub struct Setup {
@@ -220,10 +220,10 @@ mod tests {
     fn setup_commands_quote_the_path() {
         let s = setup_for("/Applications/Sunday Loops.app/Contents/MacOS/SundayLoops");
         if !cfg!(windows) {
-            assert_eq!(s.command, "claude mcp add --scope user sundayloops-next -- '/Applications/Sunday Loops.app/Contents/MacOS/SundayLoops' --mcp");
+            assert_eq!(s.command, "claude mcp add --scope user sundayloops -- '/Applications/Sunday Loops.app/Contents/MacOS/SundayLoops' --mcp");
         }
         let j: serde_json::Value = serde_json::from_str(&s.desktop_json).unwrap();
-        assert_eq!(j["mcpServers"]["sundayloops-next"]["args"][0], "--mcp");
+        assert_eq!(j["mcpServers"]["sundayloops"]["args"][0], "--mcp");
     }
 
     #[test]

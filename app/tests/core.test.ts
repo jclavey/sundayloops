@@ -1,8 +1,9 @@
-// The TypeScript core against Swift: `looptool spike-core` writes the
-// declarations, a corpus of projects (built-in presets, randomised variations
-// and the examples) with Swift's loop plans and shader values for each, and
-// older-version files with Swift's reading of them. Regenerate with
-// `npm run swift-data`.
+// The TypeScript core against the Swift app's answers, frozen in
+// tests/reference when Swift was retired (tag swift-final): a corpus of
+// projects (built-in presets, randomised variations and the examples) with
+// Swift's loop plans and shader values for each, and older-version files
+// (tests/old) with Swift's reading of them. A deliberate change that alters
+// an answer updates the expected file, and says why in the commit.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +15,7 @@ import { loopPlan } from "../src/core/solver";
 import { buildScene } from "../src/core/scene";
 import { SnapshotUndo } from "../src/core/undo";
 
-const dir = join(__dirname, "swift");
+const dir = join(__dirname, "reference");
 const corpus = readdirSync(join(dir, "corpus")).filter((f) => f.endsWith(".json") && !f.endsWith(".expected.json")).sort();
 
 // The same loop settings Swift solved each project under (SpikeCore.loopVariants).
@@ -50,8 +51,8 @@ function near(a: unknown, b: unknown, path = ""): string | undefined {
   return a === b ? undefined : `${path}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`;
 }
 
-test("every Swift layer type is declared", () => {
-  expect(layerTypes.length).toBe(18);
+test("every layer type the Swift app had is declared", () => {
+  expect(layerTypes.length).toBeGreaterThanOrEqual(18);
   for (const id of ["gradient", "snow", "embers", "sprites"]) expect(findType(id)).toBeDefined();
 });
 

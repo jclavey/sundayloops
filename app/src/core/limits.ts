@@ -11,7 +11,7 @@
 // correct the request. The messages are Swift's, word for word.
 
 import { number, scaledMotion } from "./content";
-import data from "./generated/declarations.json";
+import data from "./data/declarations.json";
 import { canBeBackground, canBeOverlay, layerTypes, param, type LayerType, type ParamSpec, type Value } from "./declarations";
 import { cformat, swiftDouble } from "./format";
 import { paletteCount } from "./palettes";

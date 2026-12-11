@@ -1,13 +1,14 @@
-# SundayLoops (Tauri)
+# SundayLoops: the app
 
-The next version of SundayLoops, for the Mac and Windows: Tauri 2, Svelte 5,
-TypeScript and WebGPU (WGSL). It's being brought up to parity with the Swift
-app in the repository root, which stays in use until this one passes its
-checks. It started as the app-shell spike; it now draws all 18 layer types,
-matching the Metal renderer, and has the core, the checks and export.
+SundayLoops for the Mac and Windows: Tauri 2, Svelte 5, TypeScript and WebGPU
+(WGSL), with a little Rust for files, the window and the assistant's socket.
+It replaced the Swift and Metal app in December 2026 (in the git history at
+the tag `swift-final`), and was checked against it: the same projects, loop
+plans, limits and randomise results, and the same pictures.
 
 ```
 src/core/      project model, declarations, loop solver, file format, undo (plain TypeScript)
+src/core/data/ the layer types (declarations.json) and built-in presets (presets.json): the source
 src/render/    WebGPU renderer and preview
 src/export/    WebCodecs H.264 export and the mp4 writer
 src/files/     the open project's file, images
@@ -18,7 +19,8 @@ public/shaders WGSL: one kernel per layer type, the particle core, output
 public/projects example projects
 src-tauri/     Rust: files (the .sundayloop zip), the file scope, dialogs, the window,
                the assistant's socket and its MCP relay (SundayLoops --mcp)
-tests/         Vitest: the core against data from the Swift code (tests/swift, tests/old)
+tests/         Vitest: the core, the assistant, export, and each layer type against its kernel;
+               tests/reference and tests/old hold the Swift app's answers, frozen
 checks/        the renderer checks' scenes, and the Windows check kit
 ```
 
@@ -34,15 +36,13 @@ Needs Node 22 and Rust (stable), plus Xcode on the Mac.
 - `scripts/build-windows.sh` cross-builds for Windows on a Mac (no installer)
   and makes the Windows check kit in `dist-windows/`. Installers are made by CI
   on Windows (`.github/workflows/app.yml`), which also builds the Mac app.
-- `npm run swift-data` regenerates `tests/swift` and the declarations from
-  the Swift code (`looptool spike-core`).
 
 ## AI assistant control (MCP)
 
 Describe a look to Claude and it builds it in the app: it reads the project,
 adds and changes layers, sets palettes, the grade, the loop and export, renders
 stills and filmstrips to see what it made, runs the checks and exports. The
-tools are the Swift app's, with the same names and wording. Changes that put a
+tools have the Swift app's names and wording. Changes that put a
 setting out of range, make the background too bright for lyrics or make it
 flash are refused with the reason; each change is one undo step
 ("Undo Claude: Add Snow").
@@ -51,12 +51,10 @@ Help › Connect to Claude… shows the command for this copy of the app. On the
 Mac, with the app in Applications:
 
 ```
-claude mcp add --scope user sundayloops-next -- '/Applications/SundayLoops.app/Contents/MacOS/SundayLoops' --mcp
+claude mcp add --scope user sundayloops -- '/Applications/SundayLoops.app/Contents/MacOS/SundayLoops' --mcp
 ```
 
-On Windows it's the installed `SundayLoops.exe`, quoted, with `--mcp`. It's
-`sundayloops-next` until the Swift app (registered as `sundayloops`) is
-retired.
+On Windows it's the installed `SundayLoops.exe`, quoted, with `--mcp`.
 
 `SundayLoops --mcp` is a relay: it answers MCP's `initialize` and
 `tools/list` itself (from `src-tauri/assistant-tools.json`, generated from
@@ -82,8 +80,9 @@ Scripted runs for testing, set by environment variables: `SUNDAYLOOPS_RUN`
 `SUNDAYLOOPS_SCENES`, `SUNDAYLOOPS_ARGS` (query-string form),
 `SUNDAYLOOPS_RESULTS` (default `results/`) and `SUNDAYLOOPS_QUIT`; on
 Windows, `SUNDAYLOOPS_GPU=high|low`. The renderer checks need Metal's
-reference frames in `checks/scenes` (made with `looptool scene`, not in git)
-and a check build (`SUNDAYLOOPS_CHECK_BUILD=1`) to include them.
+reference frames in `checks/scenes` (not in git; frozen since the Swift app
+was retired, see `src/checks/corpus.ts`) and a check build
+(`SUNDAYLOOPS_CHECK_BUILD=1`) to include them.
 
 `SUNDAYLOOPS_RUN=export` exports projects and checks each file as the app
 does after every export: `SUNDAYLOOPS_ARGS=out=<folder>&projects=<a.json>,<b.json>`,

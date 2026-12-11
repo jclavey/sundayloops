@@ -1,12 +1,11 @@
-// Presets (LoopCore/Presets.swift): whole designs to start from, and single
-// layers to add. The built-in ones come from `generated/presets.json`, which
-// `looptool spike-core` writes from the Swift app's presets (regenerate with
-// `npm run swift-data`). The user's own are `.sundayloop` files in the app's
+// Presets: whole designs to start from, and single layers to add. The
+// built-in ones are in `data/presets.json` (first written from the Swift
+// app's presets, now the source). The user's own are `.sundayloop` files in the app's
 // data folder (`UserPresets`, files/userStore.ts).
 
 import { decodeProject } from "./file";
-import data from "./generated/declarations.json";
-import presetData from "./generated/presets.json";
+import data from "./data/declarations.json";
+import presetData from "./data/presets.json";
 import { newId, type Layer, type Project } from "./project";
 
 export interface Preset {

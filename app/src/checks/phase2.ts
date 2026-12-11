@@ -48,7 +48,7 @@ export async function runChecks(dir: string, filter: string[], say: (s: string) 
     const swift = (s as unknown as { checks?: SwiftChecks }).checks;
     const r: Record<string, unknown> = { scene: s.name };
     try {
-      if (!swift) throw new Error("no Swift checks in scenes.json: run scripts/make-check-scenes.sh again");
+      if (!swift) throw new Error("no Swift checks in scenes.json: the parity corpus is older than phase 2: make it again from the tag swift-final");
       const p = await corpus.project(s.name);
       const plan = loopPlan(p);
       const assets = corpus.assets(s.name);

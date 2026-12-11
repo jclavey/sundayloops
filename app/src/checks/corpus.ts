@@ -1,6 +1,8 @@
-// Milestone S phase 1's renderer checks, on the corpus `looptool
-// check-scenes` writes (scripts/make-check-scenes.sh): each scene is a project
-// as Swift saves it, with Metal's frames of it. Here the app's own core reads
+// Milestone S phase 1's renderer checks, on the parity corpus in
+// checks/scenes (not in git): each scene is a project as Swift saved it, with
+// Metal's frames of it. The Swift app is retired, so the corpus is frozen; it
+// was made by `looptool check-scenes` (scripts/make-check-scenes.sh at the tag
+// swift-final, which can make it again from that checkout). Here the app's own core reads
 // the project and builds the scene, and the app's renderer draws it, so the
 // whole path is checked, not a copy of it.
 //

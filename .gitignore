@@ -1,13 +1,11 @@
 .DS_Store
-.build/
-build/
-dist/
-samples/
 *.mp4
 !app/tests/*.mp4
+
+# The Swift app and its build outputs, spikes and old samples (retired in
+# milestone S phase 7; the Swift code is in git history at the tag swift-final)
+retired/
 
 # Personal notes, kept out of the public repo
 PLAN.md
 CLAUDE.local.md
-SPIKE-WEBGPU.md
-SPIKE-APP-SHELL.md

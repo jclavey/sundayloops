@@ -3,7 +3,7 @@
 # cargo-xwin with the MSVC target and LLVM's linker and resource compiler) and
 # puts the app (a plain folder: the .exe and the example projects, no
 # installer), Run-Checks.ps1, README.txt, the files check's inputs and the
-# parity corpus (checks/scenes, made by scripts/make-check-scenes.sh) in
+# parity corpus (checks/scenes, not in git: see src/checks/corpus.ts) in
 # dist-windows/, zipped, to copy to a Windows PC. Windows 11 has WebView2.
 # It's a check build: it includes the renderer checks' scenes (trimmed to
 # the ones the Windows checks use). Installers come from CI on Windows.
@@ -32,7 +32,7 @@ if [ "${1:-}" = "--interface" ]; then interface_kit=1; fi
 # The corpus has to be there, with its Metal frames (not for the export kit).
 corpus=(checks/scenes/{preset,example,type,blend,grade}-*)
 if [ -z "$export_kit$interface_kit" ] && { [ ! -f checks/scenes/scenes.json ] || ! ls "${corpus[0]}"/ref-*.rgb16 >/dev/null 2>&1; }; then
-  echo "No parity corpus in checks/scenes: run scripts/make-check-scenes.sh first." >&2; exit 1
+  echo "No parity corpus in checks/scenes: it is made from the tag swift-final (see src/checks/corpus.ts)." >&2; exit 1
 fi
 # Rust's own LLVM tools under the names cargo-xwin calls (rustup component add llvm-tools).
 WINTOOLS="${WINTOOLS:-$HOME/Library/Caches/sundayloops-wintools/bin}"

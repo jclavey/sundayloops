@@ -1,68 +1,65 @@
 # SundayLoops
 
-Mac app for building seamlessly looping motion backgrounds (mp4) to play behind song lyrics in presentation software such as ProPresenter. Designs are built from layers (a background, then effects, particles and images) and exported as H.264.
+App for the Mac and Windows for building seamlessly looping motion backgrounds (mp4) to play behind song lyrics in presentation software such as ProPresenter. Designs are built from layers (a background, then effects, particles and images) and exported as H.264.
 
-See `README.md` for what the app does and how to build it. If a `CLAUDE.local.md` exists, it has the maintainer's own notes and takes precedence.
+See `README.md` for what the app does and `app/README.md` for the layout, check mode and building for Windows. If a `CLAUDE.local.md` exists, it has the maintainer's own notes and takes precedence.
 
 ## Stack
 
-Swift, SwiftUI, Metal and AVFoundation, built with Swift Package Manager. Universal app (arm64 + x86_64), macOS 15 or later, no third-party dependencies. Building and testing need full Xcode (with the Metal toolchain), not just the Command Line Tools.
+Tauri 2, Svelte 5 (with Vite, not SvelteKit), TypeScript and WebGPU (WGSL), with a little Rust for native work only: files, the `.sundayloop` zip, the file scope, dialogs, the window, the assistant's socket and relay. The web view is WebKit on the Mac and WebView2 (Chromium) on Windows; both must work. Universal Mac app (arm64 + x86_64) and Windows x64. Keep dependencies few and pinned.
+
+The original Swift/Metal app was retired in December 2026; it's in git history at the tag `swift-final`. Its answers are kept as frozen test data (below).
 
 ```
-Sources/
-  LoopCore/     project model, loop solver, layer stack, file format, undo (no UI or GPU code)
-  LoopRender/   Metal renderer, shaders, loop checks
-  LoopExport/   hardware H.264 encoder, post-export checks
-  LoopAssistant/ the AI assistant's tools and a hand-written MCP server (JSON-RPC over stdio)
-  SundayLoops/  SwiftUI app
-  looptool/     command-line render, loop check and export, for testing
-  sundayloops-mcp/ MCP server executable, bundled beside the app's executable
-Tests/          Swift Testing suites for each library
-Examples/       example projects (JSON); they open in the app too
+app/
+  src/core/       project model, declarations, loop solver, file format, undo, limits, randomise, presets (plain TypeScript, no Svelte)
+  src/core/data/  declarations.json (every layer type, blend mode, grade setting and limit) and presets.json: the source
+  src/render/     WebGPU renderer, preview, images, WGSL loading and struct packing
+  src/export/     WebCodecs H.264 export, the mp4 writer, rate control per platform, checks after export
+  src/checks/     check mode: hash, parity with Metal, loop, speed, comfort, safe randomise
+  src/editor/     Svelte interface; src/ui/ the component library (Bits UI)
+  src/files/      the open project's file, images, the user's palettes and presets
+  src/assistant/  the AI assistant's tools, run in the app
+  public/shaders/ WGSL: layer-<id>.wgsl per type, common, particles, grade, output
+  src-tauri/      Rust (files, scope, window, socket, MCP relay)
+  tests/          Vitest; tests/reference and tests/old are the Swift app's answers, frozen
+  checks/         check-mode scenes (the Metal parity corpus, not in git) and the Windows check kit
+docs/             user guide (layers.md)
+branding/         source artwork (don't modify) and derived/
+Examples/         older example projects (JSON, version 2), used by the Windows export checks
 ```
 
-### Commands
+### Commands (in `app/`)
 
-- `swift build` builds everything; shaders compile at build time (a build-tool plugin runs `xcrun metal`), so shader errors fail the build.
-- `swift test` runs all tests (about 30s). They need a Metal GPU and Apple's hardware H.264 encoder. Use Swift Testing for new tests.
-- `scripts/build-app.sh` builds the universal app into `build/SundayLoops.app` and `dist/SundayLoops-<version>.zip`, ad-hoc signed. Don't use `swift build --arch arm64 --arch x86_64`: that build system can't run the shader plugin. Build each arch with `--triple` and `lipo` instead, as the script does.
-- `swift run SundayLoops` runs the app without bundling it.
-- `swift scripts/make-icon.swift` re-traces the icon from `branding/app-icon-mark.png` into `branding/derived/`.
-- `sundayloops-mcp` (`swift build -c release --product sundayloops-mcp`): the MCP server. It reads one JSON-RPC message per line on stdin and writes replies to stdout; nothing else may go to stdout. Tools are in `LoopAssistant/AssistantTools.swift` and describe the layer types from their declarations, so new types and settings need no changes there. Every change is checked with `Limits` and `ComfortCheck` and refused with the reasons; locked layers are left alone. Each tool call goes to the running app over a Unix socket in Application Support if the app is listening (`AssistantRouter`; the app side is `AppModel+Assistant.swift`), otherwise it works on files. In the app, tools run off the main thread and touch the model only to read it and to commit, as one named undo step. `SUNDAYLOOPS_SOCKET` overrides the socket path for both.
-- `looptool` (`swift build -c release --product looptool`, then `.build/release/looptool`): `plan` (loop solver result), `check` (loop and continuity per layer), `motion` (measured speed and change per layer), `still`, `limits` (setting limits, brightness and flashing), `export … --psnr` (export, then check frames, timing, the join and per-frame quality), `verify`, `save` (read any version, write `.json` or `.sundayloop`), `convert` (old `.mbg` packages to `.sundayloop`), `presets` (still, limits and comfort for each built-in preset), `randomise` (checked variations as stills and projects), `banding`, `bench`, `gpu`.
+- `npm ci` once; `npm run tauri dev` runs the app with live reloading.
+- `npm run check` type checks; `npm test` runs Vitest (a few seconds, no GPU); `cargo test --lib --manifest-path src-tauri/Cargo.toml` the Rust tests (cargo is in `~/.cargo/bin`).
+- `npx tauri build --target universal-apple-darwin --bundles app` builds the universal Mac app. `scripts/build-windows.sh` cross-builds for Windows on a Mac and makes the Windows check kits; installers come from CI on Windows.
+- **Check mode** runs anything that needs the GPU, inside the app, set by environment variables (`SUNDAYLOOPS_RUN=parity|loop|bench|hash|checks|randomise|export|editor|files`, `SUNDAYLOOPS_SCENES`, `SUNDAYLOOPS_ARGS`, `SUNDAYLOOPS_RESULTS`, `SUNDAYLOOPS_QUIT`; a check build with `SUNDAYLOOPS_CHECK_BUILD=1`). See `app/README.md`.
+- **The assistant:** `SundayLoops --mcp` is a relay registered with Claude as `sundayloops`. It answers `initialize` and `tools/list` from `src-tauri/assistant-tools.json` (regenerate with `UPDATE_ASSISTANT_TOOLS=1 npx vitest run assistant`; a test fails if it's stale) and passes tool calls to the running app over a Unix-domain socket (`assistant.sock` in the app's data folder; `SUNDAYLOOPS_SOCKET` overrides), opening the app if needed. The tools describe layer types from their declarations, so new types and settings need no changes there. Every change is checked with limits and comfort and refused with the reasons; locked layers are left alone; each change is one named undo step.
 
 ## How looping works
 
 - **Every frame is a pure function of the project and a phase from 0 to 1.** Nothing accumulates between frames, and phase 1 must equal phase 0. Frame `i` of `N` renders phase `i / N`; frame `N` is never encoded.
-- **Loop styles:** continuous (a whole number of cycles per loop), there-and-back (whole round trips) wander (noise sampled around a circle in two extra dimensions, so it fits any length) and lifetimes (particles that live a whole number of lifetimes per loop, so they fit any length).
-- **Loop length** comes from `project.loopPlan()`, the loop solver in `LoopCore/LoopSolver.swift`. Cyclic motion uses the plan's whole cycles, never the layer's raw speed. The project's motion intensity scales every speed setting (within its range): read speeds as they render, through `Project.renderContent` (or `LayerContent.scaledMotion`), not from `layer.content`.
+- **Loop styles:** continuous (a whole number of cycles per loop), wander (noise sampled around a circle in two extra dimensions, so it fits any length) and lifetimes (particles that live a whole number of lifetimes per loop).
+- **Loop length** comes from `loopPlan()` in `src/core/solver.ts`. Cyclic motion uses the plan's whole cycles, never the layer's raw speed. The project's motion intensity scales every speed setting: read speeds as they render (`renderContent` in `src/core/project.ts`), not from the layer's stored values.
 
 ## Adding a layer type
 
-Each layer type is self-contained; adding one doesn't touch any other type or shared code.
+1. **Declare it** in `src/core/data/declarations.json` (`layerTypes`): id (stored in project files: never change it), name, summary (what it looks like, for the AI assistant), role (background, overlay or either), category (the Add menu section), params (id, label, group, `type` with kind and range, default, optional `palette` pick and `visibleWhen`), motion (`style`, its `speed` setting), motionNote, shader entry point, default opacity and blend. Particle types repeat the shared particle settings (copy them from `snow` or `embers`).
+2. **Write its kernel** in `public/shaders/layer-<id>.wgsl` (including `layer.wgsl`), entry point as declared. Its settings struct at `@group(0) @binding(3)` has a member per setting, **named after the setting**: `f32`/`u32`/`i32` for numbers, `u32` for choices (index in the declared list) and toggles, `array<vec4f, n>` plus `<id>Count: u32` for colours (Oklab). Continuous motion gets `loopCycles: f32` (whole cycles, signed); wander gets `wanderRadius: f32`; lifetimes motion gets its speed setting as an ordinary member. The renderer fills the struct by name (`src/render/wgsl.ts`).
+3. **Images** are `texture_2d<f32>` bindings **named after the setting**, with `imageSampler`; `mipBlend` is for `sample_clamp_to_zero`. Particles: build on `particles.wgsl` (fill a `ParticleField`, supply `particle_coverage`; overload the shade as `layer-sprites.wgsl` does for own colours). **Positions:** settings `x` (0 to 1 from the left) and `y` (0 to 1 up from the bottom), turned into frame coordinates with `setting_pos` (`common.wgsl`); sizes in frame heights.
+4. **Test it:** `tests/shaders.test.ts` checks the declaration against the kernel. Then the loop check in check mode across loop styles, durations, seeds and frame rates, and a look at stills. New types have no Metal reference, so parity doesn't apply to them.
 
-1. **Declare it** in `Sources/LoopCore/LayerTypes/<Name>.swift` as `extension LayerType { public static let <name> = LayerType(...) }`: id (stored in project files: never change it), name, summary (what it looks like, for the AI assistant), role (background, overlay or either), category (the Add Layer menu section: colour, light, particles or images), settings (`ParamSpec`: id, label, kind, default, group, optional `visibleWhen`), motion (`MotionSpec`), shader name, default opacity and blend mode. Add it to `LayerTypes.all` in `LayerType.swift`.
-2. **Write its kernel** in `Sources/LoopRender/Shaders/layer-<id>.metal`, including `Layer.h`. Its `[[buffer(1)]]` struct has a member per setting, **named after the setting**: `float`/`int`/`uint` for numbers, `uint` for choices (index in the declared list) and toggles, `float4 <id>[n]` plus `uint <id>Count` for colours (Oklab). Continuous motion gets `float loopCycles` (whole cycles per loop, signed); wander gets `float wanderRadius`; lifetimes motion gets its speed setting as an ordinary member. The renderer fills the struct by name from Metal's reflection data, so there's no Swift copy to keep in step.
-3. **Test it:** `layerTypesMatchTheirShaders` checks every setting reaches the shader and every member is filled. Add loop and continuity tests across loop styles, durations, seeds and frame rates (see `LoopRenderTests`).
-
-**Particles:** a particle type builds on the particle core in `Shaders/Particles.h` (stateless particles on depth planes, found through a grid; flow, lifetimes, drift, sway, twinkle) and the shared settings in `LoopCore/Particles.swift`. Its kernel fills a `ParticleField` and supplies the particle's shape. See `layer-snow.metal` (flow) and `layer-embers.metal` (lifetimes). Particles take the layer's colours; to give them their own (as sprites do from an image), overload `particle_shade` for the shape, as `layer-sprites.metal` does. In shaders, do whole-number arithmetic (life counts, wrap counts) with integers: fast maths can make `7.0 / 7.0` come out just under 1.
-
-**Images:** any type can have image settings (`ParamKind.image`). The value is a file name in the project's `assets/` folder (`ImageAssets` imports and scales them down). An image isn't a struct member: the kernel takes it as a `texture2d<float, access::sample>` argument **named after the setting**, at index 2 or above. The renderer loads, caches and mipmaps it and binds it by name (`ImageTextures`); a missing image gets a dark grey placeholder. The renderer's `assetFolder` must be set to the project's assets.
-
-**Positions** are the same in every type: settings `x` (0 to 1 across from the left) and `y` (0 to 1 up from the bottom), with ranges past 0 to 1 where a point can sit off the frame. In the kernel, `setting_pos(m.x, m.y, u.size)` (in `Common.h`) turns them into `frame_pos` coordinates. Sizes and distances stay in frame heights.
-
-Colours settings can follow the project palette (stored as `"palette"`): give each one a `palette:` pick (`PalettePick`: darkest, lightest, all, dark and light, accent) for the colours that suit it. The renderer fills them in before packing, so kernels never see the difference.
-
-Randomise (`LoopCore/Randomiser.swift`) also works from the declaration: numbers move within their range (a `%.0f` format marks a count, kept whole), the motion speed scales rather than shifts (so 0 stays still), and bold may change choices. `SafeRandomiser` (LoopRender) keeps only variations that pass `Limits` and `ComfortCheck`. Built-in presets are in `LoopCore/Presets.swift`, made from layer types and palettes; each must pass the limits, comfort and loop checks (`PresetRenderTests`, or `looptool presets`).
-
-The settings panel is generated from the declaration. Settings are stored by name, and missing ones take their defaults, so adding a setting to an existing type doesn't need a format upgrade. Renaming or removing one does.
+Settings are stored by name and missing ones take their defaults, so adding a setting needs no format upgrade; renaming or removing one does. Randomise, the inspector and the assistant's tools work from the declaration. Built-in presets (`presets.json`) must pass limits, comfort and loop checks.
 
 ## Rules that are easy to break
 
-- **Use integer hashing for randomness, never `sin()`-based hashes.** These can differ between GPUs, so the same project could look different on two Macs. The CPU and GPU hashes must match (a test checks this).
-- **Select the discrete GPU** on Macs that have two; integrated GPUs are much slower.
-- **Every layer type needs passing loop and continuity tests** before it counts as done.
-- **Changing the project format means a new version number and an upgrade** in `ProjectFile`, with a test that the old version loads.
-- **Export is H.264 via Apple's hardware encoder,** always with a bitrate limit (see `ExportSettings.swift`). Keep the encoder primer (the loop's last second is encoded before frame 0 and dropped) and the static 3-pixel grain dither: both fix measured problems, a quality pulse at the loop point and banding in dark gradients.
+- **Use integer hashing for randomness, never `sin()`-based hashes** (they differ between GPUs). The CPU (`src/core/hash.ts`) and GPU (`common.wgsl`) hashes must match; check mode's `hash` run checks it.
+- **The discrete GPU:** WebView2 uses the integrated one unless asked; the app asks by default (`SUNDAYLOOPS_GPU=low|system` to override).
+- **Every layer type needs passing loop and continuity checks** before it counts as done.
+- **Changing the project format means a new version number and an upgrade** in `src/core/file.ts`, with a test that the old version loads (`tests/old`). Projects are one `.sundayloop` file (a zip); don't bring back folder packages.
+- **The frozen Swift answers** (`tests/reference`, `tests/old`, the parity corpus) only change for a deliberate change in behaviour, and the commit says why.
+- **Export is hardware H.264 through WebCodecs, always with a bitrate limit** (`src/export/rate.ts`, per platform). Keep the encoder primer (the loop's last second is encoded first and dropped) and the static 3-pixel grain dither: both fix measured problems, a quality pulse at the loop point and banding in dark gradients.
+- **The page must not feel like a browser:** no browser keys, menus, selection or zoom.
 - **Don't modify the source images in `branding/`.** Derive new files from them instead.
-- **Final checks are by eye** in the presentation software. Say what you verified yourself and what needs a person to look.
+- **Final checks are by eye** in the presentation software, on the Mac and Windows. Say what you verified yourself and what needs a person to look.
