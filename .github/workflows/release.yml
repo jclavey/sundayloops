@@ -81,6 +81,7 @@ jobs:
     defaults:
       run:
         working-directory: app
+        shell: bash   # a job's defaults replace the workflow's, so bash again (Windows would use PowerShell)
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
