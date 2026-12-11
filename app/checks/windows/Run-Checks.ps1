@@ -10,7 +10,8 @@
 #
 # -Gpu high, low or both (default both); -Quick runs only the GPU check;
 # -Renderer runs only the GPU check and the renderer checks (parity with the
-# Mac's Metal frames and loops, over the corpus in scenes\; about 5 minutes);
+# Mac's Metal frames and loops, over the corpus in scenes\, then the same
+# against the Mac's own WebGPU frames in references\; about 10 minutes);
 # -Checks runs only the GPU check and milestone S phase 2's checks (limits,
 # brightness and flashing, loop and motion against the Mac's figures for each
 # scene, then Randomise timed; about 10 minutes); -Export runs only the GPU
@@ -115,6 +116,10 @@ foreach ($g in @("high", "low")) {
 $scenes = Join-Path $here "scenes"
 if (-not $Quick -and -not $Export -and -not $Interface -and -not (Test-Path (Join-Path $scenes "scenes.json"))) { throw "Can't find $scenes\scenes.json. Unzip the whole folder first." }
 
+# The reference corpus (the app's own frames on the Mac), if the kit has it.
+$references = Join-Path $here "references"
+$hasReferences = Test-Path (Join-Path $references "scenes.json")
+
 if (-not $Quick) {
     $gpus = if ($Gpu -eq "both") { @("high", "low") } else { @($Gpu) }
     $projects = Join-Path $appDir "projects"
@@ -144,11 +149,18 @@ if (-not $Quick) {
         }
         if ($Checks) {
             Run-App "$g-checks" $dir @{ SUNDAYLOOPS_RUN = "checks,randomise"; SUNDAYLOOPS_ARGS = "scenes=$(Url $scenes)"; SUNDAYLOOPS_GPU = $g } 30
+            if ($hasReferences) {
+                Run-App "$g-checks-references" $dir @{ SUNDAYLOOPS_RUN = "checks"; SUNDAYLOOPS_ARGS = "scenes=$(Url $references)&corpus=references"; SUNDAYLOOPS_GPU = $g } 30
+            }
             continue
         }
         # Step 1: the renderer against the Mac's Metal frames, every layer type, preset, blend mode
         # and grade (failing frames saved as pictures), then every scene's loop.
         Run-App "$g-renderer" $dir @{ SUNDAYLOOPS_RUN = "match,loops"; SUNDAYLOOPS_ARGS = "scenes=$(Url $scenes)&pictures=1"; SUNDAYLOOPS_GPU = $g } 30
+        # And against the app's own frames on the Mac (the reference corpus, which has the newer layer types too).
+        if ($hasReferences) {
+            Run-App "$g-references" $dir @{ SUNDAYLOOPS_RUN = "match,loops"; SUNDAYLOOPS_ARGS = "scenes=$(Url $references)&corpus=references&pictures=1"; SUNDAYLOOPS_GPU = $g } 30
+        }
         if ($Renderer) { continue }
         Run-App "$g-speed" $dir @{ SUNDAYLOOPS_RUN = "bench,readback,preview"; SUNDAYLOOPS_SCENES = "gradient-snow,heavy"; SUNDAYLOOPS_GPU = $g }
         # Step 3: scripted slider drags in the editor at 540p and 1080p.
@@ -177,6 +189,14 @@ foreach ($f in Get-ChildItem $out -Recurse -Filter "*-match.json") {
 foreach ($f in Get-ChildItem $out -Recurse -Filter "*-loops.json") {
     $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
     Say ("{0}: {1} of {2} scenes loop" -f $f.Directory.Name, ($r.scenes - $r.failed.Count), $r.scenes)
+}
+foreach ($f in Get-ChildItem $out -Recurse -Filter "*-match-references.json") {
+    $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
+    Say ("{0}: {1} of {2} scenes match the Mac's own references" -f $f.Directory.Name, ($r.scenes - $r.failed.Count), $r.scenes)
+}
+foreach ($f in Get-ChildItem $out -Recurse -Filter "*-loops-references.json") {
+    $r = Get-Content $f.FullName -Raw | ConvertFrom-Json
+    Say ("{0}: {1} of {2} reference scenes loop" -f $f.Directory.Name, ($r.scenes - $r.failed.Count), $r.scenes)
 }
 foreach ($f in Get-ChildItem $out -Recurse -Filter "*-export.json") {
     $r = Get-Content $f.FullName -Raw | ConvertFrom-Json

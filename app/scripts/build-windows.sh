@@ -3,7 +3,8 @@
 # cargo-xwin with the MSVC target and LLVM's linker and resource compiler) and
 # puts the app (a plain folder: the .exe and the example projects, no
 # installer), Run-Checks.ps1, README.txt, the files check's inputs and the
-# parity corpus (checks/scenes, not in git: see src/checks/corpus.ts) in
+# parity corpus (checks/scenes, not in git: see src/checks/corpus.ts) and
+# the reference corpus (checks/references: src/checks/record.ts) in
 # dist-windows/, zipped, to copy to a Windows PC. Windows 11 has WebView2.
 # It's a check build: it includes the renderer checks' scenes (trimmed to
 # the ones the Windows checks use). Installers come from CI on Windows.
@@ -68,6 +69,12 @@ elif [ -z "$focus" ]; then
   # The parity corpus: the projects, their images and Metal's frames (read from disk, not bundled).
   cp checks/scenes/scenes.json "$out/scenes/"
   rsync -a --exclude .DS_Store "${corpus[@]}" "$out/scenes/"
+  # The reference corpus (the app's own frames on this Mac: scripts/record-references.sh), if recorded.
+  if [ -f checks/references/scenes.json ]; then
+    rsync -a --exclude .DS_Store --exclude .images checks/references/ "$out/references/"
+  else
+    echo "Note: no reference corpus in checks/references (scripts/record-references.sh): the kit checks only against Metal." >&2
+  fi
 else
   # Only the scenes named, and a list of just those.
   python3 - "$focus" "$out/scenes" <<'PY'

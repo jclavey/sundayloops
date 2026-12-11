@@ -61,6 +61,21 @@
     if (!cfg.run) { say("Nothing to run: set SUNDAYLOOPS_RUN (and SUNDAYLOOPS_SCENES)."); return; }
     const q = new URLSearchParams(cfg.args);
     const tests = cfg.run.split(",");
+    // corpus=<name>: names the corpus checks' results (match-references.json), so runs on the Metal
+    // corpus and the reference corpus don't overwrite each other's.
+    const corpusTag = q.get("corpus") ? `-${q.get("corpus")}` : "";
+    const list = (k: string) => (q.get(k) ? q.get(k)!.split(",").filter(Boolean) : []);
+    const saveBytes = async (name: string, bytes: ArrayBuffer) => {
+      await invoke("save_result_bytes", bytes, { headers: { name: encodeURIComponent(`${prefix}-${name}`) } });
+    };
+    // Milestone 5: records the reference corpus (src/checks/record.ts): out=, images=, examples=, replace=, commit=.
+    if (tests.includes("record")) {
+      const { record } = await import("./checks/record");
+      const result = await record({ out: q.get("out") ?? "", images: q.get("images") ?? "", examples: list("examples"),
+        replace: list("replace"), only: cfg.scenes ? cfg.scenes.split(",") : [], commit: q.get("commit") ?? "",
+        allSheets: q.get("sheets") === "all" }, say, saveBytes);
+      await save("record.json", { shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
+    }
     // The corpus checks run once over every scene (or those whose names contain one of SUNDAYLOOPS_SCENES).
     for (const t of tests.filter((t) => t === "match" || t === "loops")) {
       const filter = cfg.scenes ? cfg.scenes.split(",") : [];
@@ -69,15 +84,15 @@
         await invoke("save_result_bytes", await png.arrayBuffer(), { headers: { name: encodeURIComponent(`${prefix}-${name}`) } });
       } : null;
       const result = await runCorpus(t as "match" | "loops", q.get("scenes") ?? "", filter, say, picture);
-      await save(`${t}.json`, { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
+      await save(`${t}${corpusTag}.json`, { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
       say(`${t}: ${result.scenes - result.failed.length} of ${result.scenes} pass${result.failed.length ? `; failed: ${result.failed.join(", ")}` : ""}`);
     }
     // Milestone S phase 2: the checks against Swift's figures, and Randomise's speed.
     if (tests.includes("checks")) {
       const { runChecks } = await import("./checks/phase2");
       const result = await runChecks(q.get("scenes") ?? "", cfg.scenes ? cfg.scenes.split(",") : [], say);
-      await save("checks.json", { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
-      say(`checks: ${result.scenes - result.failed.length} of ${result.scenes} agree with Swift${result.failed.length ? `; not: ${result.failed.join(", ")}` : ""}`);
+      await save(`checks${corpusTag}.json`, { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), ...result });
+      say(`checks: ${result.scenes - result.failed.length} of ${result.scenes} agree with the corpus${result.failed.length ? `; not: ${result.failed.join(", ")}` : ""}`);
     }
     if (tests.includes("randomise")) {
       const { runRandomise } = await import("./checks/phase2");
@@ -96,7 +111,7 @@
       say(`mips: ${levels.length} levels saved`);
     }
     // The WebGPU spike's checks, per scene (its own renderer and scenes).
-    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise"].includes(t));
+    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record"].includes(t));
     if (spikeTests.length) {
       for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
         for (const t of spikeTests) await runOne(t, sc, q);
