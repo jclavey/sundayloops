@@ -11,7 +11,7 @@
 //              own time and frame count, to judge whether it's quick enough.
 
 import { comfortCheck, comfortPasses, type ComfortResult } from "./comfort";
-import { Corpus } from "./corpus";
+import { Corpus, notComparable } from "./corpus";
 import { loopCheck, loopCheckPasses, type LoopResult } from "./loopCheck";
 import { isStill, isVerySlow, measureMotion, motionSummary, travels, type MotionResult } from "./motion";
 import { safeVariations } from "./safeRandomiser";
@@ -47,6 +47,8 @@ export async function runChecks(dir: string, filter: string[], say: (s: string) 
   for (const s of scenes) {
     const swift = (s as unknown as { checks?: SwiftChecks }).checks;
     const r: Record<string, unknown> = { scene: s.name };
+    const skip = notComparable(s);
+    if (skip) { results.push({ ...r, ok: true, skipped: skip } as Record<string, unknown>); say(`checks ${s.name}: skipped (${skip})`); continue; }
     try {
       if (!swift) throw new Error("no Swift checks in scenes.json: the parity corpus is older than phase 2: make it again from the tag swift-final");
       const p = await corpus.project(s.name);
@@ -98,7 +100,8 @@ export async function runChecks(dir: string, filter: string[], say: (s: string) 
   }
   renderer.release();
   const failed = results.filter((r) => !r.ok).map((r) => r.scene as string);
-  return { test: "checks", scenes: results.length, failed, ok: failed.length === 0, bounds, results };
+  const skipped = results.filter((r) => r.skipped).map((r) => r.scene as string);
+  return { test: "checks", scenes: results.length, failed, skipped, ok: failed.length === 0, bounds, results };
 }
 
 /** Times safe Randomise (6 variations, as the app's grid) on presets, at each strength. */

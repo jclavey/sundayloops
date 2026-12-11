@@ -11,6 +11,7 @@ import { layerTypes } from "../src/core/declarations";
 import { decodeProject } from "../src/core/file";
 import type { Project } from "../src/core/project";
 import { referenceScenes, timed, timings } from "../src/checks/referenceScenes";
+import { continuityPasses, flickers, loopCheckPasses } from "../src/checks/loopCheck";
 
 const repo = join(__dirname, "..", "..");
 const examples = readdirSync(join(repo, "Examples")).filter((f) => f.endsWith(".json"))
@@ -64,5 +65,24 @@ describe("reference scenes", () => {
       expect(comparable(s.name, mine.project), s.name).toEqual(comparable(s.name, theirs));
       expect(mine.phases, s.name).toEqual(s.phases);
     }
+  });
+});
+
+describe("flicker in the loop check", () => {
+  const glow = scenes.find((s) => s.name === "type-glow-default")!.project;
+  const still = scenes.find((s) => s.name === "type-glow-still")!.project;
+  const rays = scenes.find((s) => s.name === "type-rays-default")!.project;
+  const r = { seamError: 0, joinStep: 1e-4, typicalStep: 3e-4, twoFrameRatio: 2.2, loopChange: 1e-3 };
+
+  test("a showing, moving flicker layer exempts the step ratios; nothing else does", () => {
+    expect(flickers(glow)).toBe(true);
+    expect(flickers(still)).toBe(false);
+    expect(flickers(rays)).toBe(false);
+    expect(flickers({ ...glow, layers: glow.layers.map((l, i) => (i === 1 ? { ...l, isVisible: false } : l)) })).toBe(false);
+    expect(flickers({ ...glow, loop: { ...glow.loop, motionIntensity: 0 } })).toBe(false);
+    expect(continuityPasses(r)).toBe(false);
+    expect(continuityPasses({ ...r, flicker: true })).toBe(true);
+    // The loop itself is still judged.
+    expect(loopCheckPasses({ ...r, flicker: true, seamError: 0.01 })).toBe(false);
   });
 });

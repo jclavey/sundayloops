@@ -17,7 +17,8 @@
 
 import { decodeProject } from "../core/file";
 import { buildScene } from "../core/scene";
-import { loopPlan } from "../core/solver";
+import { loopPlan, minDuration } from "../core/solver";
+import { flickers } from "./loopCheck";
 import { Renderer } from "../render/renderer";
 import { httpAssets, tauri, type AssetSource } from "../files/assets";
 
@@ -102,8 +103,15 @@ async function png(w: number, h: number, value: (i: number, c: number) => number
  */
 export const IMAGE_BOUND = { max: 16, p999: 4, mean: 0.1 };
 
+/** Why a scene can't be compared with the frames and figures recorded for it, if it can't:
+ *  Swift's corpus has loops under the 10 s minimum (since milestone 5), which now plan as 10 s. */
+export const notComparable = (s: CorpusScene) =>
+  s.duration < minDuration - 1e-9 ? `its ${s.duration}s loop is under the ${minDuration}s minimum, so it plans differently now` : undefined;
+
 /** WebGPU against Metal for one scene. With `picture`, failing frames are saved: WebGPU's, Metal's and the difference (×16). */
 export async function match(renderer: Renderer, corpus: Corpus, s: CorpusScene, picture: SavePicture = null) {
+  const skip = notComparable(s);
+  if (skip) return { scene: s.name, ok: true, skipped: skip };
   const { plan, problems, usesImages } = await load(renderer, corpus, s);
   const frames = [];
   for (const phase of s.phases) {
@@ -170,9 +178,11 @@ export async function loops(renderer: Renderer, corpus: Corpus, s: CorpusScene, 
   for (const f of [1, Math.floor(n / 3), Math.floor((2 * n) / 3)]) steps.push(meanCodes(await px(f / n), await px((f - 1) / n)).mean);
   const largest = Math.max(...steps);
   // As expectLoops: the join no bigger than twice the largest other step (with a floor for still layers).
-  const joinOK = join <= 2 * largest + 1e-3;
+  // A flickering layer's steps turn through nothing (see loopCheck.ts), so only phase 1 = phase 0 counts then.
+  const flicker = flickers(await corpus.project(s.name));
+  const joinOK = flicker || join <= 2 * largest + 1e-3;
   return { scene: s.name, ok: ends.max === 0 && joinOK, phase1EqualsPhase0: ends.max === 0, phase1VsPhase0MaxCodes: r3(ends.max),
-           joinStepMeanCodes: r3(join), otherStepsMeanCodes: steps.map(r3), joinOK };
+           joinStepMeanCodes: r3(join), otherStepsMeanCodes: steps.map(r3), joinOK, ...(flicker ? { flicker } : {}) };
 }
 
 /** Runs `test` ("match" or "loops") on every scene; returns the results and a summary. */
@@ -185,10 +195,11 @@ export async function runCorpus(test: "match" | "loops", dir: string, filter: st
     try { r = test === "match" ? await match(renderer, corpus, s, picture) : await loops(renderer, corpus, s); }
     catch (e) { r = { scene: s.name, ok: false, error: String(e) }; }
     results.push(r);
-    say(`${test} ${s.name}: ${r.ok ? "ok" : "FAIL"}${"maxCodes" in r ? ` (max ${r.maxCodes} codes)` : ""}${r.error ? ` ${r.error}` : ""}`);
+    say(`${test} ${s.name}: ${r.skipped ? "skipped" : r.ok ? "ok" : "FAIL"}${"maxCodes" in r ? ` (max ${r.maxCodes} codes)` : ""}${r.error ? ` ${r.error}` : ""}`);
   }
   const images = await renderer.imageDecoding();
   renderer.release();
   const failed = results.filter((r) => !r.ok).map((r) => r.scene);
-  return { test, scenes: results.length, failed, ok: failed.length === 0, images, results };
+  const skipped = results.filter((r) => r.skipped).map((r) => r.scene);
+  return { test, scenes: results.length, failed, skipped, ok: failed.length === 0, images, results };
 }

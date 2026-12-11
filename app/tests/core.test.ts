@@ -3,7 +3,8 @@
 // projects (built-in presets, randomised variations and the examples) with
 // Swift's loop plans and shader values for each, and older-version files
 // (tests/old) with Swift's reading of them. A deliberate change that alters
-// an answer updates the expected file, and says why in the commit.
+// an answer updates the expected file, and says why in the commit, or is
+// allowed for here (the 10 s shortest loop, milestone 5).
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { decodeProject, encodeProject } from "../src/core/file";
 import { layerTypes, findType } from "../src/core/declarations";
 import { addLayer, bitrate, canMove, duplicateLayer, moveLayer, newLayer, newProject, removeLayer, type Project } from "../src/core/project";
-import { loopPlan } from "../src/core/solver";
+import { loopPlan, minDuration } from "../src/core/solver";
 import { buildScene } from "../src/core/scene";
 import { SnapshotUndo } from "../src/core/undo";
 
@@ -71,6 +72,13 @@ describe.each(corpus)("%s", (file) => {
       const plan = loopPlan(p);
       const got = { frameCount: plan.frameCount, cycles: plan.cycles, speedRatios: plan.speedRatios };
       const want = { frameCount: e.frameCount, cycles: e.cycles, speedRatios: e.speedRatios };
+      // Since milestone 5 the shortest loop is 10 s (Swift's was 1 s): where Swift's
+      // plan was shorter, ours is at least 10 s (exactly 10 s for a shorter locked length).
+      if (e.frameCount / e.fps < minDuration - 1e-9) {
+        expect(plan.duration, `${e.variant} at ${e.fps} fps`).toBeGreaterThanOrEqual(minDuration - 1e-9);
+        if (p.loop.lockedDuration !== undefined) expect(plan.frameCount).toBe(Math.round(minDuration * e.fps));
+        continue;
+      }
       const d = near(got, want, `${e.variant} at ${e.fps} fps`);
       expect(d).toBeUndefined();
     }

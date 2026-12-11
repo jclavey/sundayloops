@@ -276,14 +276,14 @@
         "additionalProperties" : false,
         "properties" : {
           "locked_duration" : {
-            "description" : "Fix the loop to this many seconds (1 to 60); null to unlock",
+            "description" : "Fix the loop to this many seconds (10 to 60); null to unlock",
             "type" : [
               "number",
               "null"
             ]
           },
           "max_duration" : {
-            "description" : "Keep the loop at or under this many seconds (1 to 60); null for no maximum",
+            "description" : "Keep the loop at or under this many seconds (10 to 60); null for no maximum",
             "type" : [
               "number",
               "null"

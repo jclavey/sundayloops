@@ -2593,6 +2593,226 @@
       "role" : "overlay",
       "shader" : "layer_picture",
       "summary" : "An image over the background, keeping its transparency: a logo, hand lettering, a sprig of holly, or full-frame artwork such as a border. Placed by position, size and rotation, or filling the frame; can gently bob, drift, pulse, rock, or breathe (fade softly down and back up, without moving: suits a glowing star or a logo)."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "glow",
+      "motion" : {
+        "flicker" : true,
+        "noun" : "flicker",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Each light flickers gently and irregularly on its own, from a few slow waves that each fit the loop a whole number of times.",
+      "name" : "Glow",
+      "params" : [
+        {
+          "default" : "single",
+          "group" : "Arrangement",
+          "id" : "arrangement",
+          "label" : "Arrangement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "single",
+                "label" : "Single"
+              },
+              {
+                "id" : "row",
+                "label" : "Row"
+              },
+              {
+                "id" : "curve",
+                "label" : "Curve"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Arrangement",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Arrangement",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Arrangement",
+          "id" : "x2",
+          "label" : "End across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "row",
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Arrangement",
+          "id" : "y2",
+          "label" : "End up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "row",
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : 5,
+          "group" : "Arrangement",
+          "id" : "count",
+          "label" : "Lights",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 2
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "row",
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : 0.12,
+          "group" : "Arrangement",
+          "id" : "sag",
+          "label" : "Sag",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.5,
+            "min" : -0.5
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : [
+            "#FFD9A0",
+            "#FFB46B"
+          ],
+          "group" : "Light",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.025000000000000001,
+          "group" : "Light",
+          "id" : "size",
+          "label" : "Core size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.20000000000000001,
+            "min" : 0.0040000000000000001
+          }
+        },
+        {
+          "default" : 5,
+          "group" : "Light",
+          "id" : "halo",
+          "label" : "Halo size",
+          "type" : {
+            "format" : "%.1f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 1.5
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Light",
+          "id" : "intensity",
+          "label" : "Intensity",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.25,
+          "group" : "Motion: flicker",
+          "id" : "flicker",
+          "label" : "Flicker",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.59999999999999998,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 40,
+          "group" : "Motion: flicker",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.0f\/min",
+            "kind" : "number",
+            "max" : 150,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_glow",
+      "summary" : "Soft points of light: a bright core in a wider halo, like a candle's glow, the light behind a star or a lit window. One light, or several in a row or along a sagging curve (a row of candle halos), each flickering gently on its own."
     }
   ],
   "limits" : {

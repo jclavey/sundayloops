@@ -24,8 +24,9 @@ import { builtInPresets, projectFrom } from "../core/presets";
 
 export interface ReferenceScene { name: string; project: Project; phases: number[] }
 
-/** Loop lengths and frame rates the type and blend scenes are spread over (as Swift's corpus). */
-export const timings: readonly [number, number][] = [[10, 30], [17.3, 60], [5.5, 24], [60, 25], [20, 50]];
+/** Loop lengths and frame rates the type and blend scenes are spread over: Swift's corpus's, but
+ *  12.5 s for its 5.5 s, under the 10 s shortest loop since milestone 5. */
+export const timings: readonly [number, number][] = [[10, 30], [17.3, 60], [12.5, 24], [60, 25], [20, 50]];
 
 /** The test images each scene may use (scripts/record-references.sh makes them from checks/windows/filecheck). */
 export const testImages = { photo: "photo.png", alpha: "alpha.png" };

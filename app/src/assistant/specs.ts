@@ -8,6 +8,7 @@ import { blendModes } from "../core/declarations";
 import { schemes } from "../core/palettes";
 import { frameRates, resolutionSize, type Resolution } from "../core/project";
 import { strengths } from "../core/randomiser";
+import { maxDurationLimit, minDuration } from "../core/solver";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
@@ -116,8 +117,8 @@ export const tools: readonly ToolSpec[] = [
   spec("set_loop", "Loop length and motion settings. By default the loop solver picks a length near the variety's target (shorter 10s, balanced 20s, longer 30s) that fits every layer's speed. A maximum length keeps it at or under that many seconds; locking the length fixes it exactly (and wins over a maximum). Both adjust speeds to fit where needed. Motion intensity scales every layer's speed.",
     schema({
       variety: { type: "string", enum: [...varieties] },
-      locked_duration: { type: ["number", "null"], description: "Fix the loop to this many seconds (1 to 60); null to unlock" },
-      max_duration: { type: ["number", "null"], description: "Keep the loop at or under this many seconds (1 to 60); null for no maximum" },
+      locked_duration: { type: ["number", "null"], description: `Fix the loop to this many seconds (${minDuration} to ${maxDurationLimit}); null to unlock` },
+      max_duration: { type: ["number", "null"], description: `Keep the loop at or under this many seconds (${minDuration} to ${maxDurationLimit}); null for no maximum` },
       motion_intensity: { type: "number", description: "Scales every layer's speed, 0 (as still as each layer allows) to 2 (livelier); 1 is as set. Each layer stays within its own speed range." },
     })),
   spec("set_export", "Export settings: resolution, frame rate and quality (bitrate).",

@@ -1051,6 +1051,7 @@ function splitProblems(c: ComfortResult): [string | undefined, string | undefine
 export function describe(r: LoopResult): string {
   if (!loopPasses(r)) return `FAILS: the end doesn't match the start (difference ${r.seamError.toExponential(2).replace(/e([+-])(\d)$/, "e$10$2")})`;
   if (!continuityPasses(r)) return cformat("FAILS: the motion jumps at the join (step %.2f× the usual)", stepRatio(r));
+  if (r.flicker) return "loops (the end matches the start; a flicker's steps at the join aren't judged, since its brightness turns)";
   if (isStillOverLoop(r)) return "loops (still)";
   if (isStill(r)) {
     return cformat("loops; moves very slowly (too little from frame to frame to measure, but the picture changes by %.2f%% of full brightness on average over a quarter or half of the loop)", r.loopChange * 100);

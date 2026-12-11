@@ -152,6 +152,23 @@ Large out-of-focus discs of light that drift and fade in and out. It also has th
 - **Drift**: how far the source or glows wander.
 - **Speed**: how fast they wander.
 
+### Glow
+Soft points of light, a bright core inside a wider halo: a candle's glow, the light behind a star, a lit window.
+- **Arrangement**:
+  - **Single** is one light.
+  - **Row** spaces lights evenly between two points.
+  - **Curve** hangs them between the two points with a dip in the middle, like a string of lights.
+- **Across / Up**: where the light sits, or where a row or curve starts.
+- **End across / End up** (row, curve): where the row or curve ends.
+- **Lights** (row, curve): how many.
+- **Sag** (curve): how far the middle dips. Below zero it arches up instead.
+- **Colours**: the lights take the colours in turn. Each core is whiter than its halo.
+- **Core size**: the size of the bright middle.
+- **Halo size**: how far the soft light spreads, as a multiple of the core.
+- **Intensity**: how bright it all is.
+- **Flicker**: how much each light dims as it flickers. Each light flickers on its own, gently and irregularly.
+- **Speed**: how fast the lights flicker. At 0 they hold steady.
+
 ## Particles
 
 ### Particle settings
