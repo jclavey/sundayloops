@@ -92,3 +92,8 @@ test("the check finds a misspelt member and a setting that doesn't reach the sha
   const code = readFileSync(join(shaders, "layer-snow.wgsl"), "utf8").replace(/\bsway: f32/, "swya: f32");
   expect(problems(type, code)).toEqual(["swya: no setting of that name", "sway: setting doesn't reach the shader"]);
 });
+
+test("a kernel with Windows line endings reads the same", () => {
+  const code = readFileSync(join(shaders, "layer-snow.wgsl"), "utf8").replaceAll("\r\n", "\n");
+  expect(settingsLayout(code.replaceAll("\n", "\r\n"))).toEqual(settingsLayout(code));
+});

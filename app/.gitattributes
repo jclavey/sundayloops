@@ -4,3 +4,6 @@ tests/** -text
 
 # Embedded in the relay and compared with what the tools generate: keep LF on Windows.
 src-tauri/assistant-tools.json -text
+
+# Shaders ship as committed: the same bytes on every platform.
+public/shaders/** text eol=lf

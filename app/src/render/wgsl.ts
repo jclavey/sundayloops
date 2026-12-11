@@ -37,7 +37,7 @@ export function structLayout(source: string, name: string): Layout {
   if (!m) throw new Error(`struct ${name} not found`);
   const members: Member[] = [];
   let offset = 0;
-  for (const raw of m[1].split("\n")) {
+  for (const raw of m[1].split(/\r?\n/)) {  // CRLF too (a Windows checkout)
     const line = raw.replace(/\/\/.*$/, "").trim().replace(/,$/, "");
     if (!line) continue;
     const mm = line.match(/^(\w+)\s*:\s*(.+)$/);
