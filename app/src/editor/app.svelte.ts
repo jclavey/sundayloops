@@ -3,6 +3,7 @@
 // and the file and export work. Components read and change it; the project
 // and undo are the editor's.
 
+import { Updates } from "./updates.svelte";
 import { makeContent } from "../core/content";
 import { findType, type NamedPalette } from "../core/declarations";
 import { layerFrom, type Preset } from "../core/presets";
@@ -41,6 +42,10 @@ export class AppState {
   prompt = $state<{ title: string; detail: string; value: string; done: (name: string) => void } | null>(null);
   /** A warning shown above the window (the slower GPU), not dismissable. */
   gpuWarning = $state("");
+  /** Updates: a newer release, and the result of a check. */
+  readonly updates = new Updates();
+  /** Information to show above the window until dismissed (a setting that applies at the next launch). */
+  notice = $state("");
   /** A problem outside files (an export failing to start, say), dismissable. */
   error = $state("");
 

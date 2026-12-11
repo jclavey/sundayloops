@@ -2,7 +2,7 @@
 
 SundayLoops is an app for the Mac and Windows for making short motion backgrounds that loop seamlessly, for playing behind song lyrics in presentation software such as ProPresenter. You build a design from layers, choose how it moves, and export an mp4 that loops with no visible join.
 
-> **Status: in use, not yet signed.** Version 2 is a rewrite of the original Mac app (Swift and Metal, retired in December 2026) on Tauri, Svelte and WebGPU, so that it runs on Windows too. It does everything the Mac app did, and its pictures match it. Signed downloads and installers are still to come.
+> **Status: in use.** Version 2 is a rewrite of the original Mac app (Swift and Metal, retired in December 2026) on Tauri, Svelte and WebGPU, so that it runs on Windows too. It does everything the Mac app did, and its pictures match it. It isn't signed by Apple or Microsoft yet, so the first launch on each computer needs one extra step (below).
 
 ## What it does
 
@@ -27,10 +27,26 @@ Christmas lighting, more image tools and particle regions; an export queue and b
 
 A design is built up from layers: a background, then effects, light and particles on top. The [layer guide](docs/layers.md) describes each layer type and what its settings change.
 
+## Installing
+
+Download the latest version from the [releases page](https://github.com/jclavey/sundayloops/releases/latest):
+
+- **Mac** (Apple Silicon and Intel): `SundayLoops-<version>-mac.dmg`. Open it and drag SundayLoops to Applications.
+- **Windows** (64-bit): `SundayLoops-<version>-windows-setup.exe`. It installs for your user account, with no administrator needed.
+
+**The first time you open it.** SundayLoops isn't signed by Apple or Microsoft (that costs money each year), so each computer asks once:
+
+- **Mac:** macOS says it can't check SundayLoops for malicious software. Click **Done**, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to SundayLoops, then confirm. (Or, in Terminal, before opening it: `xattr -dr com.apple.quarantine /Applications/SundayLoops.app`.) macOS may also ask again for access to folders such as Documents after an update.
+- **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. If Windows says Smart App Control blocked it, the PC only allows signed apps, and SundayLoops can't be installed on it yet.
+
+**Updates.** SundayLoops checks for a new version when it opens and offers **Restart to Update** (or use **Help › Check for Updates…**). Updates don't need the first-launch step again.
+
+On Windows with two GPUs it uses the faster one; **Help › Graphics** changes that.
+
 ## Requirements
 
 - **Mac:** a recent macOS with WebGPU in its web view (tested on macOS 26, on Intel and Apple Silicon). The app is universal.
-- **Windows:** Windows 10 (version 1803) or later with WebView2, 64-bit (tested on Windows 11 with NVIDIA and Intel graphics). On computers with two GPUs it uses the faster one.
+- **Windows:** Windows 10 (version 1803) or later, 64-bit, with WebView2 (built into Windows 11; the installer fetches it if needed). Tested on Windows 11 with NVIDIA and Intel graphics.
 
 ## Building
 
@@ -46,7 +62,14 @@ npx tauri build --target universal-apple-darwin --bundles app   # universal Mac 
 
 CI (`.github/workflows/app.yml`) runs the checks and tests on the Mac and Windows, and builds the universal Mac app and the Windows installer for pushes to `main`.
 
-Releases are on the [releases page](https://github.com/jclavey/sundayloops/releases). Until the app is signed, macOS blocks it the first time you open it (approve it in **System Settings → Privacy & Security**), and Windows SmartScreen warns before installing.
+### Releasing
+
+1. Set the version everywhere it's kept, and commit: `node app/scripts/set-version.mjs 2.0.1`.
+2. Tag the commit with a message (it becomes the release notes) and push both: `git tag -a v2.0.1 -m "What's new…"`, then `git push origin main v2.0.1`.
+
+The release workflow (`.github/workflows/release.yml`) checks the tag matches the version, builds the Mac disk image and the Windows installer, signs the update files with the updater's key (the `TAURI_SIGNING_PRIVATE_KEY` secrets), and publishes the release with `latest.json`, which installed copies check. A version with a suffix (`2.1.0-beta.1`) becomes a pre-release, which isn't offered as an update. Running the workflow by hand, or a pull request that changes it, builds everything without publishing.
+
+The updater's private key is kept outside the repository (and in the repository's secrets). If it's lost, installed copies can't be updated: they'd need installing again by hand.
 
 The original Swift app is in the git history, at the tag `swift-final`.
 

@@ -33,6 +33,9 @@ Needs Node 22 and Rust (stable), plus Xcode on the Mac.
   `cargo test --lib --manifest-path src-tauri/Cargo.toml` the Rust tests.
 - `npx tauri build --target universal-apple-darwin --bundles app` builds the
   universal Mac app into `src-tauri/target/universal-apple-darwin/release/bundle/macos/`.
+- `node scripts/set-version.mjs <version>` sets the version for a release
+  (see the root README's Releasing); `.github/workflows/release.yml` builds
+  and publishes it when the tag is pushed.
 - `scripts/build-windows.sh` cross-builds for Windows on a Mac (no installer)
   and makes the Windows check kit in `dist-windows/`. Installers are made by CI
   on Windows (`.github/workflows/app.yml`), which also builds the Mac app.

@@ -3,7 +3,7 @@
 // ("Undo Density"); Cut, Copy, Paste and Select All are the system's, for
 // text fields. Names and enabled states follow the window's state.
 
-import type { MenuItem as MenuItemT, Submenu as SubmenuT } from "@tauri-apps/api/menu";
+import type { CheckMenuItem as CheckMenuItemT, MenuItem as MenuItemT, Submenu as SubmenuT } from "@tauri-apps/api/menu";
 import { canBeOverlay, categories, layerTypes } from "../core/declarations";
 import { canMove } from "../core/project";
 import { stem } from "../files/document.svelte";
@@ -13,7 +13,7 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
   if (!("__TAURI_INTERNALS__" in window) || !app.doc) return;
   const doc = app.doc, editor = app.editor;
   const { invoke } = await import("@tauri-apps/api/core");
-  const { Menu, Submenu, MenuItem, PredefinedMenuItem } = await import("@tauri-apps/api/menu");
+  const { Menu, Submenu, MenuItem, CheckMenuItem, PredefinedMenuItem } = await import("@tauri-apps/api/menu");
   const sep = () => PredefinedMenuItem.new({ item: "Separator" });
   const item = (text: string, action: () => void, accelerator?: string) => MenuItem.new({ text, action, accelerator });
 
@@ -78,9 +78,30 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
   ] });
 
   // Help
+  const isWindows = /Win/.test(navigator.platform);
   const help = await Submenu.new({ text: "Help", items: [
     await item("Connect to Claude…", () => (app.showConnect = true)),
+    await item("Check for Updates…", () => void app.updates.check(false)),
+    // Windows: which GPU WebView2 uses (the Mac's WebKit picks the discrete one itself).
+    ...(isWindows ? [await sep(), await graphicsMenu()] : []),
   ] });
+
+  /** Help › Graphics: the GPU setting (shipping.rs), from the next launch. */
+  async function graphicsMenu() {
+    const [current, overridden] = await invoke<[string, boolean]>("gpu_setting");
+    const choices: [string, string][] = [["high", "High Performance GPU"], ["low", "Power Saving GPU"], ["system", "Let Windows Choose"]];
+    const items: CheckMenuItemT[] = [];
+    for (const [id, text] of choices) {
+      items.push(await CheckMenuItem.new({ text, checked: id === current, enabled: !overridden, action: async () => {
+        for (const [i, it] of items.entries()) await it.setChecked(choices[i][0] === id);
+        try {
+          await invoke("set_gpu_setting", { choice: id });
+          app.notice = "The graphics setting applies the next time SundayLoops opens.";
+        } catch (e) { app.error = String(e); }
+      } }));
+    }
+    return Submenu.new({ text: "Graphics", items });
+  }
 
   const menu = await Menu.new({ items: [...(isMac ? [app_] : []), file, edit, layer, help] });
   await menu.setAsAppMenu();

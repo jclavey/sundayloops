@@ -100,6 +100,10 @@
           unlisten.push(await listen<string[]>("files-dropped", (e) => { dropping = false; void dropped(e.payload); }));
           unlisten.push(await win.onDragDropEvent((e) => { dropping = e.payload.type === "enter" || e.payload.type === "over"; }));
           await doc.start();
+          // Files opened from Finder or Explorer: those that started the app, then any later (shipping.rs).
+          unlisten.push(await listen<string[]>("files-opened", (e) => void dropped(e.payload)));
+          const opened = await invoke<string[]>("take_opened_files");
+          if (opened.length) await dropped(opened);
           // AI assistant control: the relay (SundayLoops --mcp) connects once this listens.
           const { startAssistant } = await import("./assistant/appHost");
           app.assistantError = (await startAssistant(app)) ?? "";
@@ -109,6 +113,8 @@
             done();
           }
           if (exportCheck) await runExportCheck(doc);
+          // A quiet look for a newer release (not in check runs, or a developer's build).
+          if (!fileCheck && !exportCheck) void app.updates.check(true);
         } else {
           await editor.open("projects/heavy.json");
         }
@@ -195,6 +201,13 @@
 <div class="window">
   {#if app.gpuWarning}<Banner text={app.gpuWarning} />{/if}
   {#if app.banner}<Banner text={app.banner} dismiss={() => app.dismissBanner()} />{/if}
+  {#if app.updates.text}
+    <Banner text={app.updates.text} icon="info" info
+      action={{ label: "Restart to Update", run: () => void app.updates.install(app.doc ?? null), disabled: app.updates.installing }}
+      dismiss={app.updates.installing ? undefined : () => (app.updates.dismissed = true)} />
+  {/if}
+  {#if app.notice}<Banner text={app.notice} icon="info" info dismiss={() => (app.notice = "")} />{/if}
+  {#if app.updates.note}<Banner text={app.updates.note} icon="info" info dismiss={() => (app.updates.note = "")} />{/if}
   <div class="editor" class:away={!app.hasSession}>
     <Toolbar {app} />
     <div class="columns">

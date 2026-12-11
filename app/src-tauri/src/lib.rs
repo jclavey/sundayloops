@@ -9,7 +9,9 @@
 // app/results when built here, else Documents/SundayLoops Check Results),
 // and the app quits when SUNDAYLOOPS_QUIT is set. On Windows,
 // the app asks WebView2 for the discrete GPU; SUNDAYLOOPS_GPU=low asks for
-// the integrated one, and SUNDAYLOOPS_GPU=system leaves it to Windows.
+// the integrated one, and SUNDAYLOOPS_GPU=system leaves it to Windows (or the
+// GPU setting does: shipping.rs, which also has files opened from Finder or
+// Explorer and updates).
 
 #[cfg(target_os = "macos")]
 mod mac_quit;
@@ -17,6 +19,7 @@ mod assistant;
 mod files;
 mod relay;
 mod scope;
+mod shipping;
 mod socket;
 
 /// `SundayLoops --mcp`: relays MCP between stdin/stdout and the running app (relay.rs).
@@ -163,12 +166,7 @@ fn reveal_file(scope: tauri::State<'_, Scope>, path: String) -> Result<(), Strin
 /// Files dropped on the window: project files, project JSON and images are
 /// allowed (as if picked in a dialog), then handed to the page.
 fn dropped(window: &tauri::Window, paths: &[PathBuf]) {
-    const KINDS: &[&str] = &["sundayloop", "json", "png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"];
-    let scope = window.state::<Scope>();
-    let allowed: Vec<String> = paths.iter()
-        .filter(|p| p.is_file() && p.extension().is_some_and(|e| KINDS.iter().any(|k| e.eq_ignore_ascii_case(k))))
-        .filter_map(|p| scope.allow_picked(p)).map(|p| p.to_string_lossy().into()).collect();
-    let _ = window.emit("files-dropped", allowed);
+    let _ = window.emit("files-dropped", shipping::allow_files(&window.state::<Scope>(), paths));
 }
 
 /// The scope at launch: the app's own folders, the examples, the files picked before, and check mode's paths.
@@ -188,12 +186,31 @@ fn make_scope(app: &tauri::AppHandle) -> Scope {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let checking = !var("SUNDAYLOOPS_RUN").is_empty();
+    #[allow(unused_mut)]
+    let mut builder = tauri::Builder::default();
+    #[cfg(windows)]
+    if !checking {
+        // First, as the plugin asks: a second copy (a file opened from Explorer while the app
+        // is running) hands its files to this one and quits. Check runs may run beside the app.
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            shipping::opened(app, &shipping::file_args(argv.into_iter().skip(1), Path::new(&cwd)));
+        }));
+    }
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(move |app| {
             #[cfg(target_os = "macos")]
             mac_quit::install(app.handle().clone());
             app.manage(make_scope(app.handle()));
+            app.manage(shipping::Pending::new());
+            shipping::opened_early(app.handle());
+            // Windows: a file opened from Explorer is the first argument (the Mac sends RunEvent::Opened).
+            if !checking && !cfg!(target_os = "macos") {
+                let cwd = std::env::current_dir().unwrap_or_default();
+                shipping::opened(app.handle(), &shipping::file_args(std::env::args().skip(1), &cwd));
+            }
             app.manage(std::sync::Arc::new(assistant::Link::default()));
             // The window is made here (create: false in tauri.conf.json) so WebView2 can be given a GPU.
             let config = app.config().app.windows[0].clone();
@@ -205,7 +222,7 @@ pub fn run() {
                 let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection");
                 // The discrete GPU unless asked otherwise: WebView2 otherwise picks the integrated
                 // one, several times slower (PLAN: "pass it by default"). "system" leaves it to Windows.
-                match var("SUNDAYLOOPS_GPU").as_str() {
+                match shipping::gpu_choice(app.handle()).as_str() {
                     "low" => args.push_str(" --force_low_power_gpu"),
                     "system" => {}
                     _ => args.push_str(" --force_high_performance_gpu"),
@@ -224,8 +241,17 @@ pub fn run() {
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
             files::user_folders, files::file_exists, files::trash_file, files::read_thumbnail,
-            assistant::assistant_listen, assistant::assistant_send, assistant::allow_beside, assistant::assistant_path, assistant::assistant_setup, assistant::reveal_claude_config
+            assistant::assistant_listen, assistant::assistant_send, assistant::allow_beside, assistant::assistant_path, assistant::assistant_setup, assistant::reveal_claude_config,
+            shipping::take_opened_files, shipping::update_check, shipping::update_install, shipping::gpu_setting, shipping::set_gpu_setting
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running SundayLoops");
+        .build(tauri::generate_context!())
+        .expect("error while starting SundayLoops");
+    app.run(|_app, _event| {
+        // Files opened from Finder (double-clicked, or dropped on the Dock icon), at launch or later.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = _event {
+            let paths: Vec<PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
+            shipping::opened(_app, &paths);
+        }
+    });
 }

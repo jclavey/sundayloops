@@ -40,7 +40,45 @@
     },
     "category": "Video",
     "copyright": "\u00a9 2026 Jonathan Clavey",
-    "shortDescription": "Seamlessly looping motion backgrounds for song lyrics"
+    "shortDescription": "Seamlessly looping motion backgrounds for song lyrics",
+    "fileAssociations": [
+      {
+        "ext": [
+          "sundayloop"
+        ],
+        "name": "SundayLoops Project",
+        "description": "SundayLoops Project",
+        "role": "Editor",
+        "rank": "Owner",
+        "mimeType": "application/x-sundayloop",
+        "exportedType": {
+          "identifier": "uk.clavey.sundayloops.sundayloop",
+          "conformsTo": [
+            "public.data",
+            "public.content"
+          ]
+        }
+      }
+    ],
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   },
-  "mainBinaryName": "SundayLoops"
+  "mainBinaryName": "SundayLoops",
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBFMjE2MThFN0FFODhFREYKUldUZmp1aDZqbUVoRG1wYlBxb2p3SjloNzhPT0I3VEVmdDUxL3JTRk1sMnhPMS81NEs5K2FEY3cK",
+      "endpoints": [
+        "https://github.com/jclavey/sundayloops/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
 }

@@ -1,0 +1,217 @@
+# Releases: pushing a tag v<version> (the version in tauri.conf.json, package.json
+# and Cargo.toml; set them with `node app/scripts/set-version.mjs <version>`)
+# builds the universal Mac app (a disk image) and the Windows installer, with
+# the updater's files, and publishes them as a GitHub release, with
+# latest.json, which installed copies check for updates. A version with a
+# suffix (2.1.0-beta.1) is published as a pre-release, which the updater
+# doesn't offer.
+#
+# Not signed by Apple or Microsoft (no paid signing for now: see the README's
+# first-launch steps). The updater's own signature uses the key in the
+# TAURI_SIGNING_PRIVATE_KEY secrets.
+#
+# Run by hand (Actions > Release > Run workflow), or for a pull request that
+# changes the release, it builds everything and keeps it as artifacts without
+# publishing: a check that a release would build.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  # A change to the release itself is built (not published) before it's merged.
+  pull_request:
+    paths: [".github/workflows/release.yml", "app/src-tauri/tauri.conf.json", "app/src-tauri/tauri.release.conf.json"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          conf=$(jq -r .version app/src-tauri/tauri.conf.json)
+          pkg=$(jq -r .version app/package.json)
+          cargo=$(sed -n 's/^version = "\(.*\)"/\1/p' app/src-tauri/Cargo.toml | head -1)
+          echo "tauri.conf.json $conf, package.json $pkg, Cargo.toml $cargo"
+          if [ "$conf" != "$pkg" ] || [ "$conf" != "$cargo" ]; then
+            echo "::error::The versions differ: run node app/scripts/set-version.mjs <version>"; exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "v$conf" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME doesn't match the app's version $conf (expected v$conf)"; exit 1
+            fi
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$conf" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mac
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            build: npx tauri build --target universal-apple-darwin --bundles app,dmg --config src-tauri/tauri.release.conf.json
+          - name: windows
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
+            build: npx tauri build --bundles nsis --config src-tauri/tauri.release.conf.json
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          for t in $(echo "${{ matrix.targets }}" | tr ',' ' '); do rustup target add "$t"; done
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: ${{ matrix.build }}
+
+      # Stable names: SundayLoops-<version>-mac.dmg, -mac.app.tar.gz (the update), -windows-setup.exe (both).
+      - name: Collect
+        run: |
+          mkdir -p ../release
+          if [ "${{ matrix.name }}" = mac ]; then
+            b=src-tauri/target/universal-apple-darwin/release/bundle
+            cp "$b"/dmg/*.dmg "../release/SundayLoops-$VERSION-mac.dmg"
+            cp "$b/macos/SundayLoops.app.tar.gz" "../release/SundayLoops-$VERSION-mac.app.tar.gz"
+            cp "$b/macos/SundayLoops.app.tar.gz.sig" "../release/SundayLoops-$VERSION-mac.app.tar.gz.sig"
+          else
+            b=src-tauri/target/release/bundle/nsis
+            exe=$(ls "$b"/*-setup.exe)
+            cp "$exe" "../release/SundayLoops-$VERSION-windows-setup.exe"
+            cp "$exe.sig" "../release/SundayLoops-$VERSION-windows-setup.exe.sig"
+          fi
+          ls -l ../release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.name }}
+          path: release/
+          retention-days: 7
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: v${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
+      # The tag's message is the release notes, followed by the first-launch steps.
+      - name: Notes
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null || true
+          message=$(git for-each-ref "refs/tags/$TAG" --format='%(contents)' | sed '/^-----BEGIN/,$d')
+          [ -n "$message" ] || message="SundayLoops $VERSION"
+          printf '%s\n' "$message" > notes-short.md
+          cat > notes.md <<EOF
+          $message
+
+          ## Download
+
+          - **Mac** (Apple Silicon and Intel): \`SundayLoops-$VERSION-mac.dmg\`. Open it and drag SundayLoops to Applications.
+          - **Windows** (64-bit): \`SundayLoops-$VERSION-windows-setup.exe\`. It installs for your user account only, with no administrator needed.
+
+          Already installed? SundayLoops offers the update itself when it opens (or from Help › Check for Updates…).
+
+          ## The first time you open it
+
+          SundayLoops isn't signed by Apple or Microsoft yet, so each computer asks once:
+
+          - **Mac:** macOS says it can't check SundayLoops for malicious software. Click Done, then open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to SundayLoops.
+          - **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
+          EOF
+          sed -i 's/^          //' notes.md
+          cat notes.md
+
+      - name: latest.json
+        run: |
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG"
+          mac="SundayLoops-$VERSION-mac.app.tar.gz"
+          win="SundayLoops-$VERSION-windows-setup.exe"
+          jq -n --arg v "$VERSION" --rawfile notes notes-short.md --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --rawfile macSig "release/$mac.sig" --rawfile winSig "release/$win.sig" \
+            --arg macUrl "$base/$mac" --arg winUrl "$base/$win" '{
+              version: $v, notes: ($notes | rtrimstr("\n")), pub_date: $date,
+              platforms: {
+                "darwin-aarch64": { signature: $macSig, url: $macUrl },
+                "darwin-x86_64": { signature: $macSig, url: $macUrl },
+                "windows-x86_64": { signature: $winSig, url: $winUrl }
+              }
+            }' > release/latest.json
+          cat release/latest.json
+          ls -l release
+
+      - name: Keep (run by hand)
+        if: needs.version.outputs.publish != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-assembled
+          path: release/
+          retention-days: 7
+
+      - name: Publish
+        if: needs.version.outputs.publish == 'true'
+        run: |
+          pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* --title "SundayLoops $VERSION" --notes-file notes.md --verify-tag $pre
+          fi

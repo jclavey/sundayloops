@@ -25,6 +25,7 @@ tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 trash = { version = "5.4.0", default-features = false, features = ["coinit_apartmentthreaded"] }
+tauri-plugin-updater = "2"
 
 # Small download: the app's own Rust is little, so size over speed costs nothing
 # that shows (the rendering is on the GPU).
@@ -40,5 +41,6 @@ strip = true
 objc2 = "0.6"
 
 [target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance = "2"
 # Already in the tree through Tauri: Winsock's AF_UNIX sockets for the assistant (socket.rs).
 windows-sys = { version = "0.61", features = ["Win32_Networking_WinSock"] }
