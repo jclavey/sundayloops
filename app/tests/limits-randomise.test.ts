@@ -50,6 +50,8 @@ function swiftProblems(ps: SwiftProblem[], project?: Project) {
 }
 /** Swift's answers list the layer types it had; types added since (milestone 5 on) are left out of ours to compare. */
 const swiftTypeCount = 18;
+/** Likewise the presets Swift had: the first 15. */
+const swiftPresetCount = 15;
 const since = layerTypes.slice(swiftTypeCount).map((t) => t.id);
 const withoutNewTypes = (m: string) => since.reduce((s, id) => s.replace(`, ${id}`, ""), m);
 const plain = (ps: LimitProblem[]) => ps.map((p) => ({ ...p, message: withoutNewTypes(p.message) }));
@@ -227,7 +229,8 @@ describe("presets", () => {
         if (s.type.kind === "colors") expect(isLinked(l.content, s.id), `${preset.id} ${l.name} ${s.id}`).toBe(true);
       }
       // The same project as the corpus's copy of it (written by the same Swift run).
-      expect(encodeProject(preset.project)).toBe(read(`preset-${preset.id}.json`));
+      // Swift's presets (the first 15) as Swift wrote them; those added since (milestone 5 on) have no Swift file.
+      if (builtInPresets.indexOf(preset) < swiftPresetCount) expect(encodeProject(preset.project)).toBe(read(`preset-${preset.id}.json`));
     }
   });
 

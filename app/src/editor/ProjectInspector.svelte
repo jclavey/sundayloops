@@ -25,7 +25,7 @@
 
   function presetEntries(): MenuEntry[] {
     const out: MenuEntry[] = [];
-    for (const group of ["General", "Church seasons"]) {
+    for (const group of new Set(builtInPalettes.map((x) => x.group))) {
       out.push({ heading: group }, ...builtInPalettes.filter((x) => x.group === group).map((x) => ({ label: x.name, action: () => setPalette(x.colors, `Palette: ${x.name}`) })));
     }
     if (app.userPalettes.length) {

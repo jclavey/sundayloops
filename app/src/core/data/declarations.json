@@ -3463,11 +3463,60 @@
       "group" : "Church seasons",
       "id" : "ordinary",
       "name" : "Ordinary Time"
+    },
+    {
+      "colors" : [
+        "#05040F",
+        "#140A2E",
+        "#2E1660",
+        "#FF3DA8",
+        "#3DE0FF"
+      ],
+      "group" : "Modern",
+      "id" : "neon",
+      "name" : "Neon"
+    },
+    {
+      "colors" : [
+        "#02060F",
+        "#0A1A3A",
+        "#123C8C",
+        "#3D8BFF",
+        "#7CF0FF"
+      ],
+      "group" : "Modern",
+      "id" : "electric",
+      "name" : "Electric"
+    },
+    {
+      "colors" : [
+        "#0C0510",
+        "#2A0B26",
+        "#6E1A45",
+        "#FF7A4D",
+        "#FFD07A"
+      ],
+      "group" : "Modern",
+      "id" : "sunrise",
+      "name" : "Sunrise"
+    },
+    {
+      "colors" : [
+        "#03100E",
+        "#082A26",
+        "#0E5A50",
+        "#5EEAD4",
+        "#D9F99D"
+      ],
+      "group" : "Modern",
+      "id" : "citrus",
+      "name" : "Citrus"
     }
   ],
   "presetGroups" : [
     "General",
-    "Church seasons"
+    "Church seasons",
+    "Modern"
   ],
   "standardPalette" : "midnight-gold"
 }

@@ -55,17 +55,33 @@ fn shapes_polygon(p: vec2f, r: f32, n: f32) -> f32 {
     return length(q) * sign(q.x);
 }
 
-fn shapes_box(p: vec2f, half: vec2f) -> f32 {
-    let d = abs(p) - half;
-    return length(max(d, vec2f(0.0))) + min(max(d.x, d.y), 0.0);
-}
-
-// A Latin cross whose top, bottom and arms reach r from the centre of its upright.
+// Signed distance to a Latin cross whose top, bottom and arms reach r from the
+// centre of its upright: exact, from its 12-sided outline (Inigo Quilez's
+// polygon distance). A union of two boxes was wrong inside, where they overlap,
+// which showed in the glow as creases and a dark T.
 fn shapes_cross(p: vec2f, r: f32) -> f32 {
     let w = 0.2 * r;
-    let upright = shapes_box(p, vec2f(w, r));
-    let arm = shapes_box(p - vec2f(0.0, 0.3 * r), vec2f(0.62 * r, w));
-    return min(upright, arm);
+    let a = 0.62 * r;
+    let lo = 0.1 * r;
+    let hi = 0.5 * r;
+    var v = array<vec2f, 12>(
+        vec2f(w, -r), vec2f(w, lo), vec2f(a, lo), vec2f(a, hi), vec2f(w, hi), vec2f(w, r),
+        vec2f(-w, r), vec2f(-w, hi), vec2f(-a, hi), vec2f(-a, lo), vec2f(-w, lo), vec2f(-w, -r));
+    var d = dot(p - v[0], p - v[0]);
+    var s = 1.0;
+    var j = 11u;
+    for (var i = 0u; i < 12u; i++) {
+        let e = v[j] - v[i];
+        let q = p - v[i];
+        let b = q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0);
+        d = min(d, dot(b, b));
+        let c1 = p.y >= v[i].y;
+        let c2 = p.y < v[j].y;
+        let c3 = e.x * q.y > e.y * q.x;
+        if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) { s = -s; }
+        j = i;
+    }
+    return s * sqrt(d);
 }
 
 // Signed distance to the shape of radius r (negative inside), frame heights.

@@ -419,7 +419,7 @@ describe("assistant tools", () => {
     expect(r.isError, textOf(r)).toBe(false);
     expect(project().palette).toEqual(randomPalette(7, "triadic"));
     expect((await call("set_palette", { colors: ["#000000", "#111111", "#222222"] })).isError).toBe(false);
-    for (const [args, expected] of [[{ colors: ["#000000"] }, "3 to 5"], [{ preset: "neon" }, "advent"],
+    for (const [args, expected] of [[{ colors: ["#000000"] }, "3 to 5"], [{ preset: "tartan" }, "advent"],
       [{ preset: "advent", colors: ["#000000"] }, "exactly one"], [{}, "exactly one"], [{ random: { scheme: "clashing" } }, "triadic"]] as [Record<string, unknown>, string][]) {
       const bad = await call("set_palette", args);
       expect(bad.isError && textOf(bad).includes(expected), `${JSON.stringify(args)}: ${textOf(bad)}`).toBe(true);
