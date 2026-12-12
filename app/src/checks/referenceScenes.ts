@@ -12,7 +12,8 @@
 //   blend-<mode>         rays over morphing colour, each blend mode       0.37
 //   grade-<name>         the grade, one setting at a time                 0.37
 //   combo-<name>         settings that only show together (dashed rings
-//                        turning, nested shapes filled and breathing)      0.37
+//                        turning, nested shapes filled and breathing,
+//                        a flat grid, triangles shifting)                0.37
 //
 // Unlike Swift's corpus, a type scene's loop length and frame rate are chosen
 // from its name rather than in turn, so adding a scene never changes another
@@ -131,6 +132,13 @@ export const comboScenes: [string, string, Record<string, Value>, number][] = [
   ["shapes-copies-fill-breathe", "shapes", { copies: 4, spacing: 0.06, fill: 0.6, movement: "breathe", colorMode: "inTurn" }, 2],
   ["shapes-copies-trace", "shapes", { shape: "triangle", copies: 3, spacing: 0.07, movement: "trace", speed: -6 }, 6],
   ["shapes-cross-flow", "shapes", { shape: "cross", movement: "flow", colors: ["#FFD27A", "#FF4FA3", "#4FD8FF"] }, 8],
+  ["lines-grid-flat", "lines", { arrangement: "grid", gridView: "flat", angle: 20, pulses: 0.6 }, 3],
+  ["lines-grid-pulses", "lines", { arrangement: "grid", pulses: 1, horizon: 0.6, speed: 8 }, 5],
+  ["lines-waves-steep", "lines", { amplitude: 0.2, wavelength: 0.5, twist: 0.3, angle: 30, count: 24 }, 2],
+  ["beams-above-crossing", "beams", { source: "top", pattern: "crossing", count: 8, softness: 0.6, haze: 1 }, 2],
+  ["facets-triangles-shift", "facets", { pattern: "triangles", movement: "shift", leading: 0.006, angle: 15 }, 4],
+  ["facets-shards-light", "facets", { pattern: "shards", angle: 30, size: 0.08, lightSize: 1.2 }, 6],
+  ["halftone-ripple-off-centre", "halftone", { pattern: "ripple", x: 0.2, y: 0.3, spacing: 0.015, angle: 0, contrast: 1 }, 3],
 ];
 
 /** Bloom, from milestone 5 on (FutureEffects.md): over the sample with neon outlines on top; the first is without bloom, to compare. */

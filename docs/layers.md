@@ -205,6 +205,49 @@ Concentric glowing circles round a point, coloured from the centre outwards.
   - **Turn** keeps the rings in place and turns their dashes, alternate rings opposite ways. Solid rings don't move.
 - **Speed**: cycles per minute.
 
+### Lines
+Thin glowing lines, in one of three arrangements:
+- **Arrangement**:
+  - **Waves**: parallel lines, each a wave a little behind the one below it. **Height** and **Wavelength** shape the waves, **Twist** is how far each line's wave is behind the one below, and **Spread** is how tall the band of lines is.
+  - **Contours**: the level lines of a slowly changing landscape, as on a map. **Scale** makes its hills and valleys smaller.
+  - **Grid**: a **Floor** stretching away to a glowing horizon (**Horizon** is how high it is), or **Flat**. **Pulses** is how many of the lines have lights running along them.
+- **Lines**: how many lines (waves), levels (contours), or lines across the height (grid).
+- **Angle**: turns the waves or a flat grid.
+- **Line width**, **Glow** and **Glow size**: as for Shapes.
+- **Colours**: from bottom to top (waves), low to high (contours), near to far (grid).
+- **Speed**: cycles per minute, either way. Each cycle the waves move on one wavelength, the contours change and come back, and the grid moves on one line (a floor towards you).
+
+### Stage beams
+Hard-edged beams of light from moving heads below or above the frame, sweeping through haze, like the lights in the room. Light rays are softer and fan out from one point.
+- **From**: below or above the frame.
+- **Beams**: how many, and **Spread**: how much of the width their lamps span.
+- **Beam width**: how wide each beam opens, in degrees. **Reach**: how far it goes before fading. **Softness**: hard or soft edges.
+- **Haze**: how much the haze the beams pass through breaks them up.
+- **Intensity**: how bright they are.
+- **Colours**: the beams take them in turn.
+- **Sweep**: **Together**, **Mirrored** (opening and closing like a fan), **One after another** or **Crossing**, with the **Sweep angle** each way.
+- **Speed**: sweeps per minute.
+
+### Facets
+The frame cut into flat-coloured cells. It can be the background.
+- **Pattern**: **Stained glass**, low-poly **Triangles**, or long **Shards** running at the **Angle**.
+- **Cell size**, and **Angle**: turns the pattern.
+- **Leading**: dark lines between the cells, as in stained glass. 0 leaves them out.
+- **Shading**: how much the cells' brightness varies. **Brightness**: how bright they are overall.
+- **Colours**: each cell takes one.
+- **Movement**: **Light behind** moves a soft light (its size is **Light size**) round behind the glass; **Colours shift** moves each cell's colour through the colours and back.
+- **Speed**: cycles per minute.
+
+### Halftone dots
+A grid of round dots whose size follows a pattern, as in print.
+- **Pattern**: soft **Noise**, a **Ripple** spreading out from a point (**Across** and **Up**), or straight **Waves** travelling in a **Direction**.
+- **Spacing**: between dots. **Dot size**: the largest dot, as a share of the spacing.
+- **Grid angle**: turns the grid (45° is the usual print angle).
+- **Scale**: how many features, rings or waves fit the height.
+- **Contrast**: 0 makes every dot the same; 1 lets the smallest vanish.
+- **Colours**: from the small dots to the large.
+- **Speed**: cycles per minute.
+
 ## Particles
 
 ### Particle settings
