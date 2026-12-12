@@ -114,7 +114,7 @@ export function typeInfo(t: LayerType): Json {
   };
 }
 
-export const isNeutral = (g: Grade) => g.brightness === 0 && g.contrast === 0 && g.saturation === 0 && g.tintAmount === 0 && g.vignette === 0 && !dimsText(g);
+export const isNeutral = (g: Grade) => g.brightness === 0 && g.contrast === 0 && g.saturation === 0 && g.tintAmount === 0 && g.vignette === 0 && g.bloom === 0 && !dimsText(g);
 export const dimsText = (g: Grade) => g.textSafe !== "off" && g.textSafeAmount > 0;
 
 export function gradeJSON(g: Grade): Json {

@@ -11,6 +11,8 @@
 //                        value, another seed, fastest, reversed, still   0.37
 //   blend-<mode>         rays over morphing colour, each blend mode       0.37
 //   grade-<name>         the grade, one setting at a time                 0.37
+//   combo-<name>         settings that only show together (dashed rings
+//                        turning, nested shapes filled and breathing)      0.37
 //
 // Unlike Swift's corpus, a type scene's loop length and frame rate are chosen
 // from its name rather than in turn, so adding a scene never changes another
@@ -122,6 +124,22 @@ export const gradeScenes: [string, Partial<Grade>][] = [
   ["everything", { brightness: 0.2, contrast: 0.15, saturation: -0.3, tintAmount: 0.3, vignette: 0.5, textSafe: "centre", textSafeAmount: 0.5 }],
 ];
 
+/** Settings whose effect only shows together, which the one-at-a-time type scenes miss: [name, type, settings, seed]. */
+export const comboScenes: [string, string, Record<string, Value>, number][] = [
+  ["rings-dashed-turn", "rings", { pattern: "dashed", movement: "turn", segments: 8, dashLength: 0.35 }, 3],
+  ["rings-dashed-inward", "rings", { pattern: "dashed", movement: "inward", speed: 12 }, 5],
+  ["shapes-copies-fill-breathe", "shapes", { copies: 4, spacing: 0.06, fill: 0.6, movement: "breathe", colorMode: "inTurn" }, 2],
+  ["shapes-copies-trace", "shapes", { shape: "triangle", copies: 3, spacing: 0.07, movement: "trace", speed: -6 }, 6],
+  ["shapes-cross-flow", "shapes", { shape: "cross", movement: "flow", colors: ["#FFD27A", "#FF4FA3", "#4FD8FF"] }, 8],
+];
+
+/** Bloom, from milestone 5 on (FutureEffects.md): over the sample with neon outlines on top; the first is without bloom, to compare. */
+export const bloomScenes: [string, Partial<Grade>][] = [
+  ["bloom-off", {}],
+  ["bloom", { bloom: 0.7 }],
+  ["bloom-wide", { bloom: 1, bloomSize: 1 }],
+];
+
 /**
  * Every reference scene, in a fixed order. `examples` are the example
  * projects (Examples/*.json at the top of the repository) as file name and
@@ -139,6 +157,11 @@ export function referenceScenes(examples: { file: string; text: string }[] = [])
       out.push({ name, project: timed(name, alone(content, seed)), phases: one });
     }
   }
+  for (const [name, typeId, settings, seed] of comboScenes) {
+    let c = base(type0(typeId));
+    for (const [id, v] of Object.entries(settings)) c = withSetting(c, id, v);
+    out.push({ name: `combo-${name}`, project: timed(`combo-${name}`, alone(c, seed)), phases: one });
+  }
   for (const { id } of blendModes) {
     const name = `blend-${id}`;
     const p = newProject(`Blend ${id}`, [
@@ -149,6 +172,12 @@ export function referenceScenes(examples: { file: string; text: string }[] = [])
   }
   for (const [name, change] of gradeScenes) {
     out.push({ name: `grade-${name}`, project: { ...sample(), grade: { ...neutralGrade, ...change } }, phases: one });
+  }
+  // Bloom only lights bright parts, which the sample hasn't: graded over neon outlines on the sample.
+  for (const [name, change] of bloomScenes) {
+    const p = sample();
+    const lines = layer("Shapes", makeContent(type0("shapes"), { copies: 3, spacing: 0.08 }), { seed: 2, opacity: 1, blendMode: "screen" });
+    out.push({ name: `grade-${name}`, project: { ...p, layers: [...p.layers, lines], grade: { ...neutralGrade, ...change } }, phases: one });
   }
   return out;
 }

@@ -169,6 +169,42 @@ Soft points of light, a bright core inside a wider halo: a candle's glow, the li
 - **Flicker**: how much each light dims as it flickers. Each light flickers on its own, gently and irregularly.
 - **Speed**: how fast the lights flicker. At 0 they hold steady.
 
+## Shapes & lines
+
+Crisp, glowing lines for a modern, graphic look. They suit a dark background, on **Screen**, with a little **Bloom** in the grade (Project tab) to make them glow like neon.
+
+### Shapes
+Neon outlines: a shape drawn as a sharp line in a soft glow.
+- **Shape**: circle, triangle, square, diamond, hexagon or cross.
+- **Across / Up**: where its centre is.
+- **Size**: how far it reaches from its centre to its corners.
+- **Angle**: turns it.
+- **Copies**: more outlines inside the first, each smaller by the **Spacing**.
+- **Line width**, **Glow** and **Glow size**: how thick the sharp line is, and how bright and wide the soft light round it is.
+- **Fill**: a faint wash of colour inside the outer outline.
+- **Colours**:
+  - **Around the outline** blends the colours round the shape.
+  - **A copy each** gives each copy one colour in turn.
+- **Movement**:
+  - **Turn** rotates it. Each cycle turns it just far enough to look the same again: a sixth of a turn for a hexagon, a quarter for a square, a whole turn for a cross. The colours stay where they are while it turns.
+  - **Breathe** swells and shrinks it a little. Copies follow one after another.
+  - **Trace** sends a light round the outline, with a fading tail.
+  - **Flow** moves the colours round the outline.
+- **Speed**: cycles per minute, either way.
+
+### Rings
+Concentric glowing circles round a point, coloured from the centre outwards.
+- **Across / Up**: where the centre is.
+- **Spacing**: the distance between rings.
+- **Reach**: how far out the rings go before they fade away.
+- **Pattern**: solid rings, or **Dashed**, with the number of **Dashes** round each ring and their **Dash length**.
+- **Line width**, **Glow** and **Glow size**: as for Shapes.
+- **Colours**: from the centre to the reach.
+- **Movement**:
+  - **Outward** and **Inward** ripple the rings out from the centre or in towards it, one spacing per cycle.
+  - **Turn** keeps the rings in place and turns their dashes, alternate rings opposite ways. Solid rings don't move.
+- **Speed**: cycles per minute.
+
 ## Particles
 
 ### Particle settings
@@ -231,5 +267,6 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 
 - Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.
 - Light, glows and particles usually look best on **Screen** or **Add**.
+- **Bloom** (Project tab, in the grade) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
 - Turn on **Lyrics** under the preview to see sample text over the design while you work (it's never exported).
 - **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.

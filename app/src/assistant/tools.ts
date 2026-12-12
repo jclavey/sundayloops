@@ -575,7 +575,7 @@ export class AssistantTools {
     const found: string[] = [];
     const values: [typeof gradeSettings[number]["id"], number][] = [];
     for (const s of gradeSettings) {
-      const arg = s.id === "tintAmount" ? "tint_amount" : s.id;
+      const arg = s.id.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());   // tint_amount, bloom_size
       const v = a.number(arg);
       if (v === undefined) continue;
       if (v >= s.min && v <= s.max) values.push([s.id, v]);

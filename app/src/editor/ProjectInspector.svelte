@@ -64,7 +64,7 @@
   const following = $derived(p.layers.filter((l) => l.content.type.params.some((s) => isLinked(l.content, s.id))).map((l) => l.name));
   const vignettePalette = $derived(g.vignetteColor === "palette");
   const vignetteRGB = $derived(vignettePalette ? (pickColors({ pick: "darkest", n: 1 }, [...p.palette], 1, 1)[0] ?? "#000000") : g.vignetteColor);
-  const gradeIsNeutral = $derived(gradeSettings.every((s) => g[s.id] === 0) && g.vignetteColor === "#000000");
+  const gradeIsNeutral = $derived(gradeSettings.every((s) => g[s.id] === (s.default ?? 0)) && g.vignetteColor === "#000000");
 </script>
 
 <div class="inspector">

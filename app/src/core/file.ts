@@ -107,6 +107,8 @@ function decodeGrade(g: Json): Grade {
     tint: g.tint == null ? neutralGrade.tint : normaliseHex(str(g.tint, "grade › tint")),
     tintAmount: n("tintAmount", 0), vignette: n("vignette", 0), vignetteColor, textSafe,
     textSafeAmount: n("textSafeAmount", 0.5),
+    // Added after version 4's files were first written: missing means off, so no upgrade.
+    bloom: n("bloom", neutralGrade.bloom), bloomSize: n("bloomSize", neutralGrade.bloomSize),
   };
 }
 
@@ -118,6 +120,8 @@ export function encodeProject(p: Project): string {
     vignette: g.vignette, textSafe: g.textSafe, textSafeAmount: g.textSafeAmount,
   };
   if (g.vignetteColor !== "#000000") grade.vignetteColor = g.vignetteColor;   // black isn't written
+  // Bloom isn't written while it's as new, so files without it re-save as they were.
+  if (g.bloom !== neutralGrade.bloom || g.bloomSize !== neutralGrade.bloomSize) { grade.bloom = g.bloom; grade.bloomSize = g.bloomSize; }
   const loop: Obj = { variety: p.loop.variety };
   if (p.loop.lockedDuration !== undefined) loop.lockedDuration = p.loop.lockedDuration;
   if (p.loop.maxDuration !== undefined) loop.maxDuration = p.loop.maxDuration;

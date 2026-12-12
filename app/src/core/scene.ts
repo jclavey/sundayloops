@@ -33,6 +33,9 @@ export interface SceneGrade {
   vignette: number;
   textSafeAmount: number;
   textSafeArea: number;      // 0 off, 1 centre, 2 lower third
+  /** Only when bloom is on (so grades match Swift's values exactly otherwise): gain on the bloom image, and its blur in frame heights. */
+  bloom?: number;
+  bloomSigma?: number;
 }
 
 export interface Scene { duration: number; fps: number; frameCount: number; layers: SceneLayer[]; grade: SceneGrade | null }
@@ -40,8 +43,12 @@ export interface Scene { duration: number; fps: number; frameCount: number; laye
 const dimsText = (g: Grade) => g.textSafe !== "off" && g.textSafeAmount > 0;
 
 export function isNeutral(g: Grade): boolean {
-  return g.brightness === 0 && g.contrast === 0 && g.saturation === 0 && g.tintAmount === 0 && g.vignette === 0 && !dimsText(g);
+  return g.brightness === 0 && g.contrast === 0 && g.saturation === 0 && g.tintAmount === 0 && g.vignette === 0 && g.bloom === 0 && !dimsText(g);
 }
+
+/** Bloom's gain for an amount of 0 to 1, and its blur in frame heights for a size of 0 to 1. */
+export const bloomGain = (amount: number) => 2.5 * Math.min(Math.max(amount, 0), 1);
+export const bloomSigma = (size: number) => 0.008 + 0.06 * Math.min(Math.max(size, 0), 1);
 
 export function sceneGrade(g: Grade, palette: readonly string[]): SceneGrade | null {
   if (isNeutral(g)) return null;
@@ -54,6 +61,7 @@ export function sceneGrade(g: Grade, palette: readonly string[]): SceneGrade | n
     brightness: g.brightness, contrast: g.contrast, saturation: g.saturation, tintAmount: g.tintAmount, vignette: g.vignette,
     textSafeAmount: dimsText(g) ? g.textSafeAmount : 0,
     textSafeArea: { off: 0, centre: 1, lowerThird: 2 }[g.textSafe],
+    ...(g.bloom > 0 ? { bloom: bloomGain(g.bloom), bloomSigma: bloomSigma(g.bloomSize) } : {}),
   };
 }
 

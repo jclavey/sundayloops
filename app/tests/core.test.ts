@@ -99,6 +99,14 @@ describe("older versions upgrade as in Swift", () => {
     expect(encodeProject(p)).toBe(readFileSync(join(old, file.replace(/\.json$/, ".saved.json")), "utf8"));
   });
 
+  test("bloom is saved only when it's used, and read back; files without it get none", () => {
+    const p = newProject("Bloom", []);
+    expect(encodeProject(p)).not.toContain("bloom");
+    const q = decodeProject(encodeProject({ ...p, grade: { ...p.grade, bloom: 0.6, bloomSize: 0.8 } }));
+    expect([q.grade.bloom, q.grade.bloomSize]).toEqual([0.6, 0.8]);
+    expect(decodeProject(encodeProject(p)).grade).toEqual(p.grade);
+  });
+
   test("a newer version is refused", () => {
     expect(() => decodeProject('{"version": 99}')).toThrow(/newer version/);
   });

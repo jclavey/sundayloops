@@ -58,11 +58,14 @@ export interface Grade {
   readonly vignetteColor: string;
   readonly textSafe: "off" | "centre" | "lowerThird";
   readonly textSafeAmount: number;
+  /** Bloom (milestone 5 on): glow added round bright parts, 0 (off) to 1, and its size, 0 (tight) to 1 (wide). */
+  readonly bloom: number;
+  readonly bloomSize: number;
 }
 
 export const neutralGrade: Grade = {
   brightness: 0, contrast: 0, saturation: 0, tint: "#A3824C", tintAmount: 0, vignette: 0,
-  vignetteColor: "#000000", textSafe: "off", textSafeAmount: 0.5,
+  vignetteColor: "#000000", textSafe: "off", textSafeAmount: 0.5, bloom: 0, bloomSize: 0.4,
 };
 
 export interface Project {

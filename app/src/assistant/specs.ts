@@ -144,7 +144,7 @@ export const tools: readonly ToolSpec[] = [
         properties: { seed: { type: "integer" }, scheme: { type: "string", enum: [...schemes] } } },
       from_image: { type: "string", description: "Path to an image to take the main colours from" },
     })),
-  spec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default). Values left out are kept; all zero is no change.",
+  spec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default), and bloom (0 to 1, a glow round the bright parts, as neon lines and lights have) with its size (0 tight to 1 wide). Values left out are kept; all zero is no change.",
     schema({
       brightness: { type: "number", minimum: -1, maximum: 1 },
       contrast: { type: "number", minimum: -0.5, maximum: 0.5 },
@@ -153,6 +153,8 @@ export const tools: readonly ToolSpec[] = [
       tint_amount: { type: "number", minimum: 0, maximum: 1 },
       vignette: { type: "number", minimum: 0, maximum: 1 },
       vignette_color: { type: "string", description: "What the edges fade towards: a hex colour (\"#000000\", black, is the default), or \"palette\" for the palette's darkest" },
+      bloom: { type: "number", minimum: 0, maximum: 1, description: "Glow added round the bright parts of the picture (lines, lights); 0 is off" },
+      bloom_size: { type: "number", minimum: 0, maximum: 1, description: "How far the bloom spreads: 0 tight, 1 wide (default 0.4)" },
       reset: { type: "boolean", description: "Start from no change before applying the others" },
     })),
   spec("set_text_safe", "Text-safe dimming: darkens the area where the lyrics go, with soft edges, so they stay readable. Part of the final grade.",

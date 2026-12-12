@@ -19,12 +19,13 @@ import type { Layer, Project } from "./project";
 import { loopPlan, maxDurationLimit, minDuration, tolerance } from "./solver";
 
 const decl = data as unknown as {
-  gradeSettings: { id: string; label: string; min: number; max: number; format: string }[];
+  gradeSettings: { id: string; label: string; min: number; max: number; format: string; default?: number }[];
   limits: { maxOverlays: number; motionIntensityMin: number; motionIntensityMax: number };
 };
 
-/** The grade's number settings, for the panel, the tools and the limits. */
-export const gradeSettings = decl.gradeSettings as readonly { id: "brightness" | "contrast" | "saturation" | "tintAmount" | "vignette"; label: string; min: number; max: number; format: string }[];
+export type GradeNumber = "brightness" | "contrast" | "saturation" | "tintAmount" | "vignette" | "bloom" | "bloomSize";
+/** The grade's number settings, for the panel, the tools and the limits. `default` is their neutral value (0 when absent). */
+export const gradeSettings = decl.gradeSettings as readonly { id: GradeNumber; label: string; min: number; max: number; format: string; default?: number }[];
 /** Layers above the background. More still work, but the preview may drop frames. */
 export const maxOverlays = decl.limits.maxOverlays;
 export const motionIntensityRange = { min: decl.limits.motionIntensityMin, max: decl.limits.motionIntensityMax };

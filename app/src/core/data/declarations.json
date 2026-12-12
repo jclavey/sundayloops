@@ -41,6 +41,10 @@
       "title" : "Light"
     },
     {
+      "id" : "graphic",
+      "title" : "Shapes & lines"
+    },
+    {
       "id" : "particles",
       "title" : "Particles"
     },
@@ -82,6 +86,22 @@
       "format" : "%.2f",
       "id" : "vignette",
       "label" : "Vignette",
+      "max" : 1,
+      "min" : 0
+    },
+    {
+      "default" : 0,
+      "format" : "%.2f",
+      "id" : "bloom",
+      "label" : "Bloom",
+      "max" : 1,
+      "min" : 0
+    },
+    {
+      "default" : 0.4,
+      "format" : "%.2f",
+      "id" : "bloomSize",
+      "label" : "Bloom size",
       "max" : 1,
       "min" : 0
     }
@@ -2813,6 +2833,471 @@
       "role" : "overlay",
       "shader" : "layer_glow",
       "summary" : "Soft points of light: a bright core in a wider halo, like a candle's glow, the light behind a star or a lit window. One light, or several in a row or along a sagging curve (a row of candle halos), each flickering gently on its own."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "shapes",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Turns, breathes, sends a light around its outline, or flows its colours around it, a whole number of times per loop. A turn's cycle is the step that brings the shape back to how it looked (a sixth of a turn for a hexagon, a full turn for a cross), so it stays slow.",
+      "name" : "Shapes",
+      "params" : [
+        {
+          "default" : "hexagon",
+          "group" : "Shape",
+          "id" : "shape",
+          "label" : "Shape",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "circle",
+                "label" : "Circle"
+              },
+              {
+                "id" : "triangle",
+                "label" : "Triangle"
+              },
+              {
+                "id" : "square",
+                "label" : "Square"
+              },
+              {
+                "id" : "diamond",
+                "label" : "Diamond"
+              },
+              {
+                "id" : "hexagon",
+                "label" : "Hexagon"
+              },
+              {
+                "id" : "cross",
+                "label" : "Cross"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Shape",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Shape",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.3,
+          "group" : "Shape",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.7,
+            "min" : 0.03
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Shape",
+          "id" : "rotation",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 1,
+          "group" : "Shape",
+          "id" : "copies",
+          "label" : "Copies",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 8,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.05,
+          "group" : "Shape",
+          "id" : "spacing",
+          "label" : "Spacing",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.25,
+            "min" : 0.01
+          }
+        },
+        {
+          "default" : 0.006,
+          "group" : "Line",
+          "id" : "width",
+          "label" : "Line width",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.04,
+            "min" : 0.002
+          }
+        },
+        {
+          "default" : 0.6,
+          "group" : "Line",
+          "id" : "glow",
+          "label" : "Glow",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.03,
+          "group" : "Line",
+          "id" : "glowSize",
+          "label" : "Glow size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.15,
+            "min" : 0.005
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Line",
+          "id" : "fill",
+          "label" : "Fill",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : [
+            "#FF4FA3",
+            "#4FD8FF"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : "around",
+          "group" : "Colour",
+          "id" : "colorMode",
+          "label" : "Colours go",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "around",
+                "label" : "Around the outline"
+              },
+              {
+                "id" : "inTurn",
+                "label" : "A copy each"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : "turn",
+          "group" : "Motion",
+          "id" : "movement",
+          "label" : "Movement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "turn",
+                "label" : "Turn"
+              },
+              {
+                "id" : "breathe",
+                "label" : "Breathe"
+              },
+              {
+                "id" : "trace",
+                "label" : "Trace"
+              },
+              {
+                "id" : "flow",
+                "label" : "Flow"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Anticlockwise",
+              "Clockwise"
+            ],
+            "format" : "%.1f/min",
+            "kind" : "signedSpeed",
+            "max" : 20,
+            "min" : 0.5
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_shapes",
+      "summary" : "Neon outlines: a circle, triangle, square, diamond, hexagon or cross drawn as a crisp glowing line, alone or as nested copies, optionally filled. They can turn, breathe, send a light around the outline or flow their colours around it. Suits a modern, graphic look."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "rings",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Rings move out (or in) by one spacing per cycle, so a new ring is always arriving; or, turning, each ring's dashes move on by one dash per cycle. A whole number of cycles per loop.",
+      "name" : "Rings",
+      "params" : [
+        {
+          "default" : 0.5,
+          "group" : "Rings",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Rings",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.12,
+          "group" : "Rings",
+          "id" : "spacing",
+          "label" : "Spacing",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.4,
+            "min" : 0.03
+          }
+        },
+        {
+          "default" : 0.9,
+          "group" : "Rings",
+          "id" : "reach",
+          "label" : "Reach",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.2
+          }
+        },
+        {
+          "default" : "solid",
+          "group" : "Rings",
+          "id" : "pattern",
+          "label" : "Pattern",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "solid",
+                "label" : "Solid"
+              },
+              {
+                "id" : "dashed",
+                "label" : "Dashed"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 12,
+          "group" : "Rings",
+          "id" : "segments",
+          "label" : "Dashes",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 36,
+            "min" : 2
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "dashed"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Rings",
+          "id" : "dashLength",
+          "label" : "Dash length",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.9,
+            "min" : 0.1
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "dashed"
+            ]
+          }
+        },
+        {
+          "default" : 0.005,
+          "group" : "Line",
+          "id" : "width",
+          "label" : "Line width",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.04,
+            "min" : 0.002
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Line",
+          "id" : "glow",
+          "label" : "Glow",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.025,
+          "group" : "Line",
+          "id" : "glowSize",
+          "label" : "Glow size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.15,
+            "min" : 0.005
+          }
+        },
+        {
+          "default" : [
+            "#7A5CFF",
+            "#FF4FA3"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : "outward",
+          "group" : "Motion",
+          "id" : "movement",
+          "label" : "Movement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "outward",
+                "label" : "Outward"
+              },
+              {
+                "id" : "inward",
+                "label" : "Inward"
+              },
+              {
+                "id" : "turn",
+                "label" : "Turn"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 4,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.1f/min",
+            "kind" : "number",
+            "max" : 30,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_rings",
+      "summary" : "Concentric rings: crisp glowing circles around a point, solid or dashed, coloured from the centre outwards and fading out at their reach. They ripple outwards or inwards, or their dashes turn, alternate rings each way. Suits a modern, graphic look."
     }
   ],
   "limits" : {
