@@ -58,11 +58,14 @@ export interface Grade {
   readonly vignetteColor: string;
   readonly textSafe: "off" | "centre" | "lowerThird";
   readonly textSafeAmount: number;
+  /** Bloom (milestone 5 on): glow added round bright parts, 0 (off) to 1, and its size, 0 (tight) to 1 (wide). */
+  readonly bloom: number;
+  readonly bloomSize: number;
 }
 
 export const neutralGrade: Grade = {
   brightness: 0, contrast: 0, saturation: 0, tint: "#A3824C", tintAmount: 0, vignette: 0,
-  vignetteColor: "#000000", textSafe: "off", textSafeAmount: 0.5,
+  vignetteColor: "#000000", textSafe: "off", textSafeAmount: 0.5, bloom: 0, bloomSize: 0.4,
 };
 
 export interface Project {
@@ -156,10 +159,6 @@ export function canMove(p: Project, id: string, delta: number): boolean {
   const i = indexOf(p, id);
   return i > 0 && i + delta >= 1 && i + delta < p.layers.length;
 }
-
-/** More overlays than this and the preview may stutter (export is unaffected). */
-export const softLayerLimit = 8;
-export const overLayerLimit = (p: Project) => p.layers.length - 1 > softLayerLimit;
 
 /** What File › New starts with (Project.starter): a gradient and a morphing
  *  colour. Given a palette (the one chosen for new projects), it takes it and

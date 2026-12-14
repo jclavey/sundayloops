@@ -216,8 +216,8 @@ describe("assistant tools", () => {
       ["update_layer", { layer: 0, type: "snow" }, "can't be the background"],
       ["update_layer", { layer: 5 }, "no layer 5"],
       ["remove_layer", { layer: 0 }, "background"],
-      ["set_loop", { locked_duration: 90 }, "1 to 60"],
-      ["set_loop", { max_duration: 0.5 }, "1 to 60"],
+      ["set_loop", { locked_duration: 90 }, "10 to 60"],
+      ["set_loop", { max_duration: 5 }, "10 to 60"],
       ["set_loop", { motion_intensity: 3 }, "0 to 2"],
       ["set_loop", { max_duration: "short" }, "max_duration is a number"],
       ["set_export", { fps: 29 }, "24, 25, 30, 50, 60"],
@@ -233,11 +233,13 @@ describe("assistant tools", () => {
   test("speeds the loop solver would push past their limit are refused", async () => {
     const { call, project } = await makeTools();
     expect((await call("add_layer", { type: "snow", settings: { speed: 0.5 } })).isError).toBe(false);
-    const r = await call("set_loop", { locked_duration: 1 });
+    // At 11 s, snow at its fastest (2 s a frame height) needs 6 cycles: 9% faster.
+    const r = await call("set_loop", { locked_duration: 11 });
     expect(r.isError).toBe(true);
     expect(textOf(r)).toContain("fastest allowed");
     expect(project().loop.lockedDuration).toBeUndefined();
     expect((await call("set_loop", { locked_duration: 12 })).isError).toBe(false);
+    expect((await call("set_loop", { locked_duration: 5 })).isError).toBe(true);
     expect((await call("set_loop", { locked_duration: null })).isError).toBe(false);
     expect(project().loop.lockedDuration).toBeUndefined();
   });
@@ -417,7 +419,7 @@ describe("assistant tools", () => {
     expect(r.isError, textOf(r)).toBe(false);
     expect(project().palette).toEqual(randomPalette(7, "triadic"));
     expect((await call("set_palette", { colors: ["#000000", "#111111", "#222222"] })).isError).toBe(false);
-    for (const [args, expected] of [[{ colors: ["#000000"] }, "3 to 5"], [{ preset: "neon" }, "advent"],
+    for (const [args, expected] of [[{ colors: ["#000000"] }, "3 to 5"], [{ preset: "tartan" }, "advent"],
       [{ preset: "advent", colors: ["#000000"] }, "exactly one"], [{}, "exactly one"], [{ random: { scheme: "clashing" } }, "triadic"]] as [Record<string, unknown>, string][]) {
       const bad = await call("set_palette", args);
       expect(bad.isError && textOf(bad).includes(expected), `${JSON.stringify(args)}: ${textOf(bad)}`).toBe(true);

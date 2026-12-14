@@ -8,6 +8,7 @@ import { blendModes } from "../core/declarations";
 import { schemes } from "../core/palettes";
 import { frameRates, resolutionSize, type Resolution } from "../core/project";
 import { strengths } from "../core/randomiser";
+import { maxDurationLimit, minDuration } from "../core/solver";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
@@ -116,8 +117,8 @@ export const tools: readonly ToolSpec[] = [
   spec("set_loop", "Loop length and motion settings. By default the loop solver picks a length near the variety's target (shorter 10s, balanced 20s, longer 30s) that fits every layer's speed. A maximum length keeps it at or under that many seconds; locking the length fixes it exactly (and wins over a maximum). Both adjust speeds to fit where needed. Motion intensity scales every layer's speed.",
     schema({
       variety: { type: "string", enum: [...varieties] },
-      locked_duration: { type: ["number", "null"], description: "Fix the loop to this many seconds (1 to 60); null to unlock" },
-      max_duration: { type: ["number", "null"], description: "Keep the loop at or under this many seconds (1 to 60); null for no maximum" },
+      locked_duration: { type: ["number", "null"], description: `Fix the loop to this many seconds (${minDuration} to ${maxDurationLimit}); null to unlock` },
+      max_duration: { type: ["number", "null"], description: `Keep the loop at or under this many seconds (${minDuration} to ${maxDurationLimit}); null for no maximum` },
       motion_intensity: { type: "number", description: "Scales every layer's speed, 0 (as still as each layer allows) to 2 (livelier); 1 is as set. Each layer stays within its own speed range." },
     })),
   spec("set_export", "Export settings: resolution, frame rate and quality (bitrate).",
@@ -143,7 +144,7 @@ export const tools: readonly ToolSpec[] = [
         properties: { seed: { type: "integer" }, scheme: { type: "string", enum: [...schemes] } } },
       from_image: { type: "string", description: "Path to an image to take the main colours from" },
     })),
-  spec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default). Values left out are kept; all zero is no change.",
+  spec("set_grade", "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default), and bloom (0 to 1, a glow round the bright parts, as neon lines and lights have) with its size (0 tight to 1 wide). Values left out are kept; all zero is no change.",
     schema({
       brightness: { type: "number", minimum: -1, maximum: 1 },
       contrast: { type: "number", minimum: -0.5, maximum: 0.5 },
@@ -152,6 +153,8 @@ export const tools: readonly ToolSpec[] = [
       tint_amount: { type: "number", minimum: 0, maximum: 1 },
       vignette: { type: "number", minimum: 0, maximum: 1 },
       vignette_color: { type: "string", description: "What the edges fade towards: a hex colour (\"#000000\", black, is the default), or \"palette\" for the palette's darkest" },
+      bloom: { type: "number", minimum: 0, maximum: 1, description: "Glow added round the bright parts of the picture (lines, lights); 0 is off" },
+      bloom_size: { type: "number", minimum: 0, maximum: 1, description: "How far the bloom spreads: 0 tight, 1 wide (default 0.4)" },
       reset: { type: "boolean", description: "Start from no change before applying the others" },
     })),
   spec("set_text_safe", "Text-safe dimming: darkens the area where the lyrics go, with soft edges, so they stay readable. Part of the final grade.",

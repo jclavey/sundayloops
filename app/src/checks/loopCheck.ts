@@ -4,9 +4,16 @@
 // - Continuity: the step from the last frame to frame 0 must be in line with
 //   neighbouring steps, over one and two frames. This catches jumps in speed
 //   and direction as well as position.
+// - Flicker (milestone 5, decided 11 December 2026): a layer whose motion is
+//   only brightness rising and falling (declared `flicker`, as Glow) has
+//   turning points where its steps shrink to nothing and grow again, which
+//   the step ratios read as a jump (about 30% of ordinary frames fail them).
+//   While one is showing and moving, continuity isn't judged; the loop is,
+//   by phase 1 matching phase 0.
 
 import { cformat } from "../core/format";
-import type { Project } from "../core/project";
+import { motion } from "../core/content";
+import { renderContent, type Project } from "../core/project";
 import type { LoopPlan } from "../core/solver";
 import type { AssetSource } from "../files/assets";
 import type { Renderer } from "../render/renderer";
@@ -25,6 +32,8 @@ export interface LoopResult {
    *  on (the larger): very slow movement whose one-frame steps are too small
    *  to measure still shows here. */
   loopChange: number;
+  /** A flickering layer shows, so the step ratios aren't judged (absent in Swift's results). */
+  flicker?: boolean;
 }
 
 export const seamTolerance = 1e-3;
@@ -38,14 +47,19 @@ export const isStill = (r: LoopResult) => r.typicalStep < 1e-6;
 /** Nothing changes over the whole loop, not even slowly. */
 export const isStillOverLoop = (r: LoopResult) => isStill(r) && r.loopChange < slowChangeThreshold;
 export const loopPasses = (r: LoopResult) => r.seamError <= seamTolerance;
-export const continuityPasses = (r: LoopResult) => (isStill(r) ? r.joinStep < 1e-5 : inRange(stepRatio(r)) && inRange(r.twoFrameRatio));
+export const continuityPasses = (r: LoopResult) =>
+  r.flicker === true || (isStill(r) ? r.joinStep < 1e-5 : inRange(stepRatio(r)) && inRange(r.twoFrameRatio));
+
+/** A visible layer with flicker motion that moves (as it renders). */
+export const flickers = (p: Project) => p.layers.some((l) => l.isVisible && l.opacity > 0
+  && l.content.type.motion.style === "continuous" && l.content.type.motion.flicker === true && motion(renderContent(p, l)).kind !== "still");
 export const loopCheckPasses = (r: LoopResult) => loopPasses(r) && continuityPasses(r);
 
 export function describeLoop(r: LoopResult): string {
   const e = (x: number) => x.toExponential(2).replace(/e([+-])(\d)$/, "e$10$2");
   return `seam error ${e(r.seamError)}, join step ${e(r.joinStep)}, typical ${e(r.typicalStep)}, ratio ${cformat("%.3f", stepRatio(r))}, `
     + `two-frame ratio ${cformat("%.3f", r.twoFrameRatio)}, change over the loop ${e(r.loopChange)}`
-    + `${isStillOverLoop(r) ? " (still)" : isStill(r) ? " (very slow)" : ""}: ${loopCheckPasses(r) ? "pass" : "FAIL"}`;
+    + `${isStillOverLoop(r) ? " (still)" : isStill(r) ? " (very slow)" : ""}${r.flicker ? " (flicker: steps not judged)" : ""}: ${loopCheckPasses(r) ? "pass" : "FAIL"}`;
 }
 
 const median = (v: number[]) => {
@@ -73,5 +87,6 @@ export async function loopCheck(renderer: Renderer, project: Project, plan: Loop
   // diff(-1, 1) also spans the join, so it's only one of three.
   const twoTypical = median([diff(-3, -1), diff(-1, 1), diff(0, 2)]);
   const loopChange = Math.max(meanAbsDiff(p0, await render(0.25)), meanAbsDiff(p0, await render(0.5)));
-  return { seamError: seam, joinStep: join, typicalStep: typical, twoFrameRatio: twoTypical > 0 ? twoJoin / twoTypical : 1, loopChange };
+  return { seamError: seam, joinStep: join, typicalStep: typical, twoFrameRatio: twoTypical > 0 ? twoJoin / twoTypical : 1, loopChange,
+           ...(flickers(project) ? { flicker: true } : {}) };
 }

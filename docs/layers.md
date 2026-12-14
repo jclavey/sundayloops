@@ -152,6 +152,102 @@ Large out-of-focus discs of light that drift and fade in and out. It also has th
 - **Drift**: how far the source or glows wander.
 - **Speed**: how fast they wander.
 
+### Glow
+Soft points of light, a bright core inside a wider halo: a candle's glow, the light behind a star, a lit window.
+- **Arrangement**:
+  - **Single** is one light.
+  - **Row** spaces lights evenly between two points.
+  - **Curve** hangs them between the two points with a dip in the middle, like a string of lights.
+- **Across / Up**: where the light sits, or where a row or curve starts.
+- **End across / End up** (row, curve): where the row or curve ends.
+- **Lights** (row, curve): how many.
+- **Sag** (curve): how far the middle dips. Below zero it arches up instead.
+- **Colours**: the lights take the colours in turn. Each core is whiter than its halo.
+- **Core size**: the size of the bright middle.
+- **Halo size**: how far the soft light spreads, as a multiple of the core.
+- **Intensity**: how bright it all is.
+- **Flicker**: how much each light dims as it flickers. Each light flickers on its own, gently and irregularly.
+- **Speed**: how fast the lights flicker. At 0 they hold steady.
+
+## Shapes & lines
+
+Crisp, glowing lines for a modern, graphic look. They suit a dark background, on **Screen**, with a little **Bloom** in the grade (Project tab) to make them glow like neon.
+
+### Shapes
+Neon outlines: a shape drawn as a sharp line in a soft glow.
+- **Shape**: circle, triangle, square, diamond, hexagon or cross.
+- **Across / Up**: where its centre is.
+- **Size**: how far it reaches from its centre to its corners.
+- **Angle**: turns it.
+- **Copies**: more outlines inside the first, each smaller by the **Spacing**.
+- **Line width**, **Glow** and **Glow size**: how thick the sharp line is, and how bright and wide the soft light round it is.
+- **Fill**: a faint wash of colour inside the outer outline.
+- **Colours**:
+  - **Around the outline** blends the colours round the shape.
+  - **A copy each** gives each copy one colour in turn.
+- **Movement**:
+  - **Turn** rotates it. Each cycle turns it just far enough to look the same again: a sixth of a turn for a hexagon, a quarter for a square, a whole turn for a cross. The colours stay where they are while it turns.
+  - **Breathe** swells and shrinks it a little. Copies follow one after another.
+  - **Trace** sends a light round the outline, with a fading tail.
+  - **Flow** moves the colours round the outline.
+- **Speed**: cycles per minute, either way.
+
+### Rings
+Concentric glowing circles round a point, coloured from the centre outwards.
+- **Across / Up**: where the centre is.
+- **Spacing**: the distance between rings.
+- **Reach**: how far out the rings go before they fade away.
+- **Pattern**: solid rings, or **Dashed**, with the number of **Dashes** round each ring and their **Dash length**.
+- **Line width**, **Glow** and **Glow size**: as for Shapes.
+- **Colours**: from the centre to the reach.
+- **Movement**:
+  - **Outward** and **Inward** ripple the rings out from the centre or in towards it, one spacing per cycle.
+  - **Turn** keeps the rings in place and turns their dashes, alternate rings opposite ways. Solid rings don't move.
+- **Speed**: cycles per minute.
+
+### Lines
+Thin glowing lines, in one of three arrangements:
+- **Arrangement**:
+  - **Waves**: parallel lines, each a wave a little behind the one below it. **Height** and **Wavelength** shape the waves, **Twist** is how far each line's wave is behind the one below, and **Spread** is how tall the band of lines is.
+  - **Contours**: the level lines of a slowly changing landscape, as on a map. **Scale** makes its hills and valleys smaller.
+  - **Grid**: a **Floor** stretching away to a glowing horizon (**Horizon** is how high it is), or **Flat**. **Pulses** is how many of the lines have lights running along them.
+- **Lines**: how many lines (waves), levels (contours), or lines across the height (grid).
+- **Angle**: turns the waves or a flat grid.
+- **Line width**, **Glow** and **Glow size**: as for Shapes.
+- **Colours**: from bottom to top (waves), low to high (contours), near to far (grid).
+- **Speed**: cycles per minute, either way. Each cycle the waves move on one wavelength, the contours change and come back, and the grid moves on one line (a floor towards you).
+
+### Stage beams
+Hard-edged beams of light from moving heads below or above the frame, sweeping through haze, like the lights in the room. Light rays are softer and fan out from one point.
+- **From**: below or above the frame.
+- **Beams**: how many, and **Spread**: how much of the width their lamps span.
+- **Beam width**: how wide each beam opens, in degrees. **Reach**: how far it goes before fading. **Softness**: hard or soft edges.
+- **Haze**: how much the haze the beams pass through breaks them up.
+- **Intensity**: how bright they are.
+- **Colours**: the beams take them in turn.
+- **Sweep**: **Together**, **Mirrored** (opening and closing like a fan), **One after another** or **Crossing**, with the **Sweep angle** each way.
+- **Speed**: sweeps per minute.
+
+### Facets
+The frame cut into flat-coloured cells. It can be the background.
+- **Pattern**: **Stained glass**, low-poly **Triangles**, or long **Shards** running at the **Angle**.
+- **Cell size**, and **Angle**: turns the pattern.
+- **Leading**: dark lines between the cells, as in stained glass. 0 leaves them out.
+- **Shading**: how much the cells' brightness varies. **Brightness**: how bright they are overall.
+- **Colours**: each cell takes one.
+- **Movement**: **Light behind** moves a soft light (its size is **Light size**) round behind the glass; **Colours shift** moves each cell's colour through the colours and back.
+- **Speed**: cycles per minute.
+
+### Halftone dots
+A grid of round dots whose size follows a pattern, as in print.
+- **Pattern**: soft **Noise**, a **Ripple** spreading out from a point (**Across** and **Up**), or straight **Waves** travelling in a **Direction**.
+- **Spacing**: between dots. **Dot size**: the largest dot, as a share of the spacing.
+- **Grid angle**: turns the grid (45° is the usual print angle).
+- **Scale**: how many features, rings or waves fit the height.
+- **Contrast**: 0 makes every dot the same; 1 lets the smallest vanish.
+- **Colours**: from the small dots to the large.
+- **Speed**: cycles per minute.
+
 ## Particles
 
 ### Particle settings
@@ -214,5 +310,6 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 
 - Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.
 - Light, glows and particles usually look best on **Screen** or **Add**.
+- **Bloom** (Project tab, in the grade) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
 - Turn on **Lyrics** under the preview to see sample text over the design while you work (it's never exported).
 - **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.

@@ -6,10 +6,13 @@
 
   let { app, stats }: { app: AppState; stats: PreviewStats | null } = $props();
   const plan = $derived(app.editor.plan);
+  // While playing, the frame rate as shown (whole frames a second): yellow
+  // under 60 (the preview's most), red under 30 (slower than a 30 fps loop).
+  const shown = $derived(stats?.state === "playing" ? Math.round(stats.fps) : null);
 </script>
 
 <Popover.Root>
-  <Popover.Trigger class="chip tabular" title="Preview figures">
+  <Popover.Trigger class={["chip tabular", shown != null && shown < 30 ? "slow" : shown != null && shown < 60 ? "behind" : ""]} title="Preview figures">
     {!stats ? "Starting" : stats.state === "playing" ? `${stats.fps.toFixed(0)} fps` : stats.state === "paused" ? "Paused" : "Exporting"} ⓘ
   </Popover.Trigger>
   <Popover.Portal>
@@ -39,6 +42,8 @@
 <style>
   :global(.chip) { font: inherit; font-size: 12px; color: var(--text-3); background: #15171a; border: 1px solid var(--line-soft); border-radius: 999px; padding: 1px 9px; }
   :global(.chip:hover) { color: var(--text-2); }
+  :global(.chip.behind), :global(.chip.behind:hover) { color: #f2d15c; border-color: #f2d15c66; }
+  :global(.chip.slow), :global(.chip.slow:hover) { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
   :global(.popover.stats) { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 14px; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th { white-space: nowrap; text-align: left; font-weight: normal; color: var(--text-2); padding: 2px 1.5rem 2px 0; }

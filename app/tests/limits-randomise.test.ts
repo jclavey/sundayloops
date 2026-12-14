@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import { decodeProject, encodeProject } from "../src/core/file";
 import { findType, layerTypes, palettes, type Value } from "../src/core/declarations";
 import { cformat, swiftDouble } from "../src/core/format";
+import { minDuration } from "../src/core/solver";
 import { hash, mix, Rng, unit } from "../src/core/hash";
 import { newProblems, problem, problems, type LimitProblem } from "../src/core/limits";
 import { kMeans, randomPalette, turnHues, type Scheme } from "../src/core/palettes";
@@ -27,8 +28,36 @@ const corpusDir = join(dir, "corpus");
 const read = (f: string) => readFileSync(join(corpusDir, f), "utf8");
 
 type SwiftProblem = { path: string; message: string; layer: string | null };
-const swiftProblems = (ps: SwiftProblem[]) => ps.map((p) => ({ path: p.path, message: p.message, ...(p.layer ? { layer: p.layer } : {}) }));
-const plain = (ps: LimitProblem[]) => ps.map((p) => ({ ...p }));
+const isLayerLimit = (p: { path: string; message: string }) => p.path === "layers" && p.message.startsWith("at most 8 layers");
+/**
+ * Swift's problems, as they are since the shortest loop went from 1 s to 10 s
+ * (milestone 5, decided 11 December 2026): the range in the message, and for a
+ * project whose locked or longest length Swift took but is now under 10 s, the
+ * length's own problem in place of the speed problems (which aren't checked
+ * against a length out of range). Swift's limit of 8 layers above the background
+ * is gone (removed 13 December 2026: any number is allowed; the preview's frame
+ * rate shows when it can't keep up). With `project`, the project the problems are of.
+ */
+function swiftProblems(ps: SwiftProblem[], project?: Project) {
+  let out = ps.filter((p) => !isLayerLimit(p)).map((p) => ({ path: p.path, message: p.message.replace("from 1 to 60 seconds", `from ${minDuration} to 60 seconds`),
+                              ...(p.layer ? { layer: p.layer } : {}) }));
+  for (const name of ["maxDuration", "lockedDuration"] as const) {
+    const v = project?.loop[name];
+    if (v !== undefined && v >= 1 && v < minDuration) {
+      out = out.filter((p) => !/s loop speeds it up/.test(p.message));
+      out.push({ path: `loop › ${name}`, message: `must be from ${minDuration} to 60 seconds; got ${swiftDouble(v)}` });
+      break;
+    }
+  }
+  return out;
+}
+/** Swift's answers list the layer types it had; types added since (milestone 5 on) are left out of ours to compare. */
+const swiftTypeCount = 18;
+/** Likewise the presets Swift had: the first 15. */
+const swiftPresetCount = 15;
+const since = layerTypes.slice(swiftTypeCount).map((t) => t.id);
+const withoutNewTypes = (m: string) => since.reduce((s, id) => s.replace(`, ${id}`, ""), m);
+const plain = (ps: LimitProblem[]) => ps.map((p) => ({ ...p, message: withoutNewTypes(p.message) }));
 
 /** Projects equal, numbers to within 1e-12 relative (libm's exp and cbrt may differ from V8's in the last place). */
 function sameProject(a: Project, b: Project): string | undefined {
@@ -97,17 +126,38 @@ describe("limits", () => {
 
   for (const c of checks.projects as { name: string; project: string; problems: SwiftProblem[] }[]) {
     test(`a broken project's problems match Swift's: ${c.name}`, () => {
-      expect(plain(problems(decodeProject(c.project)))).toEqual(swiftProblems(c.problems));
+      const p = decodeProject(c.project);
+      expect(plain(problems(p))).toEqual(swiftProblems(c.problems, p));
     });
   }
+
+  test("any number of layers is allowed (Swift's limit of 8 is gone)", () => {
+    const c = (checks.projects as { name: string; project: string; problems: SwiftProblem[] }[]).find((x) => x.name === "too many layers")!;
+    expect(c.problems.some(isLayerLimit)).toBe(true);
+    const p = decodeProject(c.project);
+    expect(p.layers.length - 1).toBeGreaterThan(8);
+    expect(problems(p)).toEqual([]);
+    const more = { ...p, layers: [...p.layers, ...p.layers.slice(1).map((l, i) => ({ ...l, id: `extra-${i}` }))] };
+    expect(more.layers.length - 1).toBeGreaterThan(16);
+    expect(problems(more)).toEqual([]);
+  });
 
   test("changes are judged by the problems they add, as in Swift", () => {
     const base = decodeProject(checks.base);
     for (const c of checks.changes as { name: string; added: SwiftProblem[]; removed: SwiftProblem[] }[]) {
       const p = decodeProject((checks.projects as { name: string; project: string }[]).find((x) => x.name === c.name)!.project);
-      expect(plain(newProblems(base, p)), c.name).toEqual(swiftProblems(c.added));
+      expect(plain(newProblems(base, p)), c.name).toEqual(swiftProblems(c.added, p));
       expect(plain(newProblems(p, base)), c.name).toEqual(swiftProblems(c.removed));
     }
+  });
+
+  test("a speed the loop raises past its limit, at a length allowed since the 10 s minimum", () => {
+    // Swift's "speed raised" cases lock 9 s and 9.4 s, now too short; at 15.5 s a 36°/s turn (10 s) needs 2 turns.
+    const g = newLayer(findType("gradient")!);
+    const p = { ...newProject("T", [{ ...g, content: { ...g.content, params: { ...g.content.params, rotationSpeed: 36 } } }]),
+                loop: { variety: "balanced" as const, motionIntensity: 1, lockedDuration: 15.5 } };
+    expect(plain(problems(p))).toEqual([{ path: "layer 0 (background, Gradient) › rotationSpeed", layer: g.id,
+      message: "the 15.5s loop speeds it up to 46.5°/s, past the fastest allowed (36.0°/s). Lower the speed, or change the loop length or variety" }]);
   });
 
   test("an empty project needs a background", () => {
@@ -193,7 +243,8 @@ describe("presets", () => {
         if (s.type.kind === "colors") expect(isLinked(l.content, s.id), `${preset.id} ${l.name} ${s.id}`).toBe(true);
       }
       // The same project as the corpus's copy of it (written by the same Swift run).
-      expect(encodeProject(preset.project)).toBe(read(`preset-${preset.id}.json`));
+      // Swift's presets (the first 15) as Swift wrote them; those added since (milestone 5 on) have no Swift file.
+      if (builtInPresets.indexOf(preset) < swiftPresetCount) expect(encodeProject(preset.project)).toBe(read(`preset-${preset.id}.json`));
     }
   });
 

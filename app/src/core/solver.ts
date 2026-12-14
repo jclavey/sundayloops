@@ -7,7 +7,8 @@ import { varietyTarget, type Project, type Variety } from "./project";
 
 export const tolerance = 0.05;
 export const maxDurationLimit = 60;
-export const minDuration = 1;
+/** The shortest loop (10 s since milestone 5; Swift allowed 1 s): shorter loops show their join too often, and flicker can catch the join at a still moment. */
+export const minDuration = 10;
 
 export interface Solution {
   frameCount: number;
@@ -111,5 +112,5 @@ export const speedChange = (plan: LoopPlan, id: string) => (plan.speedRatios[id]
 /** True when the layer's speed had to change by more than the tolerance. */
 export const isAdjusted = (plan: LoopPlan, id: string) => Math.abs(speedChange(plan, id)) > tolerance + 1e-9;
 /** The lengths a variety aims for. */
-export const varietyRange = (v: Variety): [number, number] => [varietyTarget[v] * 0.8, varietyTarget[v] * 1.2];
+export const varietyRange = (v: Variety): [number, number] => [Math.max(varietyTarget[v] * 0.8, minDuration), varietyTarget[v] * 1.2];
 export const varietyLabel: Record<Variety, string> = { shorter: "Shorter", balanced: "Balanced", longer: "Longer" };

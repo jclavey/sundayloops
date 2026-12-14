@@ -21,6 +21,9 @@ interface Kernel {
 
 interface LayerResources { settings: GPUBuffer; uniforms: GPUBuffer; images: { binding: number; texture: GPUTexture }[] }
 
+/** The bloom images' size: a quarter of the frame's each way. */
+const bloomSize = (width: number, height: number): [number, number] => [Math.ceil(width / 4), Math.ceil(height / 4)];
+
 /** GPU time per batch of comfort frames: short enough for the preview to keep its frame rate. */
 const comfortBatchMs = 6;
 let shared: Promise<GPUDevice> | null = null;
@@ -38,6 +41,11 @@ export class Renderer {
   private gradeUniforms?: GPUBuffer;
   private gradeBindGroups: GPUBindGroup[] = [];
   private grade: SceneGrade | null = null;
+  // Bloom (bloom.wgsl), made with the grade pass: two quarter-size textures, ping-ponged.
+  private bloomPipelines?: { down: GPUComputePipeline; h: GPUComputePipeline; v: GPUComputePipeline };
+  private bloomTextures: GPUTexture[] = [];
+  private bloomUniforms: GPUBuffer[] = [];
+  private bloomBindGroups: { down: GPUBindGroup[]; h: GPUBindGroup; v: GPUBindGroup } | null = null;
 
   private layers: SceneLayer[] = [];
   private resources: LayerResources[] = [];
@@ -193,6 +201,9 @@ export class Renderer {
       this.textures.forEach((t) => t.destroy());
       this.textures = [0, 1].map(() => this.device.createTexture({ size: [width, height], format: this.format,
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC }));
+      this.bloomTextures.forEach((t) => t.destroy());
+      this.bloomTextures = [0, 1].map(() => this.device.createTexture({ size: bloomSize(width, height), format: this.format,
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING }));
       this.size = [width, height];
       this.bindDirty = true;
     }
@@ -216,7 +227,21 @@ export class Renderer {
         { binding: 0, resource: this.textures[from].createView() },
         { binding: 1, resource: this.textures[1 - from].createView() },
         { binding: 2, resource: { buffer: this.gradeUniforms! } },
+        { binding: 3, resource: this.bloomTextures[0].createView() },
       ] }));
+    }
+    if (this.bloomPipelines) {
+      const bp = this.bloomPipelines, [a, b] = this.bloomTextures;
+      if (this.bloomUniforms.length === 0) this.bloomUniforms = [0, 1].map(() =>
+        this.device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
+      const group = (pipe: GPUComputePipeline, from: GPUTexture, to: GPUTexture, uni: GPUBuffer) => this.device.createBindGroup({
+        layout: pipe.getBindGroupLayout(0), entries: [
+          { binding: 0, resource: from.createView() }, { binding: 1, resource: to.createView() }, { binding: 2, resource: { buffer: uni } }] });
+      this.bloomBindGroups = {
+        down: [0, 1].map((from) => group(bp.down, this.textures[from], a, this.bloomUniforms[0])),
+        h: group(bp.h, a, b, this.bloomUniforms[1]),
+        v: group(bp.v, b, a, this.bloomUniforms[1]),
+      };
     }
     this.bindDirty = false;
   }
@@ -228,6 +253,13 @@ export class Renderer {
     const module = this.device.createShaderModule({ code, label: "grade" });
     const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
     if (errors.length) throw new Error("grade: " + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
+    const bloomCode = await loadWGSL("bloom.wgsl", { WORKING_FORMAT: this.format });
+    const bloom = this.device.createShaderModule({ code: bloomCode, label: "bloom" });
+    const bloomErrors = (await bloom.getCompilationInfo()).messages.filter((m) => m.type === "error");
+    if (bloomErrors.length) throw new Error("bloom: " + bloomErrors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
+    const entry = (entryPoint: string) => this.device.createComputePipelineAsync({ layout: "auto", compute: { module: bloom, entryPoint } });
+    const [down, h, v] = await Promise.all([entry("bloom_down"), entry("bloom_blur_h"), entry("bloom_blur_v")]);
+    this.bloomPipelines = { down, h, v };
     this.gradePipeline = await this.device.createComputePipelineAsync({ layout: "auto", compute: { module, entryPoint: "grade" } });
     this.bindDirty = true;
   }
@@ -236,6 +268,9 @@ export class Renderer {
   release() {
     this.resources.forEach((r) => { r.settings.destroy(); r.uniforms.destroy(); });
     this.textures.forEach((t) => t.destroy());
+    this.bloomTextures.forEach((t) => t.destroy());
+    this.bloomUniforms.forEach((b) => b.destroy());
+    this.bloomTextures = []; this.bloomUniforms = []; this.bloomBindGroups = null;
     this.imageCache.forEach((p) => void p.then((t) => t?.destroy()));
     this.resources = []; this.textures = []; this.layers = []; this.size = null; this.shapeKey = "";
   }
@@ -284,14 +319,25 @@ export class Renderer {
 
   private writeGrade(width: number, height: number) {
     if (!this.grade || !this.gradePipeline) return;
-    // GradeUniforms (grade.wgsl): two vec4s, size, seven scalars; 80 bytes.
+    // GradeUniforms (grade.wgsl): two vec4s, size, eight scalars; 80 bytes.
     const g = this.grade, gu = new ArrayBuffer(80), gv = new DataView(gu);
     g.tint.forEach((x, i) => gv.setFloat32(i * 4, x, true));
     g.vignetteColor.forEach((x, i) => gv.setFloat32(16 + i * 4, x, true));
     [width, height, g.brightness, g.contrast, g.saturation, g.tintAmount, g.vignette, g.textSafeAmount]
       .forEach((x, i) => gv.setFloat32(32 + i * 4, x, true));
     gv.setUint32(64, g.textSafeArea, true);
+    gv.setFloat32(68, g.bloom ?? 0, true);
     this.device.queue.writeBuffer(this.gradeUniforms!, 0, gu);
+    if (g.bloom && g.bloomSigma && this.bloomUniforms.length) {
+      // BloomUniforms (bloom.wgsl): sizes, then the blur in quarter-size texels and taps each side.
+      const [qw, qh] = bloomSize(width, height), sigma = Math.max((g.bloomSigma * height) / 4, 0.5);
+      const down = new Uint32Array([width, height, qw, qh, 0, 0, 0, 0]);
+      const blur = new ArrayBuffer(32), bv = new DataView(blur);
+      [qw, qh, qw, qh].forEach((x, i) => bv.setUint32(i * 4, x, true));
+      bv.setFloat32(16, sigma, true); bv.setUint32(20, Math.min(Math.ceil(3 * sigma), 64), true);
+      this.device.queue.writeBuffer(this.bloomUniforms[0], 0, down);
+      this.device.queue.writeBuffer(this.bloomUniforms[1], 0, blur);
+    }
   }
 
   /** The layers and the grade, into `pass` (uniforms already written); returns the result's texture. */
@@ -303,6 +349,13 @@ export class Renderer {
     });
     const last = (this.layers.length - 1) % 2;
     if (this.grade && this.gradePipeline) {
+      if (this.grade.bloom && this.bloomPipelines && this.bloomBindGroups) {
+        const bp = this.bloomPipelines, bg = this.bloomBindGroups, [qw, qh] = bloomSize(width, height);
+        const groups = (w: number, h: number) => [Math.ceil(w / 16), Math.ceil(h / 16)] as const;
+        pass.setPipeline(bp.down); pass.setBindGroup(0, bg.down[last]); pass.dispatchWorkgroups(...groups(qw, qh));
+        pass.setPipeline(bp.h); pass.setBindGroup(0, bg.h); pass.dispatchWorkgroups(...groups(qw, qh));
+        pass.setPipeline(bp.v); pass.setBindGroup(0, bg.v); pass.dispatchWorkgroups(...groups(qw, qh));
+      }
       pass.setPipeline(this.gradePipeline);
       pass.setBindGroup(0, this.gradeBindGroups[last]);
       pass.dispatchWorkgroups(Math.ceil(width / 16), Math.ceil(height / 16));

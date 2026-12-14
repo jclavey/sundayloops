@@ -38,7 +38,8 @@ export interface ParamSpec {
 
 export type MotionSpec =
   | { style: "none" }
-  | { style: "continuous"; speed: string; perCycle: number; noun: string }
+  /** `flicker`: only brightness changes (Glow), so the loop check judges the join by phase 1 equalling phase 0 alone. */
+  | { style: "continuous"; speed: string; perCycle: number; noun: string; flicker?: boolean }
   | { style: "wander"; speed: string }
   | { style: "lifetimes"; speed: string };
 

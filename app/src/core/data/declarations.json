@@ -41,6 +41,10 @@
       "title" : "Light"
     },
     {
+      "id" : "graphic",
+      "title" : "Shapes & lines"
+    },
+    {
       "id" : "particles",
       "title" : "Particles"
     },
@@ -82,6 +86,22 @@
       "format" : "%.2f",
       "id" : "vignette",
       "label" : "Vignette",
+      "max" : 1,
+      "min" : 0
+    },
+    {
+      "default" : 0,
+      "format" : "%.2f",
+      "id" : "bloom",
+      "label" : "Bloom",
+      "max" : 1,
+      "min" : 0
+    },
+    {
+      "default" : 0.4,
+      "format" : "%.2f",
+      "id" : "bloomSize",
+      "label" : "Bloom size",
       "max" : 1,
       "min" : 0
     }
@@ -2593,10 +2613,1529 @@
       "role" : "overlay",
       "shader" : "layer_picture",
       "summary" : "An image over the background, keeping its transparency: a logo, hand lettering, a sprig of holly, or full-frame artwork such as a border. Placed by position, size and rotation, or filling the frame; can gently bob, drift, pulse, rock, or breathe (fade softly down and back up, without moving: suits a glowing star or a logo)."
+    },
+    {
+      "category" : "light",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "glow",
+      "motion" : {
+        "flicker" : true,
+        "noun" : "flicker",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Each light flickers gently and irregularly on its own, from a few slow waves that each fit the loop a whole number of times.",
+      "name" : "Glow",
+      "params" : [
+        {
+          "default" : "single",
+          "group" : "Arrangement",
+          "id" : "arrangement",
+          "label" : "Arrangement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "single",
+                "label" : "Single"
+              },
+              {
+                "id" : "row",
+                "label" : "Row"
+              },
+              {
+                "id" : "curve",
+                "label" : "Curve"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Arrangement",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Arrangement",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Arrangement",
+          "id" : "x2",
+          "label" : "End across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "row",
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Arrangement",
+          "id" : "y2",
+          "label" : "End up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1000000000000001,
+            "min" : -0.10000000000000001
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "row",
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : 5,
+          "group" : "Arrangement",
+          "id" : "count",
+          "label" : "Lights",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 2
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "row",
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : 0.12,
+          "group" : "Arrangement",
+          "id" : "sag",
+          "label" : "Sag",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.5,
+            "min" : -0.5
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "curve"
+            ]
+          }
+        },
+        {
+          "default" : [
+            "#FFD9A0",
+            "#FFB46B"
+          ],
+          "group" : "Light",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.025000000000000001,
+          "group" : "Light",
+          "id" : "size",
+          "label" : "Core size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.20000000000000001,
+            "min" : 0.0040000000000000001
+          }
+        },
+        {
+          "default" : 5,
+          "group" : "Light",
+          "id" : "halo",
+          "label" : "Halo size",
+          "type" : {
+            "format" : "%.1f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 1.5
+          }
+        },
+        {
+          "default" : 0.80000000000000004,
+          "group" : "Light",
+          "id" : "intensity",
+          "label" : "Intensity",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.25,
+          "group" : "Motion: flicker",
+          "id" : "flicker",
+          "label" : "Flicker",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.59999999999999998,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 40,
+          "group" : "Motion: flicker",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.0f\/min",
+            "kind" : "number",
+            "max" : 150,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_glow",
+      "summary" : "Soft points of light: a bright core in a wider halo, like a candle's glow, the light behind a star or a lit window. One light, or several in a row or along a sagging curve (a row of candle halos), each flickering gently on its own."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "shapes",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Turns, breathes, sends a light around its outline, or flows its colours around it, a whole number of times per loop. A turn's cycle is the step that brings the shape back to how it looked (a sixth of a turn for a hexagon, a full turn for a cross), so it stays slow.",
+      "name" : "Shapes",
+      "params" : [
+        {
+          "default" : "hexagon",
+          "group" : "Shape",
+          "id" : "shape",
+          "label" : "Shape",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "circle",
+                "label" : "Circle"
+              },
+              {
+                "id" : "triangle",
+                "label" : "Triangle"
+              },
+              {
+                "id" : "square",
+                "label" : "Square"
+              },
+              {
+                "id" : "diamond",
+                "label" : "Diamond"
+              },
+              {
+                "id" : "hexagon",
+                "label" : "Hexagon"
+              },
+              {
+                "id" : "cross",
+                "label" : "Cross"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Shape",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Shape",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.3,
+          "group" : "Shape",
+          "id" : "size",
+          "label" : "Size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.7,
+            "min" : 0.03
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Shape",
+          "id" : "rotation",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 360,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 1,
+          "group" : "Shape",
+          "id" : "copies",
+          "label" : "Copies",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 8,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.05,
+          "group" : "Shape",
+          "id" : "spacing",
+          "label" : "Spacing",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.25,
+            "min" : 0.01
+          }
+        },
+        {
+          "default" : 0.006,
+          "group" : "Line",
+          "id" : "width",
+          "label" : "Line width",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.04,
+            "min" : 0.002
+          }
+        },
+        {
+          "default" : 0.6,
+          "group" : "Line",
+          "id" : "glow",
+          "label" : "Glow",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.03,
+          "group" : "Line",
+          "id" : "glowSize",
+          "label" : "Glow size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.15,
+            "min" : 0.005
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Line",
+          "id" : "fill",
+          "label" : "Fill",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : [
+            "#FF4FA3",
+            "#4FD8FF"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : "around",
+          "group" : "Colour",
+          "id" : "colorMode",
+          "label" : "Colours go",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "around",
+                "label" : "Around the outline"
+              },
+              {
+                "id" : "inTurn",
+                "label" : "A copy each"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : "turn",
+          "group" : "Motion",
+          "id" : "movement",
+          "label" : "Movement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "turn",
+                "label" : "Turn"
+              },
+              {
+                "id" : "breathe",
+                "label" : "Breathe"
+              },
+              {
+                "id" : "trace",
+                "label" : "Trace"
+              },
+              {
+                "id" : "flow",
+                "label" : "Flow"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Anticlockwise",
+              "Clockwise"
+            ],
+            "format" : "%.1f/min",
+            "kind" : "signedSpeed",
+            "max" : 20,
+            "min" : 0.5
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_shapes",
+      "summary" : "Neon outlines: a circle, triangle, square, diamond, hexagon or cross drawn as a crisp glowing line, alone or as nested copies, optionally filled. They can turn, breathe, send a light around the outline or flow their colours around it. Suits a modern, graphic look."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "rings",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Rings move out (or in) by one spacing per cycle, so a new ring is always arriving; or, turning, each ring's dashes move on by one dash per cycle. A whole number of cycles per loop.",
+      "name" : "Rings",
+      "params" : [
+        {
+          "default" : 0.5,
+          "group" : "Rings",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Rings",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          }
+        },
+        {
+          "default" : 0.12,
+          "group" : "Rings",
+          "id" : "spacing",
+          "label" : "Spacing",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.4,
+            "min" : 0.03
+          }
+        },
+        {
+          "default" : 0.9,
+          "group" : "Rings",
+          "id" : "reach",
+          "label" : "Reach",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.2
+          }
+        },
+        {
+          "default" : "solid",
+          "group" : "Rings",
+          "id" : "pattern",
+          "label" : "Pattern",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "solid",
+                "label" : "Solid"
+              },
+              {
+                "id" : "dashed",
+                "label" : "Dashed"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 12,
+          "group" : "Rings",
+          "id" : "segments",
+          "label" : "Dashes",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 36,
+            "min" : 2
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "dashed"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Rings",
+          "id" : "dashLength",
+          "label" : "Dash length",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.9,
+            "min" : 0.1
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "dashed"
+            ]
+          }
+        },
+        {
+          "default" : 0.005,
+          "group" : "Line",
+          "id" : "width",
+          "label" : "Line width",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.04,
+            "min" : 0.002
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Line",
+          "id" : "glow",
+          "label" : "Glow",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.025,
+          "group" : "Line",
+          "id" : "glowSize",
+          "label" : "Glow size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.15,
+            "min" : 0.005
+          }
+        },
+        {
+          "default" : [
+            "#7A5CFF",
+            "#FF4FA3"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : "outward",
+          "group" : "Motion",
+          "id" : "movement",
+          "label" : "Movement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "outward",
+                "label" : "Outward"
+              },
+              {
+                "id" : "inward",
+                "label" : "Inward"
+              },
+              {
+                "id" : "turn",
+                "label" : "Turn"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 4,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.1f/min",
+            "kind" : "number",
+            "max" : 30,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_rings",
+      "summary" : "Concentric rings: crisp glowing circles around a point, solid or dashed, coloured from the centre outwards and fading out at their reach. They ripple outwards or inwards, or their dashes turn, alternate rings each way. Suits a modern, graphic look."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 1,
+      "id" : "lines",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Waves move on by one wavelength per cycle; contours change shape and come back once per cycle; a grid moves by one line per cycle (a floor towards the viewer, a flat grid down), with lights running along some of its lines. A whole number of cycles per loop.",
+      "name" : "Lines",
+      "params" : [
+        {
+          "default" : "waves",
+          "group" : "Lines",
+          "id" : "arrangement",
+          "label" : "Arrangement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "waves",
+                "label" : "Waves"
+              },
+              {
+                "id" : "contours",
+                "label" : "Contours"
+              },
+              {
+                "id" : "grid",
+                "label" : "Grid"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 14,
+          "group" : "Lines",
+          "id" : "count",
+          "label" : "Lines",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 40,
+            "min" : 4
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Lines",
+          "id" : "angle",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 90,
+            "min" : -90
+          }
+        },
+        {
+          "default" : 0.06,
+          "group" : "Waves",
+          "id" : "amplitude",
+          "label" : "Height",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.25,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "waves"
+            ]
+          }
+        },
+        {
+          "default" : 1.2,
+          "group" : "Waves",
+          "id" : "wavelength",
+          "label" : "Wavelength",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 3,
+            "min" : 0.3
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "waves"
+            ]
+          }
+        },
+        {
+          "default" : 0.04,
+          "group" : "Waves",
+          "id" : "twist",
+          "label" : "Twist",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.5,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "waves"
+            ]
+          }
+        },
+        {
+          "default" : 0.6,
+          "group" : "Waves",
+          "id" : "spread",
+          "label" : "Spread",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.2,
+            "min" : 0.1
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "waves"
+            ]
+          }
+        },
+        {
+          "default" : 1.2,
+          "group" : "Contours",
+          "id" : "scale",
+          "label" : "Scale",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 4,
+            "min" : 0.5
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "contours"
+            ]
+          }
+        },
+        {
+          "default" : "floor",
+          "group" : "Grid",
+          "id" : "gridView",
+          "label" : "View",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "floor",
+                "label" : "Floor"
+              },
+              {
+                "id" : "flat",
+                "label" : "Flat"
+              }
+            ],
+            "kind" : "choice"
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "grid"
+            ]
+          }
+        },
+        {
+          "default" : 0.45,
+          "group" : "Grid",
+          "id" : "horizon",
+          "label" : "Horizon",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 0.8,
+            "min" : 0.2
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "grid"
+            ]
+          }
+        },
+        {
+          "default" : 0.3,
+          "group" : "Grid",
+          "id" : "pulses",
+          "label" : "Pulses",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          },
+          "visibleWhen" : {
+            "param" : "arrangement",
+            "values" : [
+              "grid"
+            ]
+          }
+        },
+        {
+          "default" : 0.003,
+          "group" : "Line",
+          "id" : "width",
+          "label" : "Line width",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.03,
+            "min" : 0.002
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Line",
+          "id" : "glow",
+          "label" : "Glow",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.02,
+          "group" : "Line",
+          "id" : "glowSize",
+          "label" : "Glow size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.1,
+            "min" : 0.005
+          }
+        },
+        {
+          "default" : [
+            "#4FD8FF",
+            "#7A5CFF",
+            "#FF4FA3"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 3,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "directions" : [
+              "Forward",
+              "Back"
+            ],
+            "format" : "%.1f/min",
+            "kind" : "signedSpeed",
+            "max" : 20,
+            "min" : 0.5
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_lines",
+      "summary" : "Thin glowing lines: parallel waves, contour lines of a slowly changing landscape, or a grid (a floor stretching to a glowing horizon, or flat) with lights running along it. Suits a modern, graphic look."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.8,
+      "id" : "beams",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "Each beam sweeps to and fro once per cycle, a whole number of times per loop; the haze drifts with them.",
+      "name" : "Stage beams",
+      "params" : [
+        {
+          "default" : "bottom",
+          "group" : "Beams",
+          "id" : "source",
+          "label" : "From",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "bottom",
+                "label" : "Below"
+              },
+              {
+                "id" : "top",
+                "label" : "Above"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 5,
+          "group" : "Beams",
+          "id" : "count",
+          "label" : "Beams",
+          "type" : {
+            "format" : "%.0f",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 0.8,
+          "group" : "Beams",
+          "id" : "spread",
+          "label" : "Spread",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 4,
+          "group" : "Beams",
+          "id" : "beamWidth",
+          "label" : "Beam width",
+          "type" : {
+            "format" : "%.1f°",
+            "kind" : "number",
+            "max" : 15,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 1.2,
+          "group" : "Beams",
+          "id" : "reach",
+          "label" : "Reach",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 3,
+            "min" : 0.3
+          }
+        },
+        {
+          "default" : 0.15,
+          "group" : "Beams",
+          "id" : "softness",
+          "label" : "Softness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.6,
+          "group" : "Beams",
+          "id" : "haze",
+          "label" : "Haze",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.7,
+          "group" : "Beams",
+          "id" : "intensity",
+          "label" : "Intensity",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : [
+            "#9FD8FF",
+            "#C9A0FF"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : "chase",
+          "group" : "Motion",
+          "id" : "pattern",
+          "label" : "Sweep",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "together",
+                "label" : "Together"
+              },
+              {
+                "id" : "mirrored",
+                "label" : "Mirrored"
+              },
+              {
+                "id" : "chase",
+                "label" : "One after another"
+              },
+              {
+                "id" : "crossing",
+                "label" : "Crossing"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 20,
+          "group" : "Motion",
+          "id" : "sweep",
+          "label" : "Sweep angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 45,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 4,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.1f/min",
+            "kind" : "number",
+            "max" : 20,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_beams",
+      "summary" : "Stage beams: hard-edged beams of light from moving heads below or above the frame, sweeping to and fro through haze, together, mirrored, one after another or crossing. Like the lighting rig in the room; different from light rays, which are soft shafts from one point."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "normal",
+      "defaultOpacity" : 1,
+      "id" : "facets",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "A soft light goes once round behind the cells per cycle, or each cell's colour runs through the colours and back once per cycle. A whole number of cycles per loop.",
+      "name" : "Facets",
+      "params" : [
+        {
+          "default" : "glass",
+          "group" : "Facets",
+          "id" : "pattern",
+          "label" : "Pattern",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "glass",
+                "label" : "Stained glass"
+              },
+              {
+                "id" : "triangles",
+                "label" : "Triangles"
+              },
+              {
+                "id" : "shards",
+                "label" : "Shards"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.14,
+          "group" : "Facets",
+          "id" : "size",
+          "label" : "Cell size",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.4,
+            "min" : 0.04
+          }
+        },
+        {
+          "default" : 0,
+          "group" : "Facets",
+          "id" : "angle",
+          "label" : "Angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 90,
+            "min" : -90
+          }
+        },
+        {
+          "default" : 0.004,
+          "group" : "Facets",
+          "id" : "leading",
+          "label" : "Leading",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.02,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Facets",
+          "id" : "shading",
+          "label" : "Shading",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.45,
+          "group" : "Facets",
+          "id" : "brightness",
+          "label" : "Brightness",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0.05
+          }
+        },
+        {
+          "default" : [
+            "#1B2A6B",
+            "#5A1E6B",
+            "#0E5C6B",
+            "#6B3A1E"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "pick" : "all"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : "light",
+          "group" : "Motion",
+          "id" : "movement",
+          "label" : "Movement",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "light",
+                "label" : "Light behind"
+              },
+              {
+                "id" : "shift",
+                "label" : "Colours shift"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.8,
+          "group" : "Motion",
+          "id" : "lightSize",
+          "label" : "Light size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.5,
+            "min" : 0.15
+          },
+          "visibleWhen" : {
+            "param" : "movement",
+            "values" : [
+              "light"
+            ]
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.1f/min",
+            "kind" : "number",
+            "max" : 12,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "either",
+      "shader" : "layer_facets",
+      "summary" : "Facets: the frame cut into flat-coloured cells, as stained glass, low-poly triangles or long prism shards, with optional dark leading between them. A soft light moves behind the glass, or the cells' colours shift through the palette."
+    },
+    {
+      "category" : "graphic",
+      "defaultBlend" : "screen",
+      "defaultOpacity" : 0.5,
+      "id" : "halftone",
+      "motion" : {
+        "noun" : "cycle",
+        "perCycle" : 60,
+        "speed" : "speed",
+        "style" : "continuous"
+      },
+      "motionNote" : "The field the dots follow changes once per cycle: noise comes back to where it started, ripples spread out by one ring, waves move on by one wave. A whole number of cycles per loop.",
+      "name" : "Halftone dots",
+      "params" : [
+        {
+          "default" : "noise",
+          "group" : "Dots",
+          "id" : "pattern",
+          "label" : "Pattern",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "noise",
+                "label" : "Noise"
+              },
+              {
+                "id" : "ripple",
+                "label" : "Ripple"
+              },
+              {
+                "id" : "wave",
+                "label" : "Wave"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
+          "default" : 0.03,
+          "group" : "Dots",
+          "id" : "spacing",
+          "label" : "Spacing",
+          "type" : {
+            "format" : "%.3f",
+            "kind" : "number",
+            "max" : 0.08,
+            "min" : 0.012
+          }
+        },
+        {
+          "default" : 0.9,
+          "group" : "Dots",
+          "id" : "dotSize",
+          "label" : "Dot size",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0.2
+          }
+        },
+        {
+          "default" : 45,
+          "group" : "Dots",
+          "id" : "angle",
+          "label" : "Grid angle",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 90,
+            "min" : -90
+          }
+        },
+        {
+          "default" : 1.5,
+          "group" : "Dots",
+          "id" : "scale",
+          "label" : "Scale",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 6,
+            "min" : 0.5
+          }
+        },
+        {
+          "default" : 0.85,
+          "group" : "Dots",
+          "id" : "contrast",
+          "label" : "Contrast",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1,
+            "min" : 0
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Ripple",
+          "id" : "x",
+          "label" : "Across",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "ripple"
+            ]
+          }
+        },
+        {
+          "default" : 0.5,
+          "group" : "Ripple",
+          "id" : "y",
+          "label" : "Up",
+          "type" : {
+            "format" : "%.2f",
+            "kind" : "number",
+            "max" : 1.1,
+            "min" : -0.1
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "ripple"
+            ]
+          }
+        },
+        {
+          "default" : 30,
+          "group" : "Wave",
+          "id" : "direction",
+          "label" : "Direction",
+          "type" : {
+            "format" : "%.0f°",
+            "kind" : "number",
+            "max" : 180,
+            "min" : -180
+          },
+          "visibleWhen" : {
+            "param" : "pattern",
+            "values" : [
+              "wave"
+            ]
+          }
+        },
+        {
+          "default" : [
+            "#4FD8FF",
+            "#FF4FA3"
+          ],
+          "group" : "Colour",
+          "id" : "colors",
+          "label" : "Colours",
+          "palette" : {
+            "n" : 2,
+            "pick" : "lightest"
+          },
+          "type" : {
+            "kind" : "colors",
+            "max" : 4,
+            "min" : 1
+          }
+        },
+        {
+          "default" : 3,
+          "group" : "Motion",
+          "id" : "speed",
+          "label" : "Speed",
+          "type" : {
+            "format" : "%.1f/min",
+            "kind" : "number",
+            "max" : 20,
+            "min" : 0
+          }
+        }
+      ],
+      "role" : "overlay",
+      "shader" : "layer_halftone",
+      "summary" : "Halftone dots: a grid of round dots whose size follows soft noise, ripples spreading from a point or travelling waves, as in print. A strong graphic look."
     }
   ],
   "limits" : {
-    "maxOverlays" : 8,
     "motionIntensityMax" : 2,
     "motionIntensityMin" : 0,
     "paletteMax" : 5,
@@ -2758,11 +4297,60 @@
       "group" : "Church seasons",
       "id" : "ordinary",
       "name" : "Ordinary Time"
+    },
+    {
+      "colors" : [
+        "#05040F",
+        "#140A2E",
+        "#2E1660",
+        "#FF3DA8",
+        "#3DE0FF"
+      ],
+      "group" : "Modern",
+      "id" : "neon",
+      "name" : "Neon"
+    },
+    {
+      "colors" : [
+        "#02060F",
+        "#0A1A3A",
+        "#123C8C",
+        "#3D8BFF",
+        "#7CF0FF"
+      ],
+      "group" : "Modern",
+      "id" : "electric",
+      "name" : "Electric"
+    },
+    {
+      "colors" : [
+        "#0C0510",
+        "#2A0B26",
+        "#6E1A45",
+        "#FF7A4D",
+        "#FFD07A"
+      ],
+      "group" : "Modern",
+      "id" : "sunrise",
+      "name" : "Sunrise"
+    },
+    {
+      "colors" : [
+        "#03100E",
+        "#082A26",
+        "#0E5A50",
+        "#5EEAD4",
+        "#D9F99D"
+      ],
+      "group" : "Modern",
+      "id" : "citrus",
+      "name" : "Citrus"
     }
   ],
   "presetGroups" : [
     "General",
-    "Church seasons"
+    "Church seasons",
+    "Modern"
   ],
   "standardPalette" : "midnight-gold"
 }

@@ -276,14 +276,14 @@
         "additionalProperties" : false,
         "properties" : {
           "locked_duration" : {
-            "description" : "Fix the loop to this many seconds (1 to 60); null to unlock",
+            "description" : "Fix the loop to this many seconds (10 to 60); null to unlock",
             "type" : [
               "number",
               "null"
             ]
           },
           "max_duration" : {
-            "description" : "Keep the loop at or under this many seconds (1 to 60); null for no maximum",
+            "description" : "Keep the loop at or under this many seconds (10 to 60); null for no maximum",
             "type" : [
               "number",
               "null"
@@ -435,10 +435,22 @@
       "name" : "set_palette"
     },
     {
-      "description" : "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), and vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default). Values left out are kept; all zero is no change.",
+      "description" : "The final grade, over the whole picture: brightness (stops, -1 to 1), contrast (-0.5 to 0.5), saturation (-1 greyscale to 1), a tint colour and its amount (0 to 1), vignette (0 to 1, darkens the edges, which also helps lyrics stand out) with the colour it fades towards (black by default), and bloom (0 to 1, a glow round the bright parts, as neon lines and lights have) with its size (0 tight to 1 wide). Values left out are kept; all zero is no change.",
       "inputSchema" : {
         "additionalProperties" : false,
         "properties" : {
+          "bloom" : {
+            "description" : "Glow added round the bright parts of the picture (lines, lights); 0 is off",
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "bloom_size" : {
+            "description" : "How far the bloom spreads: 0 tight, 1 wide (default 0.4)",
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
           "brightness" : {
             "maximum" : 1,
             "minimum" : -1,

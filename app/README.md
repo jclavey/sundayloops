@@ -87,6 +87,17 @@ reference frames in `checks/scenes` (not in git; frozen since the Swift app
 was retired, see `src/checks/corpus.ts`) and a check build
 (`SUNDAYLOOPS_CHECK_BUILD=1`) to include them.
 
+The reference corpus, `checks/references` (not in git), holds the app's own
+frames of every reference scene (`src/checks/referenceScenes.ts`: every
+preset, example, layer type variant, blend mode and grade setting, made from
+the declarations), recorded on the Mac's AMD by
+`scripts/record-references.sh` (`SUNDAYLOOPS_RUN=record`,
+`src/checks/record.ts`), with the checks' figures and a contact sheet per
+group in `results/`. Recorded scenes are frozen: new scenes are added by
+running it again, and a scene is recorded again only with `--replace`, for a
+deliberate change. `match`, `loops` and `checks` run on it with
+`SUNDAYLOOPS_ARGS=scenes=<…/checks/references>&corpus=references`.
+
 `SUNDAYLOOPS_RUN=export` exports projects and checks each file as the app
 does after every export: `SUNDAYLOOPS_ARGS=out=<folder>&projects=<a.json>,<b.json>`,
 with `quality=standard,high,maximum` (each), `qps=10,13` or `bitrates=20`
