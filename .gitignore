@@ -6,8 +6,7 @@
 # milestone S phase 7; the Swift code is in git history at the tag swift-final)
 retired/
 
-# Personal notes, kept out of the public repo
-PLAN.md
+# Personal notes, kept out of the public repo (CLAUDE.local.md stays at the
+# root, where Claude Code reads it)
+notes/
 CLAUDE.local.md
-FutureEffects.md
-QualityOptions.md
