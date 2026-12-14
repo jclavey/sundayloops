@@ -9,9 +9,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { decodeProject, encodeProject } from "../src/core/file";
+import { decodeProject, encodeProject, fileVersion } from "../src/core/file";
+import { gradeSettings } from "../src/core/limits";
 import { layerTypes, findType } from "../src/core/declarations";
-import { addLayer, bitrate, canMove, duplicateLayer, moveLayer, newLayer, newProject, removeLayer, type Project } from "../src/core/project";
+import { addLayer, bitrate, canMove, currentVersion, duplicateLayer, moveLayer, newLayer, newProject, removeLayer, type Project } from "../src/core/project";
 import { loopPlan, minDuration } from "../src/core/solver";
 import { buildScene } from "../src/core/scene";
 import { SnapshotUndo } from "../src/core/undo";
@@ -107,8 +108,73 @@ describe("older versions upgrade as in Swift", () => {
     expect(decodeProject(encodeProject(p)).grade).toEqual(p.grade);
   });
 
-  test("a newer version is refused", () => {
-    expect(() => decodeProject('{"version": 99}')).toThrow(/newer version/);
+  test("a newer version is refused, saying to update", () => {
+    expect(() => decodeProject('{"version": 99}')).toThrow(/newer version of SundayLoops.*Check for Updates/);
+  });
+});
+
+describe("file versions: older apps refuse what they'd lose", () => {
+  // What the apps that read each file version at most know, from their
+  // declarations: known-v4.json is SundayLoops 2.0.0. When a release reads a
+  // new version, add its own (known-v<n>.json, from the released declarations).
+  type Known = { layerTypes: Record<string, Record<string, string[] | null>>; grade: string[] };
+  const dir = join(__dirname, "versions");
+  const snapshots = readdirSync(dir).map((f) => /^known-v(\d+)\.json$/.exec(f)).filter((m) => m !== null)
+    .map((m) => ({ version: +m[1], known: JSON.parse(readFileSync(join(dir, m[0]), "utf8")) as Known }));
+  const plain = () => newProject("V", [newLayer(findType("gradient")!), newLayer(findType("snow")!)]);
+  const versionOf = (p: Project) => JSON.parse(encodeProject(p)).version;
+
+  test("the newest snapshot is one version behind what this app reads", () => {
+    expect(Math.max(...snapshots.map((s) => s.version))).toBe(currentVersion - 1);
+  });
+
+  test.each(snapshots.map((s) => [s.version, s.known] as const))("anything apps reading version %i don't know needs a later version; nothing they know does", (n, known) => {
+    const wrong: string[] = [];
+    const later = (since?: number) => since !== undefined && since > n;
+    for (const t of layerTypes) {
+      const k = known.layerTypes[t.id];
+      if (!k !== later(t.since)) wrong.push(`${t.id}: since ${t.since}`);
+      if (!k) continue;
+      for (const s of t.params) {
+        if (!(s.id in k) !== later(s.since)) wrong.push(`${t.id}.${s.id}: since ${s.since}`);
+        if (s.type.kind !== "choice" || !(s.id in k)) continue;
+        for (const c of s.type.choices) if (!k[s.id]!.includes(c.id) !== later(c.since)) wrong.push(`${t.id}.${s.id} = ${c.id}: since ${c.since}`);
+      }
+    }
+    for (const g of gradeSettings as readonly { id: string; since?: number }[]) {
+      if (!known.grade.includes(g.id) !== later(g.since)) wrong.push(`grade.${g.id}: since ${g.since}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  test("a project with nothing new is written as version 4, so 2.0.0 opens it", () => {
+    expect(versionOf(plain())).toBe(4);
+    expect(fileVersion(plain())).toBe(4);
+  });
+
+  test("a new layer type, even hidden, makes it version 5", () => {
+    const p = addLayer(plain(), newLayer(findType("glow")!));
+    expect(versionOf(p)).toBe(5);
+    expect(versionOf({ ...p, layers: p.layers.map((l) => ({ ...l, isVisible: false })) })).toBe(5);
+    expect(decodeProject(encodeProject(p)).layers[2].content.type.id).toBe("glow");
+  });
+
+  test("bloom makes it version 5 only when it's used", () => {
+    const p = plain();
+    expect(versionOf({ ...p, grade: { ...p.grade, bloom: 0.5 } })).toBe(5);
+    expect(versionOf({ ...p, grade: { ...p.grade, bloomSize: 0.9 } })).toBe(5);
+    expect(versionOf({ ...p, grade: { ...p.grade, vignette: 0.5 } })).toBe(4);
+  });
+
+  test("a version 5 file reads back the same", () => {
+    const p = addLayer({ ...plain(), grade: { ...plain().grade, bloom: 0.4 } }, newLayer(findType("halftone")!));
+    const text = encodeProject(p);
+    expect(encodeProject(decodeProject(text))).toBe(text);
+  });
+
+  test("a layer type this app doesn't have says to update", () => {
+    const text = encodeProject(plain()).replace('"type" : "snow"', '"type" : "sparkles"');
+    expect(() => decodeProject(text)).toThrow(/doesn't have \(sparkles\)\. Update SundayLoops/);
   });
 });
 

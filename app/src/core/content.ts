@@ -178,7 +178,7 @@ export function converted(c: LayerContent, to: LayerType): LayerContent {
 // Stored as {"type": "gradient", "settings": {...}}.
 export function decodeContent(raw: { type: string; settings?: Record<string, Value> }): LayerContent {
   const type = findType(raw.type);
-  if (!type) throw new Error(`Unknown layer type ${raw.type}`);
+  if (!type) throw new Error(`It has a kind of layer this version of SundayLoops doesn't have (${raw.type}). Update SundayLoops (Help › Check for Updates…) to open it.`);
   // Unknown settings are dropped; missing ones take their defaults; numbers aren't clamped.
   return makeContent(type, raw.settings ?? {});
 }

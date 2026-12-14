@@ -5,6 +5,7 @@
 
 import { normaliseHex } from "./color";
 import { decodeContent, encodeContent } from "./content";
+import data from "./data/declarations.json";
 import { blendModes, findType, param, standardPalette, type BlendMode } from "./declarations";
 import { currentVersion, neutralGrade, type ExportSettings, type Grade, type Layer, type LoopSettings, type Project } from "./project";
 
@@ -42,10 +43,14 @@ export function decodeProject(text: string): Project {
   try { dict = JSON.parse(text); } catch { throw new ProjectFileError("Not a project file"); }
   if (!isObj(dict)) throw new ProjectFileError("Not a project file");
   const version = typeof dict.version === "number" && Number.isInteger(dict.version) ? dict.version : 1;
-  if (version > currentVersion) throw new ProjectFileError(`This project was made by a newer version of the app (file version ${version}).`);
+  if (version > currentVersion) {
+    throw new ProjectFileError(`It uses things from a newer version of SundayLoops (file version ${version}). Update SundayLoops (Help › Check for Updates…) to open it.`);
+  }
   if (version < 2) dict = upgrade1to2(dict);
   if (version < 3) dict = upgrade2to3(dict);
   if (version < 4) dict = upgrade3to4(dict);
+  // Version 5 reads as version 4: it only says that the file uses something
+  // added since (a layer type, setting, choice or grade setting marked `since`).
   return fromJson(dict);
 }
 
@@ -127,7 +132,7 @@ export function encodeProject(p: Project): string {
   if (p.loop.maxDuration !== undefined) loop.maxDuration = p.loop.maxDuration;
   if (p.loop.motionIntensity !== 1) loop.motionIntensity = p.loop.motionIntensity;   // 1 isn't written
   const obj: Obj = {
-    version: p.version, name: p.name, loop, palette: [...p.palette], grade,
+    version: fileVersion(p), name: p.name, loop, palette: [...p.palette], grade,
     export: { resolution: p.export.resolution, fps: p.export.fps, quality: p.export.quality },
     layers: p.layers.map((l) => ({
       id: l.id, name: l.name, isVisible: l.isVisible, opacity: l.opacity, blendMode: l.blendMode,
@@ -135,6 +140,36 @@ export function encodeProject(p: Project): string {
     })),
   };
   return swiftJSON(obj);
+}
+
+/** The grade settings that need a newer file version than 4, by id. */
+const gradeSince = new Map((data.gradeSettings as { id: string; since?: number }[]).filter((g) => g.since).map((g) => [g.id, g.since!]));
+
+/**
+ * The lowest project file version that can read `p` without losing anything.
+ * Apps refuse a file of a newer version than they know, with a message to
+ * update, but open an older one and quietly drop what they don't know (an
+ * unknown setting, so a later save loses it) or fail on it (an unknown layer
+ * type). So anything added since version 4 (SundayLoops 2.0.0) is marked in
+ * the declarations with the version it needs, `since`, and a project that uses
+ * it is written as that version: a layer type, a setting not at its default
+ * (older apps take the default), a choice, or a grade setting that is written.
+ * A project that uses none of them stays version 4, and still opens in 2.0.0.
+ */
+export function fileVersion(p: Project): number {
+  let v = 4;
+  const need = (since: number | undefined) => { if (since && since > v) v = since; };
+  for (const [id, since] of gradeSince) if (p.grade[id as keyof Grade] !== neutralGrade[id as keyof Grade]) need(since);
+  for (const l of p.layers) {
+    const type = l.content.type;
+    need(type.since);
+    for (const spec of type.params) {
+      const value = l.content.params[spec.id];
+      if (spec.since && JSON.stringify(value) !== JSON.stringify(spec.default)) need(spec.since);
+      if (spec.type.kind === "choice") need(spec.type.choices.find((c) => c.id === value)?.since);
+    }
+  }
+  return v;
 }
 
 /** Foundation's pretty-printed, sorted-keys JSON: two-space indents and "key" : value. */

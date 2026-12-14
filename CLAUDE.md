@@ -53,6 +53,8 @@ Examples/         older example projects (JSON, version 2), used by the Windows 
 
 Settings are stored by name and missing ones take their defaults, so adding a setting needs no format upgrade; renaming or removing one does. Randomise, the inspector and the assistant's tools work from the declaration. Built-in presets (`presets.json`) must pass limits, comfort and loop checks.
 
+**File versions for older apps:** an older app drops settings it doesn't know (so its next save loses them) and fails on layer types it doesn't know, but refuses a newer file version with a message to update. So a file is written as the lowest version that can read it (`fileVersion` in `src/core/file.ts`), and anything added after a release (layer type, setting, choice or grade setting) is marked `since` in the declarations: one more than the newest version that release reads (`currentVersion`). If that's above `currentVersion`, raise it and add `tests/versions/known-v<old>.json`, what the released app knows (as `known-v4.json` is for 2.0.0); a test checks every marker against those snapshots.
+
 ## Rules that are easy to break
 
 - **Use integer hashing for randomness, never `sin()`-based hashes** (they differ between GPUs). The CPU (`src/core/hash.ts`) and GPU (`common.wgsl`) hashes must match; check mode's `hash` run checks it.
