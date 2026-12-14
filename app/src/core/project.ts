@@ -5,7 +5,10 @@
 import { link, linkedContent, makeContent, resolved, scaledMotion, images as contentImages, type LayerContent } from "./content";
 import { findType, standardPalette, type BlendMode, type LayerType } from "./declarations";
 
-export const currentVersion = 4;
+/** The newest project file version this app reads. It writes the lowest version
+ *  that can read each project (`fileVersion` in file.ts), so a project that uses
+ *  nothing new still opens in older apps. */
+export const currentVersion = 5;
 
 export interface Layer {
   readonly id: string;          // a UUID, upper case as Swift writes it

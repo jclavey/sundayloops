@@ -14,7 +14,7 @@ export type Value = number | string | string[] | boolean;
 export type ParamKind =
   | { kind: "number"; min: number; max: number; format: string }
   | { kind: "signedSpeed"; min: number; max: number; format: string; directions: [string, string] }
-  | { kind: "choice"; choices: { id: string; label: string }[] }
+  | { kind: "choice"; choices: { id: string; label: string; since?: number }[] }
   | { kind: "colors"; min: number; max: number }
   | { kind: "toggle" }
   | { kind: "image" };
@@ -34,6 +34,8 @@ export interface ParamSpec {
   group: string;
   visibleWhen?: { param: string; values: string[] };
   palette?: PalettePick;
+  /** The project file version it needs, if added after version 4 (see `fileVersion`). */
+  since?: number;
 }
 
 export type MotionSpec =
@@ -57,6 +59,8 @@ export interface LayerType {
   motionNote: string;
   motion: MotionSpec;
   params: ParamSpec[];
+  /** The project file version it needs, if added after version 4 (see `fileVersion`). */
+  since?: number;
 }
 
 export interface NamedPalette { id: string; name: string; group: string; colors: string[] }

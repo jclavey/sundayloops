@@ -1,0 +1,240 @@
+{
+  "note": "What SundayLoops 2.0.0, the app that reads file version 4 at most, knows (from its declarations). Anything not here needs a since of 5 or later.",
+  "layerTypes": {
+    "solid": {
+      "colors": null
+    },
+    "gradient": {
+      "kind": [
+        "linear",
+        "radial"
+      ],
+      "colors": null,
+      "angle": null,
+      "x": null,
+      "y": null,
+      "radius": null,
+      "rotationSpeed": null
+    },
+    "mesh": {
+      "colors": null,
+      "points": null,
+      "softness": null,
+      "drift": null,
+      "speed": null
+    },
+    "image": {
+      "image": null,
+      "blur": null,
+      "darken": null,
+      "treatment": [
+        "none",
+        "tint",
+        "duotone"
+      ],
+      "tint": null,
+      "duotone": null,
+      "amount": null,
+      "pan": null,
+      "zoom": null,
+      "speed": null
+    },
+    "morph": {
+      "source": [
+        "colors",
+        "image"
+      ],
+      "colors": null,
+      "image": null,
+      "scale": null,
+      "warp": null,
+      "contrast": null,
+      "speed": null
+    },
+    "blobs": {
+      "colors": null,
+      "count": null,
+      "size": null,
+      "softness": null,
+      "drift": null,
+      "speed": null
+    },
+    "streaks": {
+      "colors": null,
+      "angle": null,
+      "length": null,
+      "thickness": null,
+      "density": null,
+      "speed": null
+    },
+    "aurora": {
+      "look": [
+        "silk",
+        "aurora"
+      ],
+      "colors": null,
+      "bands": null,
+      "y": null,
+      "height": null,
+      "waves": null,
+      "thickness": null,
+      "softness": null,
+      "speed": null
+    },
+    "rays": {
+      "colors": null,
+      "x": null,
+      "y": null,
+      "angle": null,
+      "spread": null,
+      "count": null,
+      "reach": null,
+      "intensity": null,
+      "speed": null
+    },
+    "fog": {
+      "colors": null,
+      "density": null,
+      "scale": null,
+      "height": null,
+      "speed": null
+    },
+    "snow": {
+      "colors": null,
+      "density": null,
+      "size": null,
+      "sizeVariety": null,
+      "softness": null,
+      "depth": null,
+      "angle": null,
+      "sway": null,
+      "speed": null
+    },
+    "embers": {
+      "colors": null,
+      "density": null,
+      "size": null,
+      "sizeVariety": null,
+      "glow": null,
+      "depth": null,
+      "angle": null,
+      "sway": null,
+      "twinkle": null,
+      "lifetime": null,
+      "speed": null
+    },
+    "dust": {
+      "colors": null,
+      "density": null,
+      "size": null,
+      "sizeVariety": null,
+      "blur": null,
+      "depth": null,
+      "angle": null,
+      "sway": null,
+      "twinkle": null,
+      "lifetime": null,
+      "speed": null
+    },
+    "bokeh": {
+      "colors": null,
+      "density": null,
+      "size": null,
+      "sizeVariety": null,
+      "shape": [
+        "circle",
+        "hexagon"
+      ],
+      "edge": null,
+      "softness": null,
+      "depth": null,
+      "angle": null,
+      "sway": null,
+      "twinkle": null,
+      "lifetime": null,
+      "speed": null
+    },
+    "stars": {
+      "colors": null,
+      "density": null,
+      "size": null,
+      "sizeVariety": null,
+      "glint": null,
+      "depth": null,
+      "angle": null,
+      "twinkle": null,
+      "speed": null
+    },
+    "sprites": {
+      "sprite": null,
+      "coloring": [
+        "own",
+        "tint"
+      ],
+      "colors": null,
+      "density": null,
+      "size": null,
+      "sizeVariety": null,
+      "turn": null,
+      "spin": null,
+      "depth": null,
+      "angle": null,
+      "sway": null,
+      "twinkle": null,
+      "lifetime": null,
+      "speed": null
+    },
+    "flare": {
+      "look": [
+        "flare",
+        "leak"
+      ],
+      "colors": null,
+      "x": null,
+      "y": null,
+      "ghosts": null,
+      "streak": null,
+      "count": null,
+      "size": null,
+      "intensity": null,
+      "drift": null,
+      "speed": null
+    },
+    "picture": {
+      "image": null,
+      "fit": [
+        "placed",
+        "fill"
+      ],
+      "x": null,
+      "y": null,
+      "size": null,
+      "rotation": null,
+      "treatment": [
+        "none",
+        "color"
+      ],
+      "color": null,
+      "movement": [
+        "bob",
+        "drift",
+        "pulse",
+        "rock",
+        "breathe"
+      ],
+      "amount": null,
+      "speed": null
+    }
+  },
+  "grade": [
+    "brightness",
+    "contrast",
+    "saturation",
+    "tint",
+    "tintAmount",
+    "vignette",
+    "vignetteColor",
+    "textSafe",
+    "textSafeAmount"
+  ]
+}

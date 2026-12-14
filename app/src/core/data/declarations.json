@@ -95,7 +95,8 @@
       "id" : "bloom",
       "label" : "Bloom",
       "max" : 1,
-      "min" : 0
+      "min" : 0,
+      "since" : 5
     },
     {
       "default" : 0.4,
@@ -103,7 +104,8 @@
       "id" : "bloomSize",
       "label" : "Bloom size",
       "max" : 1,
-      "min" : 0
+      "min" : 0,
+      "since" : 5
     }
   ],
   "layerTypes" : [
@@ -2832,6 +2834,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_glow",
+      "since" : 5,
       "summary" : "Soft points of light: a bright core in a wider halo, like a candle's glow, the light behind a star or a lit window. One light, or several in a row or along a sagging curve (a row of candle halos), each flickering gently on its own."
     },
     {
@@ -3086,6 +3089,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_shapes",
+      "since" : 5,
       "summary" : "Neon outlines: a circle, triangle, square, diamond, hexagon or cross drawn as a crisp glowing line, alone or as nested copies, optionally filled. They can turn, breathe, send a light around the outline or flow their colours around it. Suits a modern, graphic look."
     },
     {
@@ -3297,6 +3301,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_rings",
+      "since" : 5,
       "summary" : "Concentric rings: crisp glowing circles around a point, solid or dashed, coloured from the centre outwards and fading out at their reach. They ripple outwards or inwards, or their dashes turn, alternate rings each way. Suits a modern, graphic look."
     },
     {
@@ -3585,6 +3590,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_lines",
+      "since" : 5,
       "summary" : "Thin glowing lines: parallel waves, contour lines of a slowly changing landscape, or a grid (a floor stretching to a glowing horizon, or flat) with lights running along it. Suits a modern, graphic look."
     },
     {
@@ -3776,6 +3782,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_beams",
+      "since" : 5,
       "summary" : "Stage beams: hard-edged beams of light from moving heads below or above the frame, sweeping to and fro through haze, together, mirrored, one after another or crossing. Like the lighting rig in the room; different from light rays, which are soft shafts from one point."
     },
     {
@@ -3946,6 +3953,7 @@
       ],
       "role" : "either",
       "shader" : "layer_facets",
+      "since" : 5,
       "summary" : "Facets: the frame cut into flat-coloured cells, as stained glass, low-poly triangles or long prism shards, with optional dark leading between them. A soft light moves behind the glass, or the cells' colours shift through the palette."
     },
     {
@@ -4132,6 +4140,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_halftone",
+      "since" : 5,
       "summary" : "Halftone dots: a grid of round dots whose size follows soft noise, ripples spreading from a point or travelling waves, as in print. A strong graphic look."
     }
   ],
