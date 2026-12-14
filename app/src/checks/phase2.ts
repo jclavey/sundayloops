@@ -55,7 +55,9 @@ export async function runChecks(dir: string, filter: string[], say: (s: string) 
       const plan = loopPlan(p);
       const assets = corpus.assets(s.name);
       const limits = problems(p).map(({ path, message }) => ({ path, message }));
-      const limitsOK = JSON.stringify(limits) === JSON.stringify(swift.limits.map(({ path, message }) => ({ path, message })));
+      // Swift's limit of 8 layers above the background is gone (13 December 2026).
+      const swiftLimits = swift.limits.filter((l) => !(l.path === "layers" && l.message.startsWith("at most 8 layers")));
+      const limitsOK = JSON.stringify(limits) === JSON.stringify(swiftLimits.map(({ path, message }) => ({ path, message })));
 
       let t = performance.now();
       const c = await comfortCheck(renderer, p, plan, assets);

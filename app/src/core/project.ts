@@ -160,10 +160,6 @@ export function canMove(p: Project, id: string, delta: number): boolean {
   return i > 0 && i + delta >= 1 && i + delta < p.layers.length;
 }
 
-/** More overlays than this and the preview may stutter (export is unaffected). */
-export const softLayerLimit = 8;
-export const overLayerLimit = (p: Project) => p.layers.length - 1 > softLayerLimit;
-
 /** What File › New starts with (Project.starter): a gradient and a morphing
  *  colour. Given a palette (the one chosen for new projects), it takes it and
  *  its layers follow it. */

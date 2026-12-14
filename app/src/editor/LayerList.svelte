@@ -1,7 +1,6 @@
 <script lang="ts">
   // The layer list, top of the stack first; the background is always last
   // and can't move. Drag a row to reorder; right-click for its commands.
-  import { overLayerLimit, softLayerLimit } from "../core/project";
   import { isAdjusted, speedChange } from "../core/solver";
   import ContextMenu from "../ui/ContextMenu.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -94,9 +93,6 @@
       </ContextMenu>
     {/each}
   </div>
-  {#if overLayerLimit(editor.project)}
-    <p class="caption warn-text limit">More than {softLayerLimit} layers: the preview may stutter. Export is unaffected.</p>
-  {/if}
   <div class="foot">
     <Menu entries={() => addEntries(app)} class="btn small add" title="Add a layer above the selected one" side="top">
       <Icon name="plus" size={13} /> Add
@@ -127,7 +123,6 @@
   .selected .eye.on { color: #fff; }
   .lock { color: #ffffff40; }
   .lock.on { color: var(--light-gold); }
-  .limit { margin: 0 12px 6px; }
   .foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line-soft); }
   .spacer { flex: 1; }
 </style>

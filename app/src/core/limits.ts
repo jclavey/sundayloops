@@ -20,14 +20,12 @@ import { loopPlan, maxDurationLimit, minDuration, tolerance } from "./solver";
 
 const decl = data as unknown as {
   gradeSettings: { id: string; label: string; min: number; max: number; format: string; default?: number }[];
-  limits: { maxOverlays: number; motionIntensityMin: number; motionIntensityMax: number };
+  limits: { motionIntensityMin: number; motionIntensityMax: number };
 };
 
 export type GradeNumber = "brightness" | "contrast" | "saturation" | "tintAmount" | "vignette" | "bloom" | "bloomSize";
 /** The grade's number settings, for the panel, the tools and the limits. `default` is their neutral value (0 when absent). */
 export const gradeSettings = decl.gradeSettings as readonly { id: GradeNumber; label: string; min: number; max: number; format: string; default?: number }[];
-/** Layers above the background. More still work, but the preview may drop frames. */
-export const maxOverlays = decl.limits.maxOverlays;
 export const motionIntensityRange = { min: decl.limits.motionIntensityMin, max: decl.limits.motionIntensityMax };
 
 /** Something a change isn't allowed to do, with the reason. */
@@ -110,9 +108,6 @@ const within = (v: number, lo: number, hi: number) => Number.isFinite(v) && v >=
 export function problems(p: Project): LimitProblem[] {
   if (p.layers.length === 0) return [{ path: "layers", message: "a project needs a background layer" }];
   const out: LimitProblem[] = [];
-  if (p.layers.length - 1 > maxOverlays) {
-    out.push({ path: "layers", message: `at most ${maxOverlays} layers above the background (the preview drops frames with more)` });
-  }
   p.layers.forEach((layer, i) => {
     const at = path(i, layer), type = layer.content.type, id = layer.id;
     if (i === 0 && !canBeBackground(type)) {

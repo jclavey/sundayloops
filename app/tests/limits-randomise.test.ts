@@ -28,15 +28,18 @@ const corpusDir = join(dir, "corpus");
 const read = (f: string) => readFileSync(join(corpusDir, f), "utf8");
 
 type SwiftProblem = { path: string; message: string; layer: string | null };
+const isLayerLimit = (p: { path: string; message: string }) => p.path === "layers" && p.message.startsWith("at most 8 layers");
 /**
  * Swift's problems, as they are since the shortest loop went from 1 s to 10 s
  * (milestone 5, decided 11 December 2026): the range in the message, and for a
  * project whose locked or longest length Swift took but is now under 10 s, the
  * length's own problem in place of the speed problems (which aren't checked
- * against a length out of range). With `project`, the project the problems are of.
+ * against a length out of range). Swift's limit of 8 layers above the background
+ * is gone (removed 13 December 2026: any number is allowed; the preview's frame
+ * rate shows when it can't keep up). With `project`, the project the problems are of.
  */
 function swiftProblems(ps: SwiftProblem[], project?: Project) {
-  let out = ps.map((p) => ({ path: p.path, message: p.message.replace("from 1 to 60 seconds", `from ${minDuration} to 60 seconds`),
+  let out = ps.filter((p) => !isLayerLimit(p)).map((p) => ({ path: p.path, message: p.message.replace("from 1 to 60 seconds", `from ${minDuration} to 60 seconds`),
                               ...(p.layer ? { layer: p.layer } : {}) }));
   for (const name of ["maxDuration", "lockedDuration"] as const) {
     const v = project?.loop[name];
@@ -127,6 +130,17 @@ describe("limits", () => {
       expect(plain(problems(p))).toEqual(swiftProblems(c.problems, p));
     });
   }
+
+  test("any number of layers is allowed (Swift's limit of 8 is gone)", () => {
+    const c = (checks.projects as { name: string; project: string; problems: SwiftProblem[] }[]).find((x) => x.name === "too many layers")!;
+    expect(c.problems.some(isLayerLimit)).toBe(true);
+    const p = decodeProject(c.project);
+    expect(p.layers.length - 1).toBeGreaterThan(8);
+    expect(problems(p)).toEqual([]);
+    const more = { ...p, layers: [...p.layers, ...p.layers.slice(1).map((l, i) => ({ ...l, id: `extra-${i}` }))] };
+    expect(more.layers.length - 1).toBeGreaterThan(16);
+    expect(problems(more)).toEqual([]);
+  });
 
   test("changes are judged by the problems they add, as in Swift", () => {
     const base = decodeProject(checks.base);
