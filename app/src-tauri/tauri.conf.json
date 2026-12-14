@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "SundayLoops",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "identifier": "uk.clavey.sundayloops",
   "build": {
     "frontendDist": "../dist",
@@ -39,7 +39,7 @@
       "../public/projects/": "projects/"
     },
     "category": "Video",
-    "copyright": "\u00a9 2026 Jonathan Clavey",
+    "copyright": "© 2026 Jonathan Clavey",
     "shortDescription": "Seamlessly looping motion backgrounds for song lyrics",
     "fileAssociations": [
       {

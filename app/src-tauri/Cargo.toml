@@ -1,6 +1,6 @@
 [package]
 name = "sundayloops"
-version = "2.0.0"
+version = "2.1.0"
 description = "Seamlessly looping motion backgrounds for song lyrics"
 authors = ["Jonathan Clavey"]
 license = "GPL-3.0-only"
