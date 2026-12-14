@@ -15,7 +15,7 @@ SundayLoops is an app for the Mac and Windows for making short motion background
 - **Presets and Randomise:** start from one of 19 built-in looks (general, church seasons and modern neon designs), or save your own project or layer as a preset. Randomise shows a grid of 6 variations of your design, Subtle, Balanced or Bold, for the whole project or one layer; locked layers are left alone, and only variations that stay dark enough for lyrics and don't flash are offered.
 - **Text-safe tools:** dim the centre or the lower third, where the lyrics go, and show sample lyrics over the preview, in the font your slides use (never exported), to judge readability.
 - **Projects** are saved as `.sundayloop` files: one file (a zip of the project, its images and a thumbnail), so they move between Macs, Windows PCs and shared folders as they are. They save automatically and have undo and redo. Projects from before December 2026 (`.mbg` packages) open once zipped: compress the package in Finder and open the zip.
-- **AI assistant control:** describe a look to Claude (Claude Code or Claude Desktop) and it builds it in the app. It can read the project, list the layer types and their settings, add, change, move and remove layers, set and save palettes, the grade and text-safe dimming, start from presets, save presets, randomise, set the loop and export settings, save a copy of the project to make a variant, render stills to see what it made (with sample lyrics on them if asked), see the motion as a filmstrip with measured speeds, run the loop checks and export (or make a small preview for you to watch). You see each change in the preview, and Edit › Undo takes back one request at a time ("Undo Claude: Add Bokeh"). Changes that put a setting out of range, make the background too bright for lyrics or make it flash are refused, with the reason.
+- **AI assistant control:** SundayLoops includes an MCP server, so an AI assistant can build or change a design from a prompt, or make a loop to match your existing publicity. It can read the project, list the layer types and their settings, add, change, move and remove layers, set and save palettes, the grade and text-safe dimming, start from presets, save presets, randomise, set the loop and export settings, save a copy of the project to make a variant, render stills to see what it made (with sample lyrics on them if asked), see the motion as a filmstrip with measured speeds, run the loop checks and export (or make a small preview for you to watch). You see each change in the preview, and Edit › Undo takes back one request at a time ("Undo Claude: Add Bokeh"). Changes that put a setting out of range, make the background too bright for lyrics or make it flash are refused, with the reason.
 
 ### Planned
 
@@ -75,13 +75,13 @@ The original Swift app is in the git history, at the tag `swift-final`.
 
 ### AI assistant control (MCP)
 
-The app is also a [Model Context Protocol](https://modelcontextprotocol.io) server: **Help › Connect to Claude…** shows how to connect it to Claude Code or Claude Desktop. For Claude Code on the Mac, with the app in Applications:
+The app includes a [Model Context Protocol](https://modelcontextprotocol.io) server, so any AI assistant that supports MCP can use it: the assistant runs the app with `--mcp`. **Help › Connect to Claude…** shows how to connect Claude Code or Claude Desktop. For Claude Code on the Mac, with the app in Applications:
 
 ```sh
 claude mcp add --scope user sundayloops -- '/Applications/SundayLoops.app/Contents/MacOS/SundayLoops' --mcp
 ```
 
-Then ask Claude for a look, for example "make ~/Backgrounds/Advent.sundayloop: a deep blue mesh gradient with slow gold bokeh". It works on the project open in the app, opening the app if it isn't running. The two talk over a socket in the app's data folder that only your user account can use; there's no network port.
+Then ask the assistant for a look, for example "make ~/Backgrounds/Advent.sundayloop: a deep blue mesh gradient with slow gold bokeh". It works on the project open in the app, opening the app if it isn't running. The two talk over a socket in the app's data folder that only your user account can use; there's no network port.
 
 ## Licence
 
