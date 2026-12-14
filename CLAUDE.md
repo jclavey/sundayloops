@@ -25,7 +25,7 @@ app/
   tests/          Vitest; tests/reference and tests/old are the Swift app's answers, frozen
   checks/         check-mode scenes (the Metal parity corpus and the reference corpus, not in git) and the Windows check kit
 docs/             user guide (layers.md)
-branding/         source artwork (don't modify) and derived/
+branding/         the README's wordmark (the brand's master copy is elsewhere: see CLAUDE.local.md)
 Examples/         older example projects (JSON, version 2), used by the Windows export checks
 ```
 
@@ -65,5 +65,5 @@ Settings are stored by name and missing ones take their defaults, so adding a se
 - **The reference corpus** (`app/checks/references`, the app's own frames, not in git) is frozen the same way: a recorded scene is recorded again (`--replace`) only for a deliberate change in what it draws, and the commit says why.
 - **Export is hardware H.264 through WebCodecs, always with a bitrate limit** (`src/export/rate.ts`, per platform). Keep the encoder primer (the loop's last second is encoded first and dropped) and the static 3-pixel grain dither: both fix measured problems, a quality pulse at the loop point and banding in dark gradients.
 - **The page must not feel like a browser:** no browser keys, menus, selection or zoom.
-- **Don't modify the source images in `branding/`.** Derive new files from them instead.
+- **Brand files (`branding/`, `src-tauri/icons/`) are copies.** Change them in the maintainer's brand master and copy them in; don't edit them here.
 - **Final checks are by eye** in the presentation software, on the Mac and Windows. Say what you verified yourself and what needs a person to look.
