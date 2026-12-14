@@ -2,6 +2,8 @@
 
 SundayLoops is an app for the Mac and Windows for making short motion backgrounds that loop seamlessly, for playing behind song lyrics in presentation software such as ProPresenter. You build a design from layers, choose how it moves, and export an mp4 that loops with no visible join.
 
+Website, with examples and downloads: **[sundayloops.up.railway.app](https://sundayloops.up.railway.app)**
+
 > **Status: in use.** Version 2 is a rewrite of the original Mac app (Swift and Metal, retired in December 2026) on Tauri, Svelte and WebGPU, so that it runs on Windows too. It does everything the Mac app did, and its pictures match it. It isn't signed by Apple or Microsoft yet, so the first launch on each computer needs one extra step (below).
 
 ## What it does
@@ -19,7 +21,7 @@ SundayLoops is an app for the Mac and Windows for making short motion background
 
 ### Planned
 
-Christmas lighting, more image tools and particle regions; an export queue and batch variants; a gallery to open on; signed installers with updates; later, an iPad version.
+Christmas lighting, more image tools and particle regions; an export queue and batch variants; a gallery to open on; signed installers; later, an iPad version.
 
 ## Guide
 
