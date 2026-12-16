@@ -1,31 +1,37 @@
 {
   "blendModes" : [
     {
+      "hint" : "Covers what's below, as much as its opacity.",
       "id" : "normal",
       "name" : "Normal",
       "shaderIndex" : 0
     },
     {
+      "hint" : "Lightens what's below. Its dark parts disappear.",
       "id" : "screen",
       "name" : "Screen",
       "shaderIndex" : 1
     },
     {
+      "hint" : "Adds its light to what's below. The brightest blend.",
       "id" : "add",
       "name" : "Add",
       "shaderIndex" : 2
     },
     {
+      "hint" : "Gently lightens and darkens what's below.",
       "id" : "softLight",
       "name" : "Soft light",
       "shaderIndex" : 3
     },
     {
+      "hint" : "Darkens what's below. Its light parts disappear.",
       "id" : "multiply",
       "name" : "Multiply",
       "shaderIndex" : 4
     },
     {
+      "hint" : "Shows only where it's lighter than what's below, in its own colours.",
       "id" : "lighten",
       "name" : "Lighten",
       "shaderIndex" : 5
@@ -93,7 +99,7 @@
       "default" : 0,
       "format" : "%.2f",
       "id" : "bloom",
-      "label" : "Bloom",
+      "label" : "Glow",
       "max" : 1,
       "min" : 0,
       "since" : 5
@@ -102,7 +108,7 @@
       "default" : 0.4,
       "format" : "%.2f",
       "id" : "bloomSize",
-      "label" : "Bloom size",
+      "label" : "Glow size",
       "max" : 1,
       "min" : 0,
       "since" : 5

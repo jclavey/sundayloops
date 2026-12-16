@@ -69,7 +69,7 @@ const decl = data as unknown as {
   layerTypes: LayerType[];
   palettes: NamedPalette[];
   standardPalette: string;
-  blendModes: { id: BlendMode; name: string; shaderIndex: number }[];
+  blendModes: { id: BlendMode; name: string; /** What it does, in a line, under the Blend menu. */ hint: string; shaderIndex: number }[];
   categories: { id: string; title: string }[];
 };
 

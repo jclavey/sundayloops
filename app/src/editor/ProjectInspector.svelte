@@ -14,7 +14,7 @@
   import Switch from "../ui/Switch.svelte";
   import type { AppState } from "./app.svelte";
   import ColorWells from "./ColorWells.svelte";
-  import { formatValue } from "./format";
+  import { gradeText } from "./format";
 
   let { app }: { app: AppState } = $props();
   const editor = $derived(app.editor);
@@ -23,7 +23,7 @@
 
   const setPalette = (colors: readonly string[], name: string) => editor.perform(name, (q) => ({ ...q, palette: [...colors] }));
 
-  function presetEntries(): MenuEntry[] {
+  function paletteEntries(): MenuEntry[] {
     const out: MenuEntry[] = [];
     for (const group of new Set(builtInPalettes.map((x) => x.group))) {
       out.push({ heading: group }, ...builtInPalettes.filter((x) => x.group === group).map((x) => ({ label: x.name, action: () => setPalette(x.colors, `Palette: ${x.name}`) })));
@@ -72,12 +72,12 @@
     <ColorWells colors={p.palette} min={paletteCount.min} max={paletteCount.max}
       input={(c) => editor.setProject({ palette: c }, "Palette")} change={() => editor.endEdit()} />
     <div class="buttons">
-      <Menu entries={presetEntries} class="btn small">Presets</Menu>
+      <Menu entries={paletteEntries} class="btn small">Palettes</Menu>
       <Menu entries={randomEntries} class="btn small">Random</Menu>
     </div>
     <div class="buttons">
       {#if app.doc}<button class="btn small" onclick={fromImage}>From Image…</button>{/if}
-      {#if app.palettes}<button class="btn small" title="Save these colours under a name, to use again from Presets" onclick={() => app.savePalette()}>Save Palette…</button>{/if}
+      {#if app.palettes}<button class="btn small" title="Save these colours under a name, to use again from Palettes" onclick={() => app.savePalette()}>Save Palette…</button>{/if}
     </div>
     <p class="caption">{following.length ? `Followed by: ${following.join(", ")}` : "No layer follows the palette. Turn on Palette by a layer's colours to use it."}</p>
   </Section>
@@ -94,7 +94,7 @@
 
   <Section title="Grade">
     {#each gradeSettings as s (s.id)}
-      <Slider id={`grade-${s.id}`} label={s.label} value={g[s.id]} min={s.min} max={s.max} text={formatValue(s.format, g[s.id])}
+      <Slider id={`grade-${s.id}`} label={s.label} value={g[s.id]} min={s.min} max={s.max} text={gradeText(s.id, s.format, g[s.id])}
         input={(v) => editor.setGrade({ [s.id]: v }, s.label)} change={() => editor.endEdit()} />
     {/each}
     <div class="colour-row">

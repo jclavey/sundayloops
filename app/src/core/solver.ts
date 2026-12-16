@@ -113,4 +113,5 @@ export const speedChange = (plan: LoopPlan, id: string) => (plan.speedRatios[id]
 export const isAdjusted = (plan: LoopPlan, id: string) => Math.abs(speedChange(plan, id)) > tolerance + 1e-9;
 /** The lengths a variety aims for. */
 export const varietyRange = (v: Variety): [number, number] => [Math.max(varietyTarget[v] * 0.8, minDuration), varietyTarget[v] * 1.2];
-export const varietyLabel: Record<Variety, string> = { shorter: "Shorter", balanced: "Balanced", longer: "Longer" };
+/** The loop length menu's names for the varieties (their ids are kept in project files). */
+export const varietyLabel = (v: Variety): string => `About ${varietyTarget[v]} s`;

@@ -87,9 +87,8 @@ export function judge(r: ExportReport): Verdict {
   if (!r.timingOK) problems.push("Its frames aren't evenly timed.");
   if (r.keyframes[0] !== 0) problems.push("It doesn't start with a keyframe.");
   if (!r.colourOK) problems.push(`Its colour is labelled wrongly: ${r.colourNote}.`);
-  if (!joinOK) problems.push(joinStep < typicalStep * 0.7
-    ? `It pauses at the loop point (step ${joinStep.toFixed(2)} against ${typicalStep.toFixed(2)}).`
-    : `It jumps at the loop point (step ${joinStep.toFixed(2)} against ${typicalStep.toFixed(2)}).`);
+  // The measures are in summary(), under Details.
+  if (!joinOK) problems.push(joinStep < typicalStep * 0.7 ? "It pauses for a moment at the loop point." : "It jumps at the loop point.");
   const sizeAndTimingOK = r.frames === r.expectedFrames && r.decodedFrames === r.frames && r.timingOK
     && r.width === r.expectedWidth && r.height === r.expectedHeight;
   return { joinStep, typicalStep, joinRatio, keyframeStep, joinOK, sizeAndTimingOK, passed: problems.length === 0, problems };

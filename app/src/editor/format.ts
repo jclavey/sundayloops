@@ -7,6 +7,14 @@ export function formatValue(fmt: string, v: number): string {
   }).replace("%%", "%");
 }
 
+/** A grade setting as the inspector shows it. Brightness is stored in stops
+ *  (the grade multiplies the light by 2^stops), shown as a change in light: −1 is −50%, +1 is +100%. */
+export function gradeText(id: string, fmt: string, v: number): string {
+  if (id !== "brightness") return formatValue(fmt, v);
+  const pc = Math.round((2 ** v - 1) * 100);
+  return `${pc > 0 ? "+" : ""}${pc}%`;
+}
+
 /** Slider step: whole numbers for "%.0f" (counts and degrees), otherwise continuous. */
 export function stepFor(fmt: string): number | "any" {
   const m = fmt.match(/%\+?\.(\d+)f/);

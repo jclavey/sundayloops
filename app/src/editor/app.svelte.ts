@@ -127,7 +127,7 @@ export class AppState {
   savePalette() {
     const palettes = this.palettes;
     if (!palettes) return;
-    this.prompt = { title: "Save Palette", detail: "Saved palettes are in the palette Presets menu, and the AI assistant can use them by name.", value: "",
+    this.prompt = { title: "Save Palette", detail: "Saved palettes are in the Palettes menu, in the Project tab, and the AI assistant can use them by name.", value: "",
       done: (name) => void this.withReplace(name, "palette", (replace) => palettes.save(name, [...this.editor.project.palette], replace)) };
   }
 

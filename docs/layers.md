@@ -16,7 +16,8 @@ Every layer loops by itself, so a stack of them loops too. You never have to lin
   - **Screen** and **Add** only brighten, which suits light, glows and particles.
   - **Soft light** adds contrast and colour.
   - **Multiply** darkens.
-- **Seed**: changes the random layout (where the points, blobs or particles are) without changing the settings. Click **New seed** to try another.
+  - **Lighten** shows the layer only where it's lighter than what's below, in its own colours (gold stays gold over green).
+- **Random layout**: click **Shuffle** for a new random layout (where the points, blobs or particles are) without changing the settings.
 - **Show/hide** (the eye) and **Lock** (the padlock). Randomise and the AI assistant leave locked layers alone.
 - **Colours**: most layers take one to five colours. Turn on **Palette** and the layer follows the project palette instead, taking the colours that suit it: the darkest for backgrounds, the lightest for light and particles.
 - **Speed**: 0 holds most layers still. The loop solver may nudge a speed by up to 5% so that everything fits a whole number of cycles in the loop.
@@ -171,7 +172,7 @@ Soft points of light, a bright core inside a wider halo: a candle's glow, the li
 
 ## Shapes & lines
 
-Crisp, glowing lines for a modern, graphic look. They suit a dark background, on **Screen**, with a little **Bloom** in the grade (Project tab) to make them glow like neon.
+Crisp, glowing lines for a modern, graphic look. They suit a dark background, on **Screen**, with a little **Glow** in the grade (Project tab) to make them glow like neon.
 
 ### Shapes
 Neon outlines: a shape drawn as a sharp line in a soft glow.
@@ -310,6 +311,6 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 
 - Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.
 - Light, glows and particles usually look best on **Screen** or **Add**.
-- **Bloom** (Project tab, in the grade) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
+- **Glow** (Project tab, in the grade) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
 - Turn on **Lyrics** under the preview to see sample text over the design while you work (it's never exported).
 - **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.

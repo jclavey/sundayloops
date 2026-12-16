@@ -1,5 +1,6 @@
 <script lang="ts">
   // Export: the settings, then the file, checked after it's written (ExportSheet).
+  // The result is one plain sentence; the check's measures are under Details.
   import { bitrate, exportFileName, frameRates, resolutionSize, type ExportSettings, type Quality, type Resolution } from "../core/project";
   import { summary } from "../export/verify";
   import { baseName } from "../files/document.svelte";
@@ -29,6 +30,7 @@
     // The save dialog asks before replacing a file, so overwriting is never silent.
     const path = await invoke<string | null>("pick_movie_destination", { fileName: exportFileName(editor.project, plan.duration), directory: folder });
     if (!path) return;
+    showDetails = false;
     localStorage.setItem("exportFolder", path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"))));
     await ex.run(path);
   }
@@ -38,11 +40,35 @@
     await invoke("reveal_file", { path }).catch((err) => (app.error = `Couldn't show the file: ${err}`));
   }
 
-  const message = $derived.by(() => {
+  let showDetails = $state(false);
+  const seconds = (s: number) => (Math.abs(s - Math.round(s)) < 0.05 ? s.toFixed(0) : s.toFixed(1));
+  const megabytes = (b: number) => (b < 10e6 ? (b / 1e6).toFixed(1) : (b / 1e6).toFixed(0));
+
+  /** What happened, in a sentence, then what to do about it (if anything). */
+  const outcome = $derived.by((): { ok: boolean; line: string; next: string[] } | null => {
     const f = ex.finished;
-    if (!f) return ex.error;
-    const ok = f.verdict?.passed && !f.checkError;
-    return `${ok ? "Exported and checked" : "Exported, but the check found a problem"} in ${f.result.seconds.toFixed(0)}s.`;
+    if (!f) return ex.error ? { ok: false, line: ex.error, next: [] } : null;
+    const r = f.report;
+    if (!r) return f.checkError === "Check cancelled"
+      ? { ok: true, line: "Exported. The check was cancelled, so the file wasn't checked.", next: [] }
+      : { ok: false, line: "Exported, but the file couldn't be read back to check it.", next: ["Play it in your presentation software to make sure it's whole."] };
+    if (f.verdict?.passed) {
+      return { ok: true, line: `Ready: a ${seconds(r.seconds)} s seamless loop, ${r.width}×${r.height}, ${megabytes(r.bytes)} MB.`,
+        next: ["It was read back and checked, including the loop point."] };
+    }
+    const problems = f.verdict?.problems ?? [];
+    const atJoin = f.verdict && !f.verdict.joinOK;
+    return { ok: false, line: "Exported, but the check found a problem.", next: [...problems,
+      atJoin && f.verdict!.sizeAndTimingOK ? "Use Check seam below the preview to watch the loop point, then export again." : "Try exporting again."] };
+  });
+
+  const details = $derived.by(() => {
+    const f = ex.finished;
+    if (!f) return "";
+    const lines = [`Exported in ${f.result.seconds.toFixed(0)} s${f.report ? `, checked in ${f.checkSeconds.toFixed(0)} s` : ""}.`];
+    if (f.report) lines.push(summary(f.report));
+    if (f.checkError) lines.push(f.checkError);
+    return lines.join("\n");
   });
 </script>
 
@@ -73,16 +99,17 @@
         <progress max={r.total} value={r.frame}></progress>
         <span class="caption">{r.stage === "check" ? "Checking the file…" : (void now, ex.timeLeft(now)) || (r.pass > 1 ? "Exporting again, to keep the size in bounds…" : "Exporting…")}</span>
       </div>
-    {:else if ex.finished || ex.error}
-      <div class="status">
-        <span class:warn-text={ex.error || (ex.finished && (!ex.finished.verdict?.passed || ex.finished.checkError))}>{message}</span>
+    {:else if outcome}
+      <div class="status" role="status">
+        <span class="outcome" class:warn-text={!outcome.ok}>{outcome.line}</span>
+        {#each outcome.next as n (n)}<span class="caption">{n}</span>{/each}
         {#if ex.finished}
-          {@const f = ex.finished}
-          {#if f.verdict && !f.verdict.passed}<span class="warn-text caption">{f.verdict.problems.join(" ")}</span>{/if}
-          {#if f.checkError}<span class="warn-text caption">{f.checkError}</span>{/if}
-          {#if f.report}<pre class="report">{summary(f.report)}</pre>{/if}
-          <div><button class="btn small" onclick={() => reveal(f.path)}>{isWindows ? "Show in Explorer" : "Show in Finder"}</button>
-            <span class="caption">{baseName(f.path)}</span></div>
+          <div class="file">
+            <span class="caption name" title={ex.finished.path}>{baseName(ex.finished.path)}</span>
+            <button class="link" aria-expanded={showDetails} aria-controls="export-details" onclick={() => (showDetails = !showDetails)}>
+              {showDetails ? "Hide details" : "Details"}</button>
+          </div>
+          {#if showDetails}<pre id="export-details" class="report">{details}</pre>{/if}
         {/if}
       </div>
     {/if}
@@ -90,6 +117,11 @@
     <div class="actions">
       {#if busy}
         <button class="btn" onclick={() => ex.cancel()}>Cancel</button>
+      {:else if ex.finished}
+        {@const f = ex.finished}
+        <button class="btn" onclick={() => (app.showExport = false)}>Close</button>
+        <button class="btn" onclick={exportNow}>Export Again…</button>
+        <button class="btn primary" onclick={() => reveal(f.path)}>{isWindows ? "Show in Explorer" : "Show in Finder"}</button>
       {:else}
         <button class="btn" onclick={() => (app.showExport = false)}>Close</button>
         <button class="btn primary" onclick={exportNow}>Export…</button>
@@ -103,8 +135,14 @@
   .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
   .form label, .form .label { text-align: right; }
   .form select { justify-self: start; }
-  .status { display: flex; flex-direction: column; gap: 6px; }
+  .status { display: flex; flex-direction: column; gap: 4px; }
+  .outcome { font-weight: 600; }
+  .file { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
+  .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link { border: none; background: none; padding: 0; font: inherit; font-size: 11.5px; color: var(--text-2);
+    text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--text-3); cursor: default; white-space: nowrap; }
+  .link:hover { color: var(--text); }
   progress { width: 100%; accent-color: var(--blue); }
-  .report { margin: 0; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--text-2); white-space: pre-wrap;
+  .report { margin: 4px 0 0; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--text-2); white-space: pre-wrap;
     -webkit-user-select: text; user-select: text; max-height: 150px; overflow-y: auto; }
 </style>

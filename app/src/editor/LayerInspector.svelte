@@ -1,7 +1,9 @@
 <script lang="ts">
   // The selected layer: its name, the layer's own settings (type for the
-  // background, opacity and blend for the rest, seed), then its type's
-  // settings in their declared groups, each shown only when it applies.
+  // background, opacity and blend for the rest, its random layout), then its
+  // type's settings in their declared groups, each shown only when it applies.
+  // Groups named for the loop style ("Motion: wander") are headed just "Motion":
+  // the style is for the assistant and the checks; the caption says what it means here.
   import { isVisible } from "../core/content";
   import { blendModes, canBeBackground, groups, layerTypes, type BlendMode } from "../core/declarations";
   import type { Layer } from "../core/project";
@@ -19,6 +21,9 @@
   const type = $derived(layer.content.type);
   const speedId = $derived(type.motion.style === "none" ? undefined : type.motion.speed);
   const still = $derived(speedId !== undefined && layer.content.params[speedId] === 0);
+
+  const blendHint = $derived(blendModes.find((b) => b.id === layer.blendMode)?.hint ?? "");
+  const heading = (group: string) => group.startsWith("Motion:") ? "Motion" : group;
 
   async function chooseImage() { return app.doc?.importImage(); }
 </script>
@@ -44,18 +49,20 @@
         <select id="layer-blend" disabled={locked} value={layer.blendMode}
           onchange={(e) => { editor.endEdit(); editor.setLayer(layer.id, { blendMode: e.currentTarget.value as BlendMode }, "Blend Mode"); editor.endEdit(); }}>
           {#each blendModes as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
-        </select></div>
+        </select>
+        <p class="caption">{blendHint}</p></div>
     {/if}
     <div class="seed">
-      <span class="muted tabular">Seed {layer.seed}</span>
-      <button class="btn small" disabled={locked} onclick={() => editor.newSeed(layer.id)}>New Seed</button>
+      <span>Random layout</span>
+      <button class="btn small" disabled={locked} title={`A new random layout for this layer, with the same settings (seed ${layer.seed})`}
+        onclick={() => editor.newSeed(layer.id)}><Icon name="dice" size={12} /> Shuffle</button>
     </div>
   </Section>
 
   {#each groups(type) as g (g)}
     {@const specs = type.params.filter((p) => p.group === g && isVisible(layer.content, p))}
     {#if specs.length}
-      <Section title={g}>
+      <Section title={heading(g)}>
         {#each specs as spec (spec.id)}
           <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
         {/each}

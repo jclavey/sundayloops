@@ -23,14 +23,16 @@
 
 <div class="loop">
   {#if locked}
+    <span class="label">Loop length</span>
     <div class="stepper">
       <button class="icon-btn" title="Shorter" disabled={loop.lockedDuration! <= minDuration} onclick={() => { setLocked(loop.lockedDuration! - 0.5); editor.endEdit(); }}><Icon name="minus" size={12} /></button>
       <button class="icon-btn" title="Longer" disabled={loop.lockedDuration! >= maxDurationLimit} onclick={() => { setLocked(loop.lockedDuration! + 0.5); editor.endEdit(); }}><Icon name="plus" size={12} /></button>
     </div>
   {:else}
-    <select aria-label="Length" title="Shorter about 10s, Balanced about 20s, Longer about 30s" value={loop.variety}
+    <label class="label" for="loop-length">Loop length</label>
+    <select id="loop-length" title="The app picks a length near this that fits every layer's speed" value={loop.variety}
       onchange={(e) => { editor.endEdit(); editor.setLoop({ variety: e.currentTarget.value as Variety }, "Loop Length"); editor.endEdit(); }}>
-      {#each ["shorter", "balanced", "longer"] as const as v (v)}<option value={v}>{varietyLabel[v]}</option>{/each}
+      {#each ["shorter", "balanced", "longer"] as const as v (v)}<option value={v}>{varietyLabel(v)}</option>{/each}
     </select>
     <select aria-label="At most" title="Keeps the loop at or under this length (smaller files); speeds are adjusted to fit if needed"
       value={loop.maxDuration === undefined ? "" : String(loop.maxDuration)}
@@ -39,9 +41,9 @@
       {#each maxChoices as m (m)}<option value={String(m)}>Max {m}s</option>{/each}
     </select>
   {/if}
-  <span class="label tabular">Loop: {plan.duration.toFixed(1)}s, {sizeText(estimatedBytes(editor.project.export, plan.duration))}</span>
+  <span class="result tabular" title="The loop's length now, and the export's size at the current settings">{plan.duration.toFixed(1)} s, {sizeText(estimatedBytes(editor.project.export, plan.duration))}</span>
   {#if outside}
-    <span class="muted" title={`No length in the ${varietyLabel[loop.variety]} range (${range[0].toFixed(0)}–${range[1].toFixed(0)}s) fits every layer's speed, so the loop is longer. Speed up the slow layers or lock the length.`}>(longer, to fit the speeds)</span>
+    <span class="muted" title={`No length from ${range[0].toFixed(0)} to ${range[1].toFixed(0)} s fits every layer's speed, so the loop is longer. Speed up the slow layers or lock the length.`}>(longer, to fit the speeds)</span>
   {/if}
   {#if adjusted.length}
     <span class="warn-text" title={`Speed changed by more than 5% to fit the loop: ${adjusted.map((l) => l.name).join(", ")}`}><Icon name="warning" size={14} /></span>
@@ -53,5 +55,6 @@
 <style>
   .loop { display: flex; align-items: center; gap: 8px; }
   .stepper { display: flex; gap: 1px; background: var(--raised); border-radius: var(--radius); }
-  .label { white-space: nowrap; }
+  .label { white-space: nowrap; color: var(--text-2); }
+  .result { white-space: nowrap; }
 </style>

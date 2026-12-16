@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Across the top: Presets and the project's name on the left, Randomise and Export on the right.
+  // Across the top: New from Preset… and the project's name on the left, Randomise and Export on the right.
   import { Popover } from "bits-ui";
   import Icon from "../ui/Icon.svelte";
   import type { AppState } from "./app.svelte";
@@ -10,7 +10,7 @@
 </script>
 
 <header class="toolbar">
-  <button class="btn" title="Start a new project from a preset" onclick={() => (app.showPresets = true)}><Icon name="grid" size={14} /> Presets</button>
+  <button class="btn" title="Start a new project from a preset. This one closes: it's saved first, or you're asked about it if it's untitled." onclick={() => (app.showPresets = true)}><Icon name="grid" size={14} /> New from Preset…</button>
   <input class="project-name" aria-label="Project name" placeholder="Project name" value={editor.project.name}
     oninput={(e) => editor.setProject({ name: e.currentTarget.value }, "Rename Project")} onchange={() => editor.endEdit()} />
   <span class="spacer"></span>

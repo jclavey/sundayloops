@@ -146,7 +146,7 @@ export class Editor {
 
   newSeed(id: string) {
     if (!this.editable(id)) return;
-    this.perform("New Seed", (p) => updateLayer(p, id, (l) => ({ ...l, seed: randomSeed() })));
+    this.perform("Shuffle", (p) => updateLayer(p, id, (l) => ({ ...l, seed: randomSeed() })));
   }
 
   /** Changes the background's type, keeping the settings both types share (its colours, say). */
