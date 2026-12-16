@@ -1,10 +1,12 @@
 <script lang="ts">
-  // The layer list, top of the stack first; the background is always last
-  // and can't move. Drag a row to reorder; right-click for its commands.
+  // The left panel: the whole design (the project's own settings), then the
+  // layers, top of the stack first, then the background on its own (there's
+  // always one, and it can't move). Drag a row to reorder; right-click for its commands.
   import { isAdjusted, speedChange } from "../core/solver";
   import ContextMenu from "../ui/ContextMenu.svelte";
   import Icon from "../ui/Icon.svelte";
   import Menu from "../ui/Menu.svelte";
+  import type { Layer } from "../core/project";
   import type { AppState } from "./app.svelte";
   import { addEntries, layerEntries } from "./layerMenus";
 
@@ -31,8 +33,9 @@
   function gapAt(y: number): number {
     const els = [...list.querySelectorAll<HTMLElement>("[data-row]")];
     // Rows are top first: row k (from the top) is stack index layers.length - 1 - k.
-    let k = els.length - 1;   // below every overlay: just above the background
-    for (let j = 0; j < els.length - 1; j++) {
+    // The background is in its own section below, not among them.
+    let k = els.length;   // below every overlay: just above the background
+    for (let j = 0; j < els.length; j++) {
       const r = els[j].getBoundingClientRect();
       if (y < r.top + r.height / 2) { k = j; break; }
     }
@@ -65,32 +68,48 @@
   });
 </script>
 
+{#snippet row(l: Layer, k: number)}
+  {@const isBg = l.id === layers[0].id}
+  {@const adjusted = isAdjusted(editor.plan, l.id)}
+  {@const selected = editor.selected === l.id}
+  <ContextMenu entries={() => layerEntries(app, l.id)} onopen={() => (editor.selected = l.id)}>
+    <div class="row" class:selected class:hidden={!l.isVisible} class:dragging={drag?.moved && drag.id === l.id}
+      class:line-above={line === k && !isBg} class:line-below={isBg ? false : line === rows.length - 1 && k === rows.length - 2}
+      data-row={isBg ? undefined : ""} data-id={l.id} role="option" aria-selected={selected} tabindex="-1"
+      onpointerdown={(e) => pointerdown(e, l.id, isBg)} onpointermove={pointermove} onpointerup={pointerup} onpointercancel={() => (drag = null)}>
+      <button class="icon-btn eye" class:on={l.isVisible} title={l.isVisible ? "Hide" : "Show"}
+        onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
+      <div class="text">
+        <div class="name">{l.name}</div>
+        <div class="sub">{l.content.type.name}</div>
+        {#if adjusted}
+          {@const pc = speedChange(editor.plan, l.id) * 100}
+          <div class="sub adjusted">Speed {pc > 0 ? "+" : ""}{pc.toFixed(0)}% to fit the loop</div>
+        {/if}
+      </div>
+      <button class="icon-btn lock" class:on={l.isLocked} title={l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"}
+        onclick={() => editor.toggleLocked(l.id)}><Icon name={l.isLocked ? "lock" : "unlock"} size={14} /></button>
+    </div>
+  </ContextMenu>
+{/snippet}
+
 <div class="panel">
-  <div class="head">Layers</div>
+  <div class="design">
+    <div class="row" class:selected={editor.selected === ""} data-id="" role="button" aria-pressed={editor.selected === ""} tabindex="-1"
+      onpointerdown={(e) => { if (e.button === 0) editor.selected = ""; }}>
+      <span class="design-icon"><Icon name="image" /></span>
+      <div class="text">
+        <div class="name">Whole design</div>
+        <div class="sub">Palette, motion, grade</div>
+      </div>
+    </div>
+  </div>
   <div class="list" bind:this={list} role="listbox" aria-label="Layers" tabindex="-1">
-    {#each rows as l, k (l.id)}
-      {@const isBg = l.id === layers[0].id}
-      {@const adjusted = isAdjusted(editor.plan, l.id)}
-      {@const selected = editor.selected === l.id}
-      <ContextMenu entries={() => layerEntries(app, l.id)} onopen={() => (editor.selected = l.id)}>
-        <div class="row" class:selected class:hidden={!l.isVisible} class:dragging={drag?.moved && drag.id === l.id}
-          class:line-above={line === k}
-          data-row="" data-id={l.id} role="option" aria-selected={selected} tabindex="-1"
-          onpointerdown={(e) => pointerdown(e, l.id, isBg)} onpointermove={pointermove} onpointerup={pointerup} onpointercancel={() => (drag = null)}>
-          <button class="icon-btn eye" class:on={l.isVisible} title={l.isVisible ? "Hide" : "Show"}
-            onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
-          <div class="text">
-            <div class="name">{l.name}</div>
-            <div class="sub">{isBg ? `Background · ${l.content.type.name}` : l.content.type.name}</div>
-            {#if adjusted}
-              {@const pc = speedChange(editor.plan, l.id) * 100}
-              <div class="sub adjusted">Speed {pc > 0 ? "+" : ""}{pc.toFixed(0)}% to fit the loop</div>
-            {/if}
-          </div>
-          <button class="icon-btn lock" class:on={l.isLocked} title={l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"}
-            onclick={() => editor.toggleLocked(l.id)}><Icon name={l.isLocked ? "lock" : "unlock"} size={14} /></button>
-        </div>
-      </ContextMenu>
+    <div class="head" role="presentation">Layers</div>
+    {#each rows.slice(0, -1) as l, k (l.id)}
+      {@render row(l, k)}
+    {:else}
+      <p class="caption empty">Add effects, particles or images over the background with Add, below.</p>
     {/each}
   </div>
   <div class="foot">
@@ -101,24 +120,37 @@
     <button class="icon-btn" title="Duplicate layer" disabled={selectedIndex <= 0} onclick={() => editor.duplicate()}><Icon name="duplicate" /></button>
     <button class="icon-btn" title="Delete layer" disabled={selectedIndex <= 0} onclick={() => editor.remove()}><Icon name="trash" /></button>
   </div>
+  <div class="background">
+    <div class="head">Background</div>
+    {@render row(layers[0], rows.length - 1)}
+  </div>
 </div>
 
 <style>
   .panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-  .head { padding: 12px 12px 6px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
-  .list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 6px; display: flex; flex-direction: column; gap: 1px; }
-  .row { display: flex; align-items: center; gap: 6px; padding: 5px 4px 5px 4px; border-radius: 6px; position: relative; }
-  .row:hover:not(.selected) { background: #ffffff08; }
-  .row.selected { background: var(--select); }
+  /* Whole design at the top, the layers between (scrolling), the background at the bottom. */
+  .design { padding: 10px 8px; border-bottom: 1px solid var(--line-soft); }
+  .head { padding: 12px 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+  .list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .empty { margin: 0; padding: 2px 4px 4px; }
+  .background { padding: 0 8px 10px; border-top: 1px solid var(--line-soft); }
+  /* Each row a card, so it stands apart from the pane. */
+  .row { display: flex; align-items: center; gap: 6px; padding: 5px 4px; border-radius: 6px; position: relative;
+    background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+  .row:hover:not(.selected) { background: var(--raised); }
+  .row.selected { background: var(--select); box-shadow: inset 0 0 0 1px #6f9ac180; }
   .row.hidden .text { opacity: 0.55; }
   .row.dragging { opacity: 0.5; }
-  .row.line-above::before { content: ""; position: absolute; left: 4px; right: 4px; top: -1.5px; height: 2px; border-radius: 1px; background: var(--blue); }
+  .row.line-below::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -3px; height: 2px; border-radius: 1px; background: var(--blue); }
+  .row.line-above::before { content: ""; position: absolute; left: 4px; right: 4px; top: -3px; height: 2px; border-radius: 1px; background: var(--blue); }
   .text { flex: 1; min-width: 0; }
   .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .selected .sub { color: #c9d6e3; }
   .adjusted { color: var(--warn); }
   .selected .adjusted { color: var(--light-gold); }
+  .design-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: var(--text-2); flex: none; }
+  .selected .design-icon { color: #fff; }
   .eye.on { color: var(--blue); }
   .selected .eye.on { color: #fff; }
   .lock { color: #ffffff40; }

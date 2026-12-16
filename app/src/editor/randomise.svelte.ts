@@ -8,6 +8,7 @@ import type { Scope, Strength } from "../core/randomiser";
 import { safeVariations, type Variation } from "../checks/safeRandomiser";
 import { Renderer } from "../render/renderer";
 import type { Editor } from "./editor.svelte";
+import { noRejections, type Rejections } from "./randomiseText";
 import { projectThumb } from "./thumbs";
 
 export const variationCount = 6;
@@ -21,6 +22,10 @@ export class RandomiseState {
   wholeProject = $state(true);
   items = $state.raw<Item[]>([]);
   busy = $state(false);
+  /** The tries turned down for this grid, by reason. */
+  rejected = $state<Rejections>(noRejections());
+  /** How many were kept (counted as found, before their pictures are ready). */
+  kept = $state(0);
   base: Project | null = null;
   /** The variation applied from this grid, so picking another replaces it in one undo step. */
   applied = $state.raw<Project | null>(null);
@@ -35,6 +40,8 @@ export class RandomiseState {
     this.base = project;
     this.applied = null;
     this.items = [];
+    this.rejected = noRejections();
+    this.kept = 0;
     this.busy = true;
     const scope: Scope = this.wholeProject || !editor.layer ? "project" : { layer: editor.layer.id };
     const assets = editor.assets;
@@ -46,8 +53,10 @@ export class RandomiseState {
         await safeVariations(project, {
           count: variationCount, strength: this.strength, scope, seed: 1 + Math.floor(Math.random() * 0xfffffffe), renderer, assets,
           keepGoing: () => this.generation === gen,
+          onRejected: (why) => { if (this.generation === gen) this.rejected[why]++; },
           onFound: (v) => {
             const id = n++;
+            this.kept = n;
             void projectThumb(v.project, assets).then((picture) => {
               if (this.generation === gen) this.items = [...this.items, { id, variation: v, picture }].sort((a, b) => a.id - b.id);
             });

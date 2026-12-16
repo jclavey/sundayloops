@@ -8,6 +8,7 @@
   import type { AppState } from "./app.svelte";
   import { fontEntries } from "./lyricsFonts";
   import LoopLength from "./LoopLength.svelte";
+  import ReadabilityChip from "./ReadabilityChip.svelte";
   import StatsChip from "./StatsChip.svelte";
 
   let { app, stats }: { app: AppState; stats: PreviewStats | null } = $props();
@@ -44,6 +45,7 @@
       <Menu class="btn" entries={() => fontEntries(app)} align="end" side="top"
         title={`The sample lyrics' font: ${app.lyricsFont || "System"}. Pick the one your lyrics slides use.`}><Icon name="text" size={14} /></Menu>
     {/if}
+    <ReadabilityChip {app} />
     <select aria-label="Preview size" title="The preview's size (export is unaffected)" value={String(app.previewHeight)}
       onchange={(e) => (app.previewHeight = +e.currentTarget.value)}>
       {#each [360, 540, 720, 1080] as h (h)}<option value={String(h)}>{h}p</option>{/each}

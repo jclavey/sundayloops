@@ -3,7 +3,7 @@
   import { isLinked } from "../core/content";
   import { palettes as builtInPalettes, standardPalette } from "../core/declarations";
   import { pickColors } from "../core/color";
-  import { gradeSettings, motionIntensityRange } from "../core/limits";
+  import { gradeSettings, motionIntensityRange, type GradeNumber } from "../core/limits";
   import { paletteCount, paletteFromImage, randomPalette, schemes } from "../core/palettes";
   import { neutralGrade } from "../core/project";
   import { separator, type MenuEntry } from "../ui/menu";
@@ -67,7 +67,19 @@
   const gradeIsNeutral = $derived(gradeSettings.every((s) => g[s.id] === (s.default ?? 0)) && g.vignetteColor === "#000000");
 </script>
 
+<!-- A grade slider, by setting. -->
+{#snippet grade(id: GradeNumber)}
+  {@const s = gradeSettings.find((x) => x.id === id)!}
+  <Slider id={`grade-${s.id}`} label={s.label} value={g[s.id]} min={s.min} max={s.max} text={gradeText(s.id, s.format, g[s.id])}
+    input={(v) => editor.setGrade({ [s.id]: v }, s.label)} change={() => editor.endEdit()} />
+{/snippet}
+
 <div class="inspector">
+  <div class="head">
+    <h2 class="title">Whole design</h2>
+    <div class="caption">Settings for every layer at once</div>
+  </div>
+
   <Section title="Palette">
     <ColorWells colors={p.palette} min={paletteCount.min} max={paletteCount.max}
       input={(c) => editor.setProject({ palette: c }, "Palette")} change={() => editor.endEdit()} />
@@ -93,26 +105,38 @@
   </Section>
 
   <Section title="Grade">
-    {#each gradeSettings as s (s.id)}
-      <Slider id={`grade-${s.id}`} label={s.label} value={g[s.id]} min={s.min} max={s.max} text={gradeText(s.id, s.format, g[s.id])}
-        input={(v) => editor.setGrade({ [s.id]: v }, s.label)} change={() => editor.endEdit()} />
-    {/each}
-    <div class="colour-row">
-      <span>Tint colour</span>
-      <input type="color" aria-label="Tint colour" value={g.tint.toLowerCase()}
-        oninput={(e) => editor.setGrade({ tint: e.currentTarget.value.toUpperCase() }, "Tint Colour")} onchange={() => editor.endEdit()} />
+    <!-- Each colour sits after its amount; groups are spaced apart. -->
+    <div class="group">
+      {@render grade("brightness")}
+      {@render grade("contrast")}
+      {@render grade("saturation")}
     </div>
-    <div class="colour-row">
-      <span>Vignette colour</span>
-      <span class="caption">Palette</span>
-      <Switch label="Vignette follows the palette" title="Fade towards the palette's darkest colour" checked={vignettePalette}
-        change={(on) => editor.perform(on ? "Vignette Follows Palette" : "Vignette Colour", (q) => ({ ...q, grade: { ...q.grade, vignetteColor: on ? "palette" : vignetteRGB } }))} />
-      <input type="color" aria-label="Vignette colour" title="What the vignette fades towards (black by default)" value={vignetteRGB.toLowerCase()} disabled={vignettePalette}
-        oninput={(e) => editor.setGrade({ vignetteColor: e.currentTarget.value.toUpperCase() }, "Vignette Colour")} onchange={() => editor.endEdit()} />
+    <div class="group">
+      {@render grade("tintAmount")}
+      <div class="colour-row">
+        <span>Tint colour</span>
+        <input type="color" aria-label="Tint colour" value={g.tint.toLowerCase()}
+          oninput={(e) => editor.setGrade({ tint: e.currentTarget.value.toUpperCase() }, "Tint Colour")} onchange={() => editor.endEdit()} />
+      </div>
+    </div>
+    <div class="group">
+      {@render grade("vignette")}
+      <div class="colour-row">
+        <span>Vignette colour</span>
+        <span class="caption">Palette</span>
+        <Switch label="Vignette follows the palette" title="Fade towards the palette's darkest colour" checked={vignettePalette}
+          change={(on) => editor.perform(on ? "Vignette Follows Palette" : "Vignette Colour", (q) => ({ ...q, grade: { ...q.grade, vignetteColor: on ? "palette" : vignetteRGB } }))} />
+        <input type="color" aria-label="Vignette colour" title="What the vignette fades towards (black by default)" value={vignetteRGB.toLowerCase()} disabled={vignettePalette}
+          oninput={(e) => editor.setGrade({ vignetteColor: e.currentTarget.value.toUpperCase() }, "Vignette Colour")} onchange={() => editor.endEdit()} />
+      </div>
+    </div>
+    <div class="group">
+      {@render grade("bloom")}
+      {@render grade("bloomSize")}
     </div>
     <div>
       <!-- Text-safe dimming has its own section, so it's kept. -->
-      <button class="btn small" disabled={gradeIsNeutral}
+      <button class="btn small" disabled={gradeIsNeutral} title="Brightness, contrast, saturation, tint, vignette and glow back to no change"
         onclick={() => editor.perform("Reset Grade", (q) => ({ ...q, grade: { ...neutralGrade, textSafe: q.grade.textSafe, textSafeAmount: q.grade.textSafeAmount } }))}>Reset Grade</button>
     </div>
   </Section>
@@ -131,8 +155,12 @@
 
 <style>
   .inspector { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+  .head { display: flex; flex-direction: column; gap: 0; }
+  .title { margin: 0; font-size: 14px; font-weight: 600; line-height: 26px; }
   .buttons { display: flex; gap: 6px; flex-wrap: wrap; }
   .note-row { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+  .group { display: flex; flex-direction: column; gap: 8px; }
+  .group + .group { margin-top: 6px; }
   .colour-row { display: flex; align-items: center; gap: 6px; }
   .colour-row > span:first-child { flex: 1; }
   .labelled { display: flex; flex-direction: column; gap: 4px; }

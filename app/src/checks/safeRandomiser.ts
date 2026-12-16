@@ -21,13 +21,17 @@ export interface Variation {
   comfort: ComfortResult;
 }
 
+/** Why a try wasn't kept: it broke a setting or speed limit, came out too
+ *  bright for lyrics, or flashed. (Tries that change nothing aren't counted.) */
+export type Rejection = "limits" | "bright" | "flash";
+
 /** Up to `count` variations, from seeds derived from `seed`. Tries at most
  *  `count * 4` seeds; returns fewer if too many fail the checks. `onFound` is
- *  called as each is found (for a grid that fills in), and `keepGoing` is
- *  checked between tries. */
+ *  called as each is found (for a grid that fills in), `onRejected` as each
+ *  try is turned down, and `keepGoing` is checked between tries. */
 export async function safeVariations(project: Project, opts: {
   count: number; strength: Strength; scope?: Scope; seed: number; renderer: Renderer; assets: AssetSource;
-  onFound?: (v: Variation) => void; keepGoing?: () => boolean;
+  onFound?: (v: Variation) => void; onRejected?: (why: Rejection) => void; keepGoing?: () => boolean;
 }): Promise<Variation[]> {
   const { count, strength, scope = "project", seed, renderer, assets } = opts;
   const found: Variation[] = [];
@@ -37,11 +41,12 @@ export async function safeVariations(project: Project, opts: {
     if (found.length >= count || !(opts.keepGoing?.() ?? true)) break;
     const s = attempt === 0 ? seed : Math.max(1, hash(seed, attempt, 0x7e57));
     const candidate = variation(project, s, strength, scope);
-    if (encodeProject(candidate) === original || newProblems(project, candidate).length > 0) continue;
+    if (encodeProject(candidate) === original) continue;
+    if (newProblems(project, candidate).length > 0) { opts.onRejected?.("limits"); continue; }
     const c = await comfortCheck(renderer, candidate, loopPlan(candidate), assets);
     if (!comfortPasses(c)) {
       before ??= await comfortCheck(renderer, project, loopPlan(project), assets);
-      if (!acceptable(c, before)) continue;
+      if (!acceptable(c, before)) { opts.onRejected?.(tooBright(c, before) ? "bright" : "flash"); continue; }
     }
     const v = { project: candidate, seed: s, comfort: c };
     found.push(v);
@@ -50,10 +55,15 @@ export async function safeVariations(project: Project, opts: {
   return found;
 }
 
+/** Whether `c` fails the brightness check where `b` passed it, or is brighter than `b` was. */
+function tooBright(c: ComfortResult, b: ComfortResult): boolean {
+  return !brightnessPasses(c) && (brightnessPasses(b) || c.brightestMean > b.brightestMean + 0.005);
+}
+
 /** A failing check is only allowed if the original failed it too and this isn't worse. */
 export function acceptable(c: ComfortResult, b: ComfortResult): boolean {
   const slack = 0.005;
-  if (!brightnessPasses(c) && (brightnessPasses(b) || c.brightestMean > b.brightestMean + slack)) return false;
+  if (tooBright(c, b)) return false;
   if (c.flashArea > maxFlashArea && (b.flashArea <= maxFlashArea || c.flashArea > b.flashArea + slack)) return false;
   if (c.redFlashArea > maxFlashArea && (b.redFlashArea <= maxFlashArea || c.redFlashArea > b.redFlashArea + slack)) return false;
   return true;

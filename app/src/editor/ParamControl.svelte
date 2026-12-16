@@ -59,7 +59,7 @@
       title="Follow the project palette. Turn off to choose this layer's own colours." />
   </div>
   {#if linked}
-    <div class="swatches" title="From the palette (Project tab). Turn off Palette to choose this layer's own colours.">
+    <div class="swatches" title="From the palette (under Whole design, at the top of the layer list). Turn off Palette to choose this layer's own colours.">
       {#each cs as c, i (i)}<span class="swatch" style:background={c}></span>{/each}
     </div>
   {:else}

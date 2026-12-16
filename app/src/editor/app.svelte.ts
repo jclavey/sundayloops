@@ -37,7 +37,6 @@ export class AppState {
   showConnect = $state(false);
   /** Why AI assistant control is off, if it is (another copy of the app is listening). */
   assistantError = $state("");
-  inspectorTab = $state<"layer" | "project">("layer");
   /** A name to ask for (Save Palette…, Save as Preset…), shown by NamePrompt. */
   prompt = $state<{ title: string; detail: string; value: string; done: (name: string) => void } | null>(null);
   /** A warning shown above the window (the slower GPU), not dismissable. */
@@ -127,7 +126,7 @@ export class AppState {
   savePalette() {
     const palettes = this.palettes;
     if (!palettes) return;
-    this.prompt = { title: "Save Palette", detail: "Saved palettes are in the Palettes menu, in the Project tab, and the AI assistant can use them by name.", value: "",
+    this.prompt = { title: "Save Palette", detail: "Saved palettes are in the Palettes menu, under Whole design, and the AI assistant can use them by name.", value: "",
       done: (name) => void this.withReplace(name, "palette", (replace) => palettes.save(name, [...this.editor.project.palette], replace)) };
   }
 

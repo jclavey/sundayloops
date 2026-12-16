@@ -20,7 +20,7 @@ export type SceneSink = (scene: Scene, changedAt: number, opened?: boolean) => v
 export class Editor {
   project = $state.raw<Project>(undefined as unknown as Project);
   plan = $state.raw<LoopPlan>(undefined as unknown as LoopPlan);
-  /** The selected layer's id ("" with none). */
+  /** The selected layer's id, or "" for the whole design (the layer list's top row: the project's own settings). */
   selected = $state<string>("");
   /** Where the project's images are. */
   assets = $state.raw<AssetSource>(httpAssets("projects/assets", ["star.png"]));
@@ -97,7 +97,7 @@ export class Editor {
   redo() { const p = this.history.redo(this.project); if (p) { this.set(p, performance.now()); this.fixSelection(); this.version++; this.edited = true; this.onChanged(); } }
 
   private fixSelection() {
-    if (!this.project.layers.some((l) => l.id === this.selected)) this.selected = this.project.layers.at(-1)?.id ?? "";
+    if (this.selected && !this.project.layers.some((l) => l.id === this.selected)) this.selected = this.project.layers.at(-1)?.id ?? "";
   }
 
   get layer(): Layer | undefined { return this.project.layers.find((l) => l.id === this.selected); }
@@ -146,7 +146,7 @@ export class Editor {
 
   newSeed(id: string) {
     if (!this.editable(id)) return;
-    this.perform("Shuffle", (p) => updateLayer(p, id, (l) => ({ ...l, seed: randomSeed() })));
+    this.perform("Shuffle Pattern", (p) => updateLayer(p, id, (l) => ({ ...l, seed: randomSeed() })));
   }
 
   /** Changes the background's type, keeping the settings both types share (its colours, say). */

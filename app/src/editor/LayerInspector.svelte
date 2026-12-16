@@ -1,6 +1,6 @@
 <script lang="ts">
   // The selected layer: its name, the layer's own settings (type for the
-  // background, opacity and blend for the rest, its random layout), then its
+  // background, opacity and blend for the rest, Shuffle pattern), then its
   // type's settings in their declared groups, each shown only when it applies.
   // Groups named for the loop style ("Motion: wander") are headed just "Motion":
   // the style is for the assistant and the checks; the caption says what it means here.
@@ -53,9 +53,8 @@
         <p class="caption">{blendHint}</p></div>
     {/if}
     <div class="seed">
-      <span>Random layout</span>
-      <button class="btn small" disabled={locked} title={`A new random layout for this layer, with the same settings (seed ${layer.seed})`}
-        onclick={() => editor.newSeed(layer.id)}><Icon name="dice" size={12} /> Shuffle</button>
+      <button class="btn small" disabled={locked} title={`A new random pattern for this layer (where its points, shapes or particles are), with the same settings (seed ${layer.seed})`}
+        onclick={() => editor.newSeed(layer.id)}><Icon name="dice" size={12} /> Shuffle pattern</button>
     </div>
   </Section>
 
