@@ -135,9 +135,12 @@
 
     {#if ex.running}
       {@const r = ex.running}
+      {@const left = r.stage === "export" ? (void now, ex.timeLeft(now)) : ""}
       <div class="status">
         <progress max={r.total} value={r.frame}></progress>
-        <span class="caption">{r.stage === "check" ? "Checking the file…" : (void now, ex.timeLeft(now)) || (r.pass > 1 ? "Exporting again, to keep the size in bounds…" : "Exporting…")}</span>
+        <span class="caption">{r.stage === "check" ? "Checking the file, and that the loop point plays smoothly…"
+          : `${r.pass > 1 ? "Exporting again, to keep the size in bounds" : "Exporting"}${left ? `: ${left}` : "…"}`}</span>
+        {#if r.stage === "export"}<span class="caption">Then it checks the file, and that the loop point plays smoothly on Sunday.</span>{/if}
       </div>
     {:else if outcome}
       <div class="status" role="status">

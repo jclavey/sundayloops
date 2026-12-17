@@ -55,7 +55,8 @@
   .chip:hover { background: #ffffff0a; color: var(--text); }
   .chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
   .chip.warn:hover { background: color-mix(in srgb, var(--warn) 16%, transparent); }
-  .chip.checking { opacity: 0.6; }
+  /* Re-checking: the icon dims, the words stay readable (critique F31). */
+  .chip.checking :global(svg) { opacity: 0.4; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.3; } }
   @media (prefers-reduced-motion: reduce) { .chip { transition: none; } .dot { animation: none; } }

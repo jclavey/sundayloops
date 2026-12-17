@@ -16,8 +16,8 @@ export function layerEntries(app: AppState, id: string): MenuEntry[] {
     { label: "Move Up", shortcut: shortcut("Mod+]"), disabled: !canMove(p, id, 1), action: () => { select(); e.move(id, 1); } },
     { label: "Move Down", shortcut: shortcut("Mod+["), disabled: !canMove(p, id, -1), action: () => { select(); e.move(id, -1); } },
     separator,
-    { label: l.isVisible ? "Hide" : "Show", action: () => e.toggleVisible(id) },
-    { label: l.isLocked ? "Unlock" : "Lock", action: () => e.toggleLocked(id) },
+    { label: l.isVisible ? "Hide" : "Show", shortcut: shortcut("Mod+Shift+H"), action: () => e.toggleVisible(id) },
+    { label: l.isLocked ? "Unlock" : "Lock", shortcut: shortcut("Mod+L"), action: () => e.toggleLocked(id) },
     separator,
     { label: "Save Layer as Preset…", disabled: i === 0 || !app.presets, action: () => { select(); app.saveLayerAsPreset(); } },
   ];

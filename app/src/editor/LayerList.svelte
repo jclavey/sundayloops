@@ -12,6 +12,7 @@
   import { isAdjusted, speedChange } from "../core/solver";
   import ContextMenu from "../ui/ContextMenu.svelte";
   import Icon from "../ui/Icon.svelte";
+  import { shortcut } from "../ui/menu";
   import { Popover } from "bits-ui";
   import type { Layer } from "../core/project";
   import type { AppState } from "./app.svelte";
@@ -94,6 +95,13 @@
       editor.selected = target.dataset.id ?? "";
       return;
     }
+    // H hides or shows, L locks or unlocks, the focused layer (the eye and lock aren't Tab stops; critique F21).
+    const rowId = target.dataset.id;
+    if (rowId && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "h" || e.key === "H" || e.key === "l" || e.key === "L")) {
+      e.preventDefault();
+      if (e.key.toLowerCase() === "h") editor.toggleVisible(rowId); else editor.toggleLocked(rowId);
+      return;
+    }
     const i = order.indexOf(editor.selected);
     const mod = e.metaKey || e.ctrlKey;
     let next: number | undefined;
@@ -132,9 +140,10 @@
     <!-- svelte-ignore a11y_click_events_have_key_events (Enter and Space are handled by the panel's keydown) -->
     <div class="row" class:selected class:hidden={!l.isVisible} class:dragging={drag?.moved && drag.id === l.id}
       class:line-above={line === k && !isBg} class:line-below={isBg ? false : line === rows.length - 1 && k === rows.length - 2}
-      data-row={isBg ? undefined : ""} data-id={l.id} role="option" aria-selected={selected} tabindex={selected ? 0 : -1}
+      data-row={isBg ? undefined : ""} data-id={l.id} role="option" aria-selected={selected} tabindex={selected ? 0 : -1} aria-keyshortcuts="H L"
       onpointerdown={(e) => pointerdown(e, l.id, isBg)} onclick={(e) => press(e, l.id)} onpointermove={pointermove} onpointerup={pointerup} onpointercancel={() => (drag = null)}>
-      <button class="icon-btn eye" tabindex="-1" class:on={l.isVisible} title={l.isVisible ? "Hide" : "Show"}
+      <button class="icon-btn eye" tabindex="-1" class:on={l.isVisible} title={`${l.isVisible ? "Hide" : "Show"} (${shortcut("Mod+Shift+H")}, or H)`}
+        aria-label={l.isVisible ? `Hide ${l.name}` : `Show ${l.name}`}
         onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
       <div class="text">
         <div class="name">{l.name}</div>
@@ -145,7 +154,9 @@
           <div class="sub adjusted">Speed {pc > 0 ? "+" : ""}{pc.toFixed(0)}% to fit the loop</div>
         {/if}
       </div>
-      <button class="icon-btn lock" tabindex="-1" class:on={l.isLocked} title={l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"}
+      <button class="icon-btn lock" tabindex="-1" class:on={l.isLocked}
+        title={`${l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"} (${shortcut("Mod+L")}, or L)`}
+        aria-label={l.isLocked ? `Unlock ${l.name}` : `Lock ${l.name}`}
         onclick={() => editor.toggleLocked(l.id)}><Icon name={l.isLocked ? "lock" : "unlock"} size={14} /></button>
     </div>
   </ContextMenu>
@@ -208,7 +219,8 @@
   .row.selected { background: var(--select); box-shadow: inset 0 0 0 1px #6f9ac180; }
   /* The blue ring is faint on the selected row's blue (F39). */
   .row.selected:focus-visible { outline-color: #fff; }
-  .row.hidden .text { opacity: 0.55; }
+  /* Hidden: the name dimmed, the type left readable (critique F39). */
+  .row.hidden .name { opacity: 0.55; }
   .row.dragging { opacity: 0.5; }
   .row.line-below::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -3px; height: 2px; border-radius: 1px; background: var(--blue); }
   .row.line-above::before { content: ""; position: absolute; left: 4px; right: 4px; top: -3px; height: 2px; border-radius: 1px; background: var(--blue); }
