@@ -1,6 +1,6 @@
 <script lang="ts">
   // Over the preview, for a layer with a position (positions.ts): hovering
-  // shows a faint crosshair through it, across the whole frame, and dragging
+  // shows a faint crosshair through it, across the whole preview, and dragging
   // moves it by as much as the pointer moves, wherever the drag starts (one
   // undo step). With two (Glow's start and end), the one nearer the pointer
   // is the one that moves, and its crosshair is blue. Never exported. Locked
@@ -69,8 +69,9 @@
       {#each points as p, i (p.x.id)}
         {@const q = at(p)}
         <div class="cross" class:active={drag?.index === i} class:chosen={points.length > 1 && (drag ? drag.index : nearest) === i}>
-          <span class="h" style:top={`${q.top}px`} style:left={`${frame.left}px`} style:width={`${frame.w}px`}></span>
-          <span class="v" style:left={`${q.left}px`} style:top={`${frame.top}px`} style:height={`${frame.h}px`}></span>
+          <!-- Across the whole preview area, bars above and below the frame included. -->
+          <span class="h" style:top={`${q.top}px`} style:left="0" style:width={`${width}px`}></span>
+          <span class="v" style:left={`${q.left}px`} style:top="0" style:height={`${height}px`}></span>
           <span class="dot" style:left={`${q.left}px`} style:top={`${q.top}px`}></span>
         </div>
       {/each}

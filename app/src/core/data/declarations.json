@@ -1105,7 +1105,6 @@
           }
         },
         {
-          "advanced" : true,
           "default" : 70,
           "group" : "Rays",
           "id" : "spread",
@@ -2567,7 +2566,6 @@
           }
         },
         {
-          "advanced" : true,
           "default" : 0,
           "group" : "Image",
           "id" : "rotation",
