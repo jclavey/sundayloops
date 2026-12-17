@@ -1,15 +1,19 @@
 <script lang="ts">
   // Export: the settings, then the file, checked after it's written (ExportSheet).
   // The result is one plain sentence; the check's measures are under Details.
+  // Before exporting it says whether lyrics will read (the readability chip's
+  // check), with a way to fix it, but never stops the export.
   import { bitrate, exportFileName, frameRates, resolutionSize, startingFps, type ExportSettings, type Quality, type Resolution } from "../core/project";
   import { summary } from "../export/verify";
   import { baseName } from "../files/document.svelte";
   import Dialog from "../ui/Dialog.svelte";
+  import Icon from "../ui/Icon.svelte";
   import CopyDetails from "./CopyDetails.svelte";
   import { unrecognised } from "./errors";
   import type { AppState } from "./app.svelte";
   import { sizeText } from "./format";
   import { estimatedBytes } from "../core/project";
+  import { readabilityStatus } from "./readabilityText";
 
   let { app }: { app: AppState } = $props();
   const editor = $derived(app.editor);
@@ -40,6 +44,20 @@
   async function reveal(path: string) {
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("reveal_file", { path }).catch((err) => (app.error = unrecognised(`Showing ${baseName(path)}`, err)));
+  }
+
+  /** Each size with what it's for: Full HD for Sunday, the smallest for trying a design out. */
+  const resolutionNotes: Partial<Record<Resolution, string>> = { p1080: "Full HD (recommended)", p720: "HD", p540: "small, for trying out" };
+  const resolutionText = (r: Resolution) => { const [w, h] = resolutionSize[r]; return `${w}×${h}${resolutionNotes[r] ? `, ${resolutionNotes[r]}` : ""}`; };
+
+  // Whether lyrics will read: the same live check as the chip by Lyrics.
+  const check = $derived(app.readability);
+  const lyrics = $derived(check.result ? readabilityStatus(check.result) : null);
+
+  /** To Whole design, where Brightness and Text safe are (the hint says what to change). */
+  function fixLyrics() {
+    editor.selected = "";
+    app.showExport = false;
   }
 
   /** Each frame rate with what it would make, so the size is the reason to choose. */
@@ -86,7 +104,7 @@
     <div class="form">
       <label for="exp-res">Resolution</label>
       <select id="exp-res" disabled={busy} value={e.resolution} onchange={(ev) => set({ resolution: ev.currentTarget.value as Resolution }, "Export Size")}>
-        {#each Object.entries(resolutionSize) as [r, [w, h]] (r)}<option value={r}>{w}×{h}</option>{/each}
+        {#each Object.keys(resolutionSize) as Resolution[] as r (r)}<option value={r}>{resolutionText(r)}</option>{/each}
       </select>
       <label for="exp-fps">Frame rate</label>
       <select id="exp-fps" disabled={busy} value={String(e.fps)} onchange={(ev) => set({ fps: +ev.currentTarget.value }, "Frame Rate")}>
@@ -100,7 +118,19 @@
       <!-- Plain words (F36); the encoder's terms are in the tooltip, for the tech lead. -->
       <span class="muted" title={`H.264 mp4, ${plan.frameCount} frames, ${isWindows ? "constant quality" : `${(bitrate(e) / 1e6).toFixed(0)} Mbps`}`}>
         A {seconds(plan.duration)} s seamless loop (MP4), {sizeText(estimatedBytes(e, plan.duration))}</span>
-      {#if hiddenLine}<span></span><span class="muted hidden-line">{hiddenLine}</span>{/if}
+      {#if hiddenLine}<span></span><span class="muted under">{hiddenLine}</span>{/if}
+      {#if !check.failed}
+        <span class="label">Lyrics</span>
+        <div class="lyrics" class:warn-text={lyrics && !lyrics.ok} title={lyrics?.hint}>
+          {#if lyrics}
+            <Icon name={lyrics.ok ? "check" : "warning"} size={13} />
+            <span>{lyrics.sentence}{#if check.stale}<span class="caption"> Checking again…</span>{/if}</span>
+            {#if !lyrics.ok && !busy}<button class="link" onclick={fixLyrics}>Fix in Whole design</button>{/if}
+          {:else}
+            <span class="muted">Checking whether white lyrics will read over it…</span>
+          {/if}
+        </div>
+      {/if}
     </div>
 
     {#if ex.running}
@@ -148,7 +178,9 @@
   .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
   .form label, .form .label { text-align: right; }
   .form select { justify-self: start; }
-  .hidden-line { margin-top: -4px; }
+  .under { margin-top: -4px; }
+  .lyrics { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .lyrics :global(svg) { align-self: center; flex: none; }
   .status { display: flex; flex-direction: column; gap: 4px; }
   .outcome { font-weight: 600; }
   .file { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }

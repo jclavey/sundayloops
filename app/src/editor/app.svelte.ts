@@ -3,6 +3,7 @@
 // and the file and export work. Components read and change it; the project
 // and undo are the editor's.
 
+import { ReadabilityCheck } from "./readability.svelte";
 import { Updates } from "./updates.svelte";
 import { makeContent } from "../core/content";
 import { findType, type NamedPalette } from "../core/declarations";
@@ -27,6 +28,8 @@ export class AppState {
   palettes = $state.raw<UserPalettes | null>(null);
   presets = $state.raw<UserPresets | null>(null);
   readonly exporter: Exporter;
+  /** Whether lyrics will read over the design: the live check behind the readability chip and the Export sheet. */
+  readonly readability: ReadabilityCheck;
   /** Made when Randomise is first opened, and kept, so reopening it shows the same grid. */
   randomise: RandomiseState | null = null;
 
@@ -71,6 +74,7 @@ export class AppState {
   constructor(project: Project) {
     this.editor = new Editor(project);
     this.exporter = new Exporter(this.editor, () => this.preview);
+    this.readability = new ReadabilityCheck(this.editor, () => this.exporter.busy);
     $effect.root(() => {
       $effect(() => { localStorage.setItem("previewHeight", String(this.previewHeight)); });
       $effect(() => { localStorage.setItem("showSampleLyrics", this.showLyrics ? "1" : "0"); });

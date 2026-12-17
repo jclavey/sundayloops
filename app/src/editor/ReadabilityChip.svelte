@@ -2,18 +2,16 @@
   // Beside Lyrics: whether white lyrics will read over the design, checked
   // live (ReadabilityCheck). Hover for what it means and how to fix it;
   // clicking it opens Whole design, where Brightness and Text safe are.
-  import { untrack } from "svelte";
   import Icon from "../ui/Icon.svelte";
   import type { AppState } from "./app.svelte";
-  import { ReadabilityCheck } from "./readability.svelte";
   import { readabilityStatus } from "./readabilityText";
 
   let { app }: { app: AppState } = $props();
-  // The app (and its editor) is the window's for its whole life.
-  const check = untrack(() => new ReadabilityCheck(app.editor, () => app.exporter.busy));
+  // The app's check: the Export sheet shows the same result.
+  const check = $derived(app.readability);
 
+  // Checked while the editor (and so this chip) shows; the check lasts as long as the app, so it isn't stopped here.
   $effect(() => { void app.editor.project; check.schedule(); });
-  $effect(() => () => check.stop());
 
   const status = $derived(check.result ? readabilityStatus(check.result) : null);
   const checking = $derived(check.stale);

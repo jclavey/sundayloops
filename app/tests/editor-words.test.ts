@@ -35,6 +35,12 @@ describe("the readability chip", () => {
     expect(readabilityStatus(result(0.5, 0.5)).label).toBe("Too bright, and flashes");
   });
 
+  it("has a sentence for the Export sheet", () => {
+    expect(readabilityStatus(result(0.1)).sentence).toBe("White lyrics will read over it, and nothing flashes.");
+    expect(readabilityStatus(result(0.5)).sentence).toBe("Too bright for white lyrics to read well.");
+    expect(readabilityStatus(result(0.5, 0.5)).sentence).toMatch(/too bright.*flashes/i);
+  });
+
   it("says when the brightest moment is and how to fix it, Text safe included", () => {
     const hint = readabilityStatus(result(0.5)).hint;
     expect(hint).toContain("3.0 s");
