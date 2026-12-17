@@ -12,6 +12,9 @@
 // - Select All (and drag-selecting) only selects inside text fields: the rest
 //   of the page can't be selected (CSS in app.css), and images and links
 //   can't be dragged out of the window.
+// - No spelling underlines, autocorrect bubbles, capitals or autofill in text
+//   fields (layer names, search, typed values): set on the page, which fields
+//   inherit, and on each field as it takes focus, for those that don't.
 
 const isEditable = (t: EventTarget | null): t is HTMLElement => {
   if (!(t instanceof HTMLElement)) return false;
@@ -48,6 +51,8 @@ export function installAppFeel() {
   if (installed) return;
   installed = true;
   document.documentElement.classList.add("app-feel");
+  plainTyping(document.documentElement);
+  window.addEventListener("focusin", (e) => { if (isEditable(e.target)) plainTyping(e.target); }, { capture: true });
 
   window.addEventListener("keydown", (e) => {
     if (blockedKey(e)) { e.preventDefault(); e.stopPropagation(); }
@@ -69,6 +74,14 @@ export function installAppFeel() {
     e.preventDefault();
     if (isEditable(e.target)) void editMenu(e.target);
   }, { capture: true });
+}
+
+/** Spellcheck, autocorrect (WebKit), autocapitalise and autocomplete off. */
+function plainTyping(el: HTMLElement) {
+  el.spellcheck = false;
+  el.setAttribute("autocorrect", "off");
+  el.setAttribute("autocapitalize", "off");
+  if (el instanceof HTMLInputElement) el.autocomplete = "off";
 }
 
 async function editMenu(target: HTMLElement) {

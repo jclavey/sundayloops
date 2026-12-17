@@ -13,7 +13,8 @@
   import type { Editor } from "./editor.svelte";
   import { formatValue, stepFor } from "./format";
 
-  // `bare`: the section's heading already names this setting ("Colours" under Colours), so its label isn't repeated.
+  // `bare`: the section's heading already names this setting ("Colours" under Colours, "Arrangement" under
+  // Arrangement), so its label isn't repeated (a choice keeps it for screen readers).
   let { editor, layer, spec, disabled = false, chooseImage, bare = false }: {
     editor: Editor; layer: Layer; spec: ParamSpec; disabled?: boolean; chooseImage?: () => Promise<string | undefined>; bare?: boolean;
   } = $props();
@@ -41,11 +42,11 @@
   {/if}
 {:else if t.kind === "choice"}
   {#if t.choices.length <= 3}
-    <div class="labelled"><span>{spec.label}</span>
+    <div class="labelled">{#if !bare}<span>{spec.label}</span>{/if}
       <Segmented label={spec.label} {disabled} value={value as string} options={t.choices.map((c) => ({ value: c.id, label: c.label }))} change={(c) => once(c)} /></div>
   {:else}
-    <div class="labelled"><label for={id}>{spec.label}</label>
-      <select {id} {disabled} value={value as string} onchange={(e) => once(e.currentTarget.value)}>
+    <div class="labelled">{#if !bare}<label for={id}>{spec.label}</label>{/if}
+      <select {id} {disabled} aria-label={bare ? spec.label : undefined} value={value as string} onchange={(e) => once(e.currentTarget.value)}>
         {#each t.choices as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
       </select></div>
   {/if}

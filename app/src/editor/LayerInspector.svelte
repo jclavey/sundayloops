@@ -10,6 +10,7 @@
   import { Popover } from "bits-ui";
   import { blendModes, groups, type BlendMode } from "../core/declarations";
   import type { Layer } from "../core/project";
+  import type { ParamSpec } from "../core/declarations";
   import { speedChange } from "../core/solver";
   import Icon from "../ui/Icon.svelte";
   import Section from "../ui/Section.svelte";
@@ -40,6 +41,10 @@
     const n = editor.plan.cycles[layer.id] ?? 0, pc = speedChange(editor.plan, layer.id) * 100;
     return `${n} ${n === 1 ? type.motion.noun : `${type.motion.noun}s`} per loop (speed ${pc >= 0 ? "+" : ""}${pc.toFixed(1)}% to fit). ${type.motionNote ?? ""}`.trim();
   });
+  /** Whether a setting's label would repeat its section's heading ("Arrangement" under Arrangement, "Colour" under Colours; critique F15):
+   *  colours or an image alone in its section, or a choice leading it. */
+  const isBare = (spec: ParamSpec, index: number, count: number, g: string) => (spec.label === heading(g) || `${spec.label}s` === heading(g))
+    && ((count === 1 && (spec.type.kind === "colors" || spec.type.kind === "image")) || (index === 0 && spec.type.kind === "choice"));
   /** The section holding a position the preview can drag: says so (the settings are under More…). */
   const points = $derived(locked ? [] : positions(layer));
   const dragHint = (g: string) => points.some((p) => p.x.group === g) ? (points.length > 1 ? "Drag in the preview to move the start or end." : "Drag in the preview to move it.") : "";
@@ -93,9 +98,9 @@
     {@const extra = specs.filter((p) => p.advanced)}
     {#if specs.length}
       <Section title={heading(g)} info={isMotion(g) ? motionInfo : undefined}>
-        {#each basic as spec (spec.id)}
+        {#each basic as spec, i (spec.id)}
           <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined}
-            bare={specs.length === 1 && spec.label === heading(g) && (spec.type.kind === "colors" || spec.type.kind === "image")} />
+            bare={isBare(spec, i, specs.length, g)} />
         {/each}
         {#if dragHint(g)}<p class="caption">{dragHint(g)}</p>{/if}
         {#if extra.length}
