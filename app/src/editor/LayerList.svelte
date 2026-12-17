@@ -4,6 +4,9 @@
   // always one, and it can't move). Drag a row to reorder; right-click for its commands.
   // Keyboard: the selected row is the list's one Tab stop; ↑ ↓ (Home, End)
   // select, ⌘↑ ⌘↓ (Ctrl on Windows) move the layer, Delete removes it.
+  // A row is also selected by a click or Enter or Space, as VoiceOver and
+  // other screen readers press it (design critique F6), not only by a pointer
+  // going down, which is also what starts a drag.
   import { tick } from "svelte";
   import { canMove } from "../core/project";
   import { isAdjusted, speedChange } from "../core/solver";
@@ -75,8 +78,22 @@
     panel?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
   }
 
+  /** Selects a row pressed without a pointer (a click from a screen reader, or the press after a pointer's). */
+  function press(e: MouseEvent, id: string) {
+    if ((e.target as Element).closest("button")) return;
+    editor.selected = id;
+  }
+
   function keydown(e: KeyboardEvent) {
-    if (!(e.target as Element).closest?.("[data-id]")) return;
+    const target = (e.target as Element).closest?.<HTMLElement>("[data-id]");
+    if (!target) return;
+    // Enter or Space selects the row it's on (not on the row's eye or lock, which they press).
+    if ((e.key === "Enter" || e.key === " ") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if ((e.target as Element).closest("button")) return;
+      e.preventDefault();
+      editor.selected = target.dataset.id ?? "";
+      return;
+    }
     const i = order.indexOf(editor.selected);
     const mod = e.metaKey || e.ctrlKey;
     let next: number | undefined;
@@ -112,10 +129,11 @@
   {@const adjusted = isAdjusted(editor.plan, l.id)}
   {@const selected = editor.selected === l.id}
   <ContextMenu entries={() => layerEntries(app, l.id)} onopen={() => (editor.selected = l.id)}>
+    <!-- svelte-ignore a11y_click_events_have_key_events (Enter and Space are handled by the panel's keydown) -->
     <div class="row" class:selected class:hidden={!l.isVisible} class:dragging={drag?.moved && drag.id === l.id}
       class:line-above={line === k && !isBg} class:line-below={isBg ? false : line === rows.length - 1 && k === rows.length - 2}
       data-row={isBg ? undefined : ""} data-id={l.id} role="option" aria-selected={selected} tabindex={selected ? 0 : -1}
-      onpointerdown={(e) => pointerdown(e, l.id, isBg)} onpointermove={pointermove} onpointerup={pointerup} onpointercancel={() => (drag = null)}>
+      onpointerdown={(e) => pointerdown(e, l.id, isBg)} onclick={(e) => press(e, l.id)} onpointermove={pointermove} onpointerup={pointerup} onpointercancel={() => (drag = null)}>
       <button class="icon-btn eye" tabindex="-1" class:on={l.isVisible} title={l.isVisible ? "Hide" : "Show"}
         onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
       <div class="text">
@@ -136,8 +154,9 @@
 <!-- svelte-ignore a11y_no_static_element_interactions (the keys are the rows', which are focusable) -->
 <div class="panel" bind:this={panel} onkeydown={keydown}>
   <div class="design">
+    <!-- svelte-ignore a11y_click_events_have_key_events (Enter and Space are handled by the panel's keydown) -->
     <div class="row" class:selected={editor.selected === ""} data-id="" role="button" aria-pressed={editor.selected === ""} tabindex={editor.selected === "" ? 0 : -1}
-      onpointerdown={(e) => { if (e.button === 0) editor.selected = ""; }}>
+      onpointerdown={(e) => { if (e.button === 0) editor.selected = ""; }} onclick={(e) => press(e, "")}>
       <span class="design-icon"><Icon name="image" /></span>
       <div class="text">
         <div class="name">Whole design</div>
