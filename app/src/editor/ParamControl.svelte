@@ -60,8 +60,11 @@
       title="Follow the project palette. Turn off to choose this layer's own colours." />
   </div>
   {#if linked}
-    <div class="swatches" title="From the palette (under Whole design, at the top of the layer list). Turn off Palette to choose this layer's own colours.">
-      {#each cs as c, i (i)}<span class="swatch" style:background={c}></span>{/each}
+    <!-- The palette's colours: a click opens Whole design, where the palette is (F17). -->
+    <div class="swatches">
+      {#each cs as c, i (i)}<button class="swatch" style:background={c} aria-label={`Palette colour ${i + 1}: edit the palette`}
+        title="From the palette: click to change it in Whole design. Turn off Palette to choose this layer's own colours."
+        onclick={() => (editor.selected = "")}></button>{/each}
     </div>
   {:else}
     <ColorWells colors={cs} min={t.min} max={t.max} {disabled} input={set} change={done} />
@@ -95,7 +98,8 @@
   .colour-head, .image-head { display: flex; align-items: center; gap: 6px; }
   .colour-head > span:first-child { flex: 1; }
   .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
-  .swatch { width: 34px; height: 20px; border-radius: 4px; box-shadow: 0 0 0 1px #ffffff33 inset; }
+  .swatch { width: 34px; height: 20px; padding: 0; border: none; border-radius: 4px; box-shadow: 0 0 0 1px #ffffff33 inset; }
+  .swatch:hover { box-shadow: 0 0 0 1px #ffffff33 inset, 0 0 0 2px var(--blue); }
   .spacer { flex: 1; }
   .file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -4px; }
 </style>
