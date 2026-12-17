@@ -4,6 +4,7 @@
 // from CI (`.github/workflows/release.yml`).
 
 import type { Document } from "../files/document.svelte";
+import { updateProblem, type Problem } from "./errors";
 
 export interface Update { version: string; notes: string | null }
 
@@ -12,13 +13,16 @@ export class Updates {
   available = $state<Update | null>(null);
   /** Downloading and installing. */
   installing = $state(false);
-  /** The result of a check asked for, or a problem: shown until dismissed. */
+  /** The result of a check asked for: shown until dismissed. */
   note = $state("");
+  /** Why a check asked for, or an install, failed: shown until dismissed. */
+  problem = $state<Problem | null>(null);
   dismissed = $state(false);
 
   /** Checks for a newer release. At launch (`automatic`) a failure says nothing: the computer may be offline. */
   async check(automatic: boolean) {
     const { invoke } = await import("@tauri-apps/api/core");
+    if (!automatic) this.problem = null;
     try {
       const found = await invoke<Update | null>("update_check", { automatic });
       this.available = found;
@@ -28,7 +32,7 @@ export class Updates {
         this.note = `SundayLoops ${await getVersion()} is the newest version.`;
       }
     } catch (e) {
-      if (!automatic) this.note = `Couldn't check for updates: ${e}`;
+      if (!automatic) this.problem = updateProblem(e, false);
     }
   }
 
@@ -38,10 +42,11 @@ export class Updates {
     if (doc && !(await doc.confirmClose())) return;
     const { invoke } = await import("@tauri-apps/api/core");
     this.installing = true;
+    this.problem = null;
     try {
       await invoke("update_install");
     } catch (e) {
-      this.note = `Couldn't install the update: ${e}`;
+      this.problem = updateProblem(e, true, { label: "Try Again", run: () => void this.install(doc) });
     } finally {
       this.installing = false;
     }

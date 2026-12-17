@@ -84,7 +84,7 @@ impl Scope {
     pub fn check(&self, path: impl AsRef<Path>) -> Result<(), String> {
         let path = path.as_ref();
         if self.allows(path) { Ok(()) } else {
-            Err(format!("{} is outside the files SundayLoops may use (open or save it with the app first)", path.display()))
+            Err(crate::failure::tag("outside-scope", None, format!("{} is outside the files SundayLoops may use (open or save it with the app first)", path.display())))
         }
     }
 }

@@ -6,6 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Project } from "../core/project";
 import type { Editor } from "../editor/editor.svelte";
 import type { Preview } from "../render/preview";
+import { onGpuTrouble } from "../render/renderer";
+import { exportProblem, type Problem } from "../editor/errors";
 import { ExportCancelled, exportProject, type ExportResult } from "./export";
 import type { RateControl } from "./rate";
 import { judge, verifyExport, type ExportReport, type Verdict } from "./verify";
@@ -30,7 +32,10 @@ export class Exporter {
   running = $state<{ stage: "export" | "check"; pass: number; frame: number; total: number; started: number } | null>(null);
   /** The last export, until another starts. */
   finished = $state<Finished | null>(null);
-  error = $state("");
+  /** Why the last export failed, if it did. */
+  error = $state<Problem | null>(null);
+  /** The last export was cancelled. */
+  cancelled = $state(false);
   private abort: AbortController | null = null;
 
   constructor(private editor: Editor, private preview: () => Preview | undefined) {}
@@ -57,13 +62,18 @@ export class Exporter {
     this.abort = abort;
     this.running = { stage: "export", pass: 1, frame: 0, total: 1, started: performance.now() };
     this.finished = null;
-    this.error = "";
+    this.error = null;
+    this.cancelled = false;
+    let gpuLost = false, bytes: number | undefined;
+    const stopWatching = onGpuTrouble((t) => { if (t.kind === "lost") gpuLost = true; });
     const preview = this.preview();
     if (preview) preview.suspended = true;    // the GPU is the export's while it runs
     try {
       const result = await exportProject(project, this.editor.assets, { rate: opts.rate,
         signal: abort.signal, onProgress: (p) => { if (this.running) this.running = { ...this.running, ...p }; } });
+      bytes = result.file.byteLength;
       await invoke("write_file", result.file, { headers: { path: encodeURIComponent(path) } });
+      bytes = undefined;
       this.running = { stage: "check", pass: 1, frame: 0, total: result.frames, started: performance.now() };
       let report: ExportReport | null = null, checkError = "", checkSeconds = 0;
       try {
@@ -81,8 +91,10 @@ export class Exporter {
       this.finished = done;
       return done;
     } catch (e) {
-      this.error = e instanceof ExportCancelled ? "Export cancelled." : `Export failed: ${e instanceof Error ? e.message : e}`;
+      if (e instanceof ExportCancelled) this.cancelled = true;
+      else this.error = exportProblem(e, { name: path.split(/[\\/]/).pop() ?? path, bytes, gpuLost });
     } finally {
+      stopWatching();
       this.running = null;
       this.abort = null;
       if (preview) preview.suspended = false;

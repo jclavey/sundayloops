@@ -14,6 +14,7 @@
   import Switch from "../ui/Switch.svelte";
   import type { AppState } from "./app.svelte";
   import ColorWells from "./ColorWells.svelte";
+  import { imageProblem } from "./errors";
   import { gradeText } from "./format";
 
   let { app }: { app: AppState } = $props();
@@ -55,9 +56,9 @@
     try {
       const bytes = await invoke<ArrayBuffer>("read_file", { path });
       setPalette(await paletteFromImage(new Blob([bytes])), "Palette from Image");
-      app.error = "";
+      app.error = null;
     } catch (e) {
-      app.error = `Couldn't read colours from ${path.split(/[\\/]/).pop()}: ${e instanceof Error ? e.message : e}`;
+      app.error = imageProblem(path.split(/[\\/]/).pop() ?? path, e);
     }
   }
 

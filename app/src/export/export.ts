@@ -48,6 +48,14 @@ export interface ExportResult {
 }
 
 export class ExportCancelled extends Error {}
+/** The hardware encoder can't make this size and frame rate. */
+export class EncoderUnsupportedError extends Error {
+  constructor(readonly width: number, readonly height: number, readonly fps: number) {
+    super(`VideoEncoder.isConfigSupported: no for H.264 ${width}×${height} at ${fps} fps`);
+  }
+}
+/** The encoder stopped part way, or gave fewer frames than it was given. */
+export class EncoderFailedError extends Error {}
 
 const baseConfig = (width: number, height: number, fps: number) => ({ codec: "avc1.64002A", width, height, framerate: fps,
   hardwareAcceleration: "prefer-hardware" as const, latencyMode: "quality" as const, avc: { format: "avc" as const } });
@@ -77,7 +85,7 @@ async function encodePass(frames: Nv12Frames, rc: RateControl, N: number, P: num
   onStep: (s: number) => void, signal?: AbortSignal): Promise<Encoded> {
   const { width: W, height: H, device: d, bytes } = frames;
   const config = configFor(rc, W, H, fps);
-  if (!(await VideoEncoder.isConfigSupported(config)).supported) throw new Error("This computer's video encoder can't make this H.264 file.");
+  if (!(await VideoEncoder.isConfigSupported(config)).supported) throw new EncoderUnsupportedError(W, H, fps);
   const chunks: Encoded["chunks"] = [];
   let avcC: Uint8Array | null = null;
   let encodeError: string | null = null;
@@ -132,7 +140,7 @@ async function encodePass(frames: Nv12Frames, rc: RateControl, N: number, P: num
     await d.queue.onSubmittedWorkDone();
     pool.forEach((b) => b.destroy());
   }
-  if (encodeError) throw new Error(`The video encoder failed: ${encodeError}`);
+  if (encodeError) throw new EncoderFailedError(`The video encoder failed: ${encodeError}`);
   return { avcC, chunks, seconds: (performance.now() - t0) / 1000 };
 }
 
@@ -158,7 +166,7 @@ export async function exportProject(p: Project, assets: AssetSource,
       // Drop the primer.
       kept = out.chunks.filter((c) => c.s >= P);
       avcC = out.avcC;
-      if (kept.length !== N || !kept[0]?.key) throw new Error(`Export made ${kept.length} of ${N} frames`);
+      if (kept.length !== N || !kept[0]?.key) throw new EncoderFailedError(`Export made ${kept.length} of ${N} frames`);
       measured = measureRate(kept.map((c) => c.data.byteLength), fps);
       const judged = rate ? { ok: true, retry: null, note: "" } : judgeRate(rc, measured, p.export);
       passes.push({ rateControl: describeRate(rc), mbps: measured.average / 1e6, peakMbps: measured.peak / 1e6, seconds: out.seconds, note: judged.note });

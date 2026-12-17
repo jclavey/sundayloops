@@ -5,6 +5,8 @@
   import { summary } from "../export/verify";
   import { baseName } from "../files/document.svelte";
   import Dialog from "../ui/Dialog.svelte";
+  import CopyDetails from "./CopyDetails.svelte";
+  import { unrecognised } from "./errors";
   import type { AppState } from "./app.svelte";
   import { sizeText } from "./format";
   import { estimatedBytes } from "../core/project";
@@ -37,7 +39,7 @@
 
   async function reveal(path: string) {
     const { invoke } = await import("@tauri-apps/api/core");
-    await invoke("reveal_file", { path }).catch((err) => (app.error = `Couldn't show the file: ${err}`));
+    await invoke("reveal_file", { path }).catch((err) => (app.error = unrecognised(`Showing ${baseName(path)}`, err)));
   }
 
   /** Each frame rate with what it would make, so the size is the reason to choose. */
@@ -53,22 +55,19 @@
   const seconds = (s: number) => (Math.abs(s - Math.round(s)) < 0.05 ? s.toFixed(0) : s.toFixed(1));
   const megabytes = (b: number) => (b < 10e6 ? (b / 1e6).toFixed(1) : (b / 1e6).toFixed(0));
 
-  /** What happened, in a sentence, then what to do about it (if anything). */
+  /** What happened, in a sentence, then what the check found: descriptions only (F30), no advice. */
   const outcome = $derived.by((): { ok: boolean; line: string; next: string[] } | null => {
     const f = ex.finished;
-    if (!f) return ex.error ? { ok: false, line: ex.error, next: [] } : null;
+    if (!f) return ex.error ? { ok: false, line: ex.error.text, next: [] } : ex.cancelled ? { ok: true, line: "Export cancelled.", next: [] } : null;
     const r = f.report;
     if (!r) return f.checkError === "Check cancelled"
       ? { ok: true, line: "Exported. The check was cancelled, so the file wasn't checked.", next: [] }
-      : { ok: false, line: "Exported, but the file couldn't be read back to check it.", next: ["Play it in your presentation software to make sure it's whole."] };
+      : { ok: false, line: "Exported, but the file couldn't be read back to check it.", next: [] };
     if (f.verdict?.passed) {
       return { ok: true, line: `Ready: a ${seconds(r.seconds)} s seamless loop, ${r.width}×${r.height}, ${megabytes(r.bytes)} MB.`,
         next: ["It was read back and checked, including the loop point."] };
     }
-    const problems = f.verdict?.problems ?? [];
-    const atJoin = f.verdict && !f.verdict.joinOK;
-    return { ok: false, line: "Exported, but the check found a problem.", next: [...problems,
-      atJoin && f.verdict!.sizeAndTimingOK ? "Use Check seam below the preview to watch the loop point, then export again." : "Try exporting again."] };
+    return { ok: false, line: "Exported, but the check found a problem.", next: f.verdict?.problems ?? [] };
   });
 
   const details = $derived.by(() => {
@@ -120,6 +119,8 @@
               {showDetails ? "Hide details" : "Details"}</button>
           </div>
           {#if showDetails}<pre id="export-details" class="report">{details}</pre>{/if}
+        {:else if ex.error}
+          <div class="file"><CopyDetails problem={ex.error} /></div>
         {/if}
       </div>
     {/if}

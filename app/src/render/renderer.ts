@@ -27,6 +27,25 @@ const bloomSize = (width: number, height: number): [number, number] => [Math.cei
 /** GPU time per batch of comfort frames: short enough for the preview to keep its frame rate. */
 const comfortBatchMs = 6;
 let shared: Promise<GPUDevice> | null = null;
+/** Devices the GPU has lost (a driver reset, sleep, an external GPU unplugged): renderers on them can't draw again. */
+const lostDevices = new WeakSet<GPUDevice>();
+const troubleListeners = new Set<(trouble: GpuTrouble) => void>();
+
+/** The page can't use WebGPU at all (the system's web view doesn't offer it). */
+export class NoWebGPUError extends Error {}
+/** WebGPU, but no graphics card it can draw with (an old or blocked driver, Remote Desktop, a virtual machine). */
+export class NoGraphicsError extends Error {}
+/** A layer type's kernel didn't compile: a bug in SundayLoops. */
+export class KernelError extends Error { constructor(readonly layerType: string, message: string) { super(message); } }
+
+/** Trouble with the GPU after it started: the device lost, or out of memory. */
+export interface GpuTrouble { kind: "lost" | "memory"; detail: string }
+/** Calls `fn` when the GPU is lost or runs out of memory. Returns a function that stops. */
+export function onGpuTrouble(fn: (trouble: GpuTrouble) => void): () => void {
+  troubleListeners.add(fn);
+  return () => troubleListeners.delete(fn);
+}
+const trouble = (t: GpuTrouble) => troubleListeners.forEach((fn) => fn(t));
 /** Compiled kernels, by device, then working format and layer type: shared by every renderer on the device. */
 const kernelCaches = new WeakMap<GPUDevice, Map<string, Promise<Kernel>>>();
 
@@ -39,6 +58,25 @@ function halfToFloat(h: number): number {
 }
 /** The GPU in use (vendor and architecture), for the checks' results. */
 export let gpuInfo = "";
+
+/**
+ * A renderer made when first needed and kept for reuse, made again after the
+ * GPU loses its device (so the thumbnails, checks and assistant carry on after
+ * Restart Preview).
+ */
+export function keptRenderer(format: GPUTextureFormat): () => Promise<Renderer> {
+  let kept: Promise<Renderer> | null = null;
+  return async () => {
+    const r = kept && (await kept.catch(() => null));
+    if (r && !r.lost) return r;
+    kept = Renderer.create(format);
+    kept.catch(() => { kept = null; });
+    return kept;
+  };
+}
+
+/** Development only: ?simulate=nowebgpu or noadapter, to see the screens for them. */
+function simulated(): string { return new URLSearchParams(location.search).get("simulate") ?? ""; }
 
 export class Renderer {
   readonly device: GPUDevice;
@@ -77,17 +115,34 @@ export class Renderer {
 
   /** One GPU device for the app, the discrete GPU where there are two. */
   static async create(format: GPUTextureFormat = "rgba16float"): Promise<Renderer> {
-    if (!navigator.gpu) throw new Error("WebGPU isn't available");
+    if (!navigator.gpu || (import.meta.env.DEV && simulated() === "nowebgpu")) throw new NoWebGPUError("WebGPU isn't available (navigator.gpu is missing)");
     shared ??= (async () => {
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
-      if (!adapter) throw new Error("No WebGPU adapter");
+      if (!adapter || (import.meta.env.DEV && simulated() === "noadapter")) throw new NoGraphicsError("No WebGPU adapter (requestAdapter gave none)");
       gpuInfo = [adapter.info.vendor, adapter.info.architecture, adapter.info.description].filter(Boolean).join(" / ");
       const device = await adapter.requestDevice();
-      device.lost.then((info) => { console.error("GPU device lost", info.reason, info.message); shared = null; });
+      device.lost.then((info) => {
+        console.error("GPU device lost", info.reason, info.message);
+        lostDevices.add(device);
+        shared = null;
+        trouble({ kind: "lost", detail: `GPU device lost (${info.reason}): ${info.message}` });
+      });
+      device.addEventListener("uncapturederror", (e) => {
+        const error = (e as GPUUncapturedErrorEvent).error;
+        if (error instanceof GPUOutOfMemoryError) trouble({ kind: "memory", detail: `GPU out of memory: ${error.message}` });
+      });
       return device;
     })();
-    return new Renderer(await shared, format);
+    try {
+      return new Renderer(await shared, format);
+    } catch (e) {
+      shared = null;    // try again next time (the trouble may pass, or the setting change)
+      throw e;
+    }
   }
+
+  /** True once the GPU has lost this renderer's device: make another. */
+  get lost(): boolean { return lostDevices.has(this.device); }
 
   private get kernels(): Map<string, Promise<Kernel>> {
     let m = kernelCaches.get(this.device);
@@ -104,7 +159,7 @@ export class Renderer {
       const code = await loadWGSL(`layer-${type}.wgsl`, { WORKING_FORMAT: this.format });
       const module = this.device.createShaderModule({ code, label: type });
       const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
-      if (errors.length) throw new Error(`${type}: ` + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
+      if (errors.length) throw new KernelError(type, `${type}: ` + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("; "));
       const pipeline = await this.device.createComputePipelineAsync({ layout: "auto", compute: { module, entryPoint: entry } });
       const images = [...code.matchAll(/@group\(0\)\s*@binding\((\d+)\)\s*var\s+(\w+)\s*:\s*texture_2d<f32>/g)]
         .filter((m) => m[2] !== "src").map((m) => ({ binding: +m[1], name: m[2] }));

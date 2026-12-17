@@ -90,6 +90,22 @@ pub fn file_args<I: IntoIterator<Item = String>>(args: I, cwd: &Path) -> Vec<Pat
 
 // MARK: Updates
 
+/// An updater error, tagged for the page (failure.rs): no connection, a
+/// download that didn't check out, or an app that can't replace itself where
+/// it is (a disk image, or a folder this account can't change).
+fn update_err(e: tauri_plugin_updater::Error) -> String {
+    use tauri_plugin_updater::Error as E;
+    let kind = match &e {
+        E::Reqwest(_) | E::Network(_) | E::ReleaseNotFound | E::Http(_) => "offline",
+        E::Minisign(_) | E::Base64(_) | E::SignatureUtf8(_) | E::InvalidUpdaterFormat | E::BinaryNotFoundInArchive => "damaged",
+        E::Io(i) => match crate::failure::kind(i) { "permission" | "read-only" => "cant-install", k => k },
+        E::TempDirNotOnSameMountPoint | E::PreviousAppNotRestored(_) | E::FailedToDetermineExtractPath | E::TempDirNotFound
+            | E::AuthenticationFailed | E::PackageInstallFailed => "cant-install",
+        _ => "other",
+    };
+    crate::failure::tag(kind, None, e)
+}
+
 #[derive(serde::Serialize)]
 pub struct UpdateInfo { version: String, notes: Option<String> }
 
@@ -98,7 +114,7 @@ pub struct UpdateInfo { version: String, notes: Option<String> }
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle, automatic: bool) -> Result<Option<UpdateInfo>, String> {
     if automatic && crate::source_dir().is_some() { return Ok(None); }
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?;
     Ok(update.map(|u| UpdateInfo { version: u.version.clone(), notes: u.body.clone().filter(|b| !b.trim().is_empty()) }))
 }
 
@@ -106,9 +122,9 @@ pub async fn update_check(app: tauri::AppHandle, automatic: bool) -> Result<Opti
 /// has already offered to save. On Windows the installer closes the app itself.
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?
+    let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?
         .ok_or("There's no newer version to install.")?;
-    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    update.download_and_install(|_, _| {}, || {}).await.map_err(update_err)?;
     #[cfg(target_os = "macos")]
     crate::mac_quit::allow();
     app.restart();

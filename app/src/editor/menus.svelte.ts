@@ -3,6 +3,7 @@
 // ("Undo Density"); Cut, Copy, Paste and Select All are the system's, for
 // text fields. Names and enabled states follow the window's state.
 
+import { storeProblem } from "./errors";
 import type { CheckMenuItem as CheckMenuItemT, MenuItem as MenuItemT, Submenu as SubmenuT } from "@tauri-apps/api/menu";
 import { canBeOverlay, categories, layerTypes } from "../core/declarations";
 import { canMove } from "../core/project";
@@ -97,7 +98,7 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
         try {
           await invoke("set_gpu_setting", { choice: id });
           app.notice = "The graphics setting applies the next time SundayLoops opens.";
-        } catch (e) { app.error = String(e); }
+        } catch (e) { app.error = storeProblem("save the graphics setting", "Saving the graphics setting", e); }
       } }));
     }
     return Submenu.new({ text: "Graphics", items });

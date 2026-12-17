@@ -2,6 +2,7 @@
 // one chosen, and Other… to type any installed family's name. The page can't
 // list every installed font in WebKit, so there's no All Fonts menu.
 
+import { notice } from "./errors";
 import { commonLyricsFonts } from "../core/lyrics";
 import { separator, type MenuEntry } from "../ui/menu";
 import type { AppState } from "./app.svelte";
@@ -32,8 +33,8 @@ export function fontEntries(app: AppState): MenuEntry[] {
     { label: "Other…", action: () => {
       app.prompt = { title: "Sample lyrics font", detail: "The name of an installed font family, as your lyrics slides use it.", value: current,
         done: (name) => {
-          if (isInstalled(name)) { app.lyricsFont = name; app.error = ""; }
-          else app.error = `“${name}” isn't an installed font family.`;
+          if (isInstalled(name)) { app.lyricsFont = name; app.error = null; }
+          else app.error = notice(`“${name}” isn't an installed font family.`);
         } };
     } },
   ];

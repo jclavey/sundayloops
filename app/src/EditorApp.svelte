@@ -24,7 +24,9 @@
   import { summary, type ExportReport } from "./export/verify";
   import { tauri } from "./files/assets";
   import { Document, stem } from "./files/document.svelte";
-  import { Renderer } from "./render/renderer";
+  import { NoGraphicsError, NoWebGPUError, onGpuTrouble, Renderer } from "./render/renderer";
+  import { drawProblem, gpuLostProblem, gpuMemoryProblem, unrecognised, type Problem } from "./editor/errors";
+  import GraphicsUnavailable from "./editor/GraphicsUnavailable.svelte";
   import { Preview, type PreviewStats } from "./render/preview";
 
   /** Scripted drags to run and save, then quit (SUNDAYLOOPS_RUN=editor). */
@@ -71,22 +73,43 @@
     const unlisten: (() => void)[] = [];
     const resize = new ResizeObserver(() => { wrapSize = { width: wrap.clientWidth, height: wrap.clientHeight }; });
     resize.observe(wrap);
+    /** The preview on its own GPU device: at launch, and again after the GPU loses it (Restart Preview). */
+    async function startPreview() {
+      const renderer = await Renderer.create();
+      const preview = await Preview.create(canvas, renderer);
+      if (stopped) { preview.stop(); return; }
+      app.preview?.stop();
+      app.preview = preview;
+      preview.height = app.previewHeight;
+      preview.onStats = (s) => (stats = s);
+      // Scenes go straight to the renderer, not through Svelte.
+      editor.sink = (scene, t, opened) => {
+        preview.duration = scene.duration;
+        renderer.setScene(scene, editor.assets).then(() => preview.changeApplied(t, opened),
+          (e) => { if (!renderer.lost) app.error = drawProblem(e, (id) => findType(id)?.name ?? id); });
+      };
+    }
+    async function restartPreview() {
+      app.error = null;
+      try {
+        await startPreview();
+        editor.resend();
+      } catch (e) {
+        app.error = problemFromStart(e);
+      }
+    }
+    // The GPU lost its device (a driver reset, sleep) or ran out of memory: say so, with a way back.
+    unlisten.push(onGpuTrouble((t) => {
+      app.error = t.kind === "lost" ? gpuLostProblem(t.detail, { label: "Restart Preview", run: () => void restartPreview() }) : gpuMemoryProblem(t.detail);
+    }));
     (async () => {
       try {
-        const renderer = await Renderer.create();
-        const preview = await Preview.create(canvas, renderer);
-        if (stopped) { preview.stop(); return; }
-        app.preview = preview;
-        preview.height = app.previewHeight;
-        preview.onStats = (s) => (stats = s);
-        // Scenes go straight to the renderer, not through Svelte.
-        editor.sink = (scene, t, opened) => {
-          preview.duration = scene.duration;
-          renderer.setScene(scene, editor.assets).then(() => preview.changeApplied(t, opened), (e) => (app.error = String(e)));
-        };
+        await startPreview();
+        if (stopped) return;
         if (tauri() && !autoTests.length) {
           await app.startStores();
           const doc = new Document(editor, app.palettes!);
+          doc.checkForUpdates = () => void app.updates.check(false);
           app.doc = doc;
           await installMenus(app, { importImage: () => void useImage() });
           const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -119,13 +142,23 @@
           await editor.open("projects/heavy.json");
         }
         if (autoTests.length) {
-          for (const { test, height } of autoTests) await save(`editor-${test}-${height}.json`, await dragTest(editor, preview, test, height));
+          for (const { test, height } of autoTests) await save(`editor-${test}-${height}.json`, await dragTest(editor, app.preview!, test, height));
           done();
         }
-      } catch (e) { app.error = String(e); console.error(e); }
+      } catch (e) { console.error(e); app.error = problemFromStart(e); }
     })();
     return () => { stopped = true; resize.disconnect(); unlisten.forEach((u) => u()); app.preview?.stop(); };
   });
+
+  /** Graphics SundayLoops can't use at all take the whole window; anything else is a banner. */
+  let unavailable = $state<{ problem: Problem; noWebGPU: boolean } | null>(null);
+  function problemFromStart(e: unknown): Problem | null {
+    if (e instanceof NoWebGPUError || e instanceof NoGraphicsError) {
+      unavailable = { problem: { text: "", details: `${e.name}: ${e.message}` }, noWebGPU: e instanceof NoWebGPUError };
+      return null;
+    }
+    return unrecognised("Starting SundayLoops", e);
+  }
 
   // SUNDAYLOOPS_RUN=export SUNDAYLOOPS_ARGS=out=<folder>&projects=<path>,<path>
   //   &quality=standard,high,maximum (each; default the project's) &psnr=1 (compare every frame with a render)
@@ -164,7 +197,7 @@
         results[key] = r ? { ...r.result, file: undefined, export: project.export, check: r.verdict, checkError: r.checkError, checkSeconds: r.checkSeconds,
           summary: r.report ? summary(r.report) : "", steps: undefined,
           report: r.report ? { ...r.report, frameBytes: undefined, steps: undefined, psnr: undefined } : null,
-          psnr: r.report?.psnr.length ? psnrFigures(r.report) : null } : { error: app.exporter.error };
+          psnr: r.report?.psnr.length ? psnrFigures(r.report) : null } : { error: app.exporter.error ? `${app.exporter.error.text} (${app.exporter.error.details})` : "cancelled" };
         await save("export.json", results);
       }
     }
@@ -200,7 +233,9 @@
 
 <div class="window">
   {#if app.gpuWarning}<Banner text={app.gpuWarning} />{/if}
-  {#if app.banner}<Banner text={app.banner} dismiss={() => app.dismissBanner()} />{/if}
+  {#if unavailable}<GraphicsUnavailable problem={unavailable.problem} noWebGPU={unavailable.noWebGPU} />{/if}
+  {#if app.banner}<Banner problem={app.banner} dismiss={() => app.dismissBanner()} />{/if}
+  {#if app.updates.problem}<Banner problem={app.updates.problem} dismiss={() => (app.updates.problem = null)} />{/if}
   {#if app.updates.text}
     <Banner text={app.updates.text} icon="info" info
       action={{ label: "Restart to Update", run: () => void app.updates.install(app.doc ?? null), disabled: app.updates.installing }}

@@ -92,6 +92,8 @@ export class GalleryRenderer {
 
   private constructor(private stills: Renderer, private player: Renderer) {}
 
+  get lost(): boolean { return this.stills.lost || this.player.lost; }
+
   static async create(): Promise<GalleryRenderer> {
     return new GalleryRenderer(await Renderer.create(format), await Renderer.create(format));
   }
@@ -221,5 +223,13 @@ export async function pictureURL(px: Float32Array): Promise<string> {
 }
 
 let shared: Promise<GalleryRenderer> | null = null;
+/** The gallery's renderers, made again after the GPU loses its device. */
+export async function galleryRenderer(): Promise<GalleryRenderer> {
+  const g = shared && (await shared.catch(() => null));
+  if (g && !g.lost) return g;
+  shared = GalleryRenderer.create();
+  shared.catch(() => { shared = null; });
+  return shared;
+}
 /** The app's one gallery renderer, made the first time the gallery opens. */
-export const galleryRenderer = () => (shared ??= GalleryRenderer.create().catch((e) => { shared = null; throw e; }));
+

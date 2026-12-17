@@ -53,6 +53,9 @@ export class Editor {
     this.sink(buildScene(p, this.plan), performance.now(), true);
   }
 
+  /** Sends the scene again (a new renderer, after the GPU was reset). */
+  resend() { this.sink(buildScene(this.project, this.plan), performance.now(), true); }
+
   async refreshAssets() { this.assetNames = await this.assets.list(); }
 
   /** Opens one of the example projects over HTTP (as a plain browser can). */

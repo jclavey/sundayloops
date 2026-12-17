@@ -19,12 +19,15 @@ import { decodeProject, encodeProject } from "../core/file";
 import { projectFrom, type Preset } from "../core/presets";
 import { projectImages, starterProject, startingProject, type Project } from "../core/project";
 import type { Editor } from "../editor/editor.svelte";
+import { copyImagesProblem, imageProblem, openProblem, passing, saveProblem, type Problem } from "../editor/errors";
 import { thumbnailPNG } from "../render/thumbnails";
 import { folderAssets } from "./assets";
 import { importImage } from "./importImage";
 import type { UserPalettes } from "./userStore";
 
 const autosaveDelay = 1000;
+/** When another app has the file (a sync client, say): tries again this many times, this far apart. */
+const saveRetries = 3, saveRetryDelay = 3000;
 const maxRecent = 10;
 const keys = { recent: "recentProjects", last: "lastProject", untitledEdited: "untitledEdited" };
 
@@ -38,7 +41,10 @@ export class Document {
   /** Whether the open untitled project has changes the user hasn't decided about. */
   untitledEdited = $state(false);
   /** The last problem with a file, shown in a banner until dismissed. */
-  error = $state("");
+  error = $state<Problem | null>(null);
+  /** For a problem's buttons: Check for Updates (opening a newer file). */
+  checkForUpdates?: () => void;
+  private retries = 0;
   untitled = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<void> = Promise.resolve();
@@ -127,8 +133,20 @@ export class Document {
       let thumbnail: number[] | null = null;
       try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(project, assets)).arrayBuffer())]; } catch { /* saved without one */ }
       await invoke<void>("save_project", { path: to, json, assetsFrom, used, thumbnail });
-      this.error = "";
-    }).catch((e) => { this.error = `Couldn't save ${baseName(to)}: ${e}`; });
+      this.error = null;
+      this.retries = 0;
+    }).catch((e) => {
+      // Another app with the file for a moment (OneDrive syncing it): try again by itself, a few times.
+      const retrying = passing(e) && this.retries < saveRetries;
+      this.error = saveProblem(baseName(to), e, { untitled: to === this.untitled, retrying,
+        saveAs: { label: "Save As…", run: () => void this.saveAs() } });
+      if (retrying) {
+        this.retries++;
+        clearTimeout(this.timer);
+        // Only while it's still this project's file: opening another meanwhile mustn't write it here.
+        this.timer = setTimeout(() => { this.timer = undefined; if (this.target === to) void this.write(); }, saveRetryDelay);
+      } else this.retries = 0;
+    });
     return this.saving;
   }
 
@@ -221,7 +239,7 @@ export class Document {
         await invoke("bring_images", { fromAssets: assets, toProject: this.untitled, names: projectImages(p) });
       }
     } catch (e) {
-      this.error = `Couldn't copy the preset's images: ${e}`;
+      this.error = copyImagesProblem("the new design", e);
       return;
     }
     await this.startUntitled(p);
@@ -241,7 +259,7 @@ export class Document {
   async open(path: string) {
     if (this.hasSession && path === this.path) return;
     const isJSON = /\.json$/i.test(path);
-    if (!isJSON && !isProjectFile(path)) { this.error = `${baseName(path)} isn't a SundayLoops project.`; return; }
+    if (!isJSON && !isProjectFile(path)) { this.error = openProblem(baseName(path), "[not-project] not a .sundayloop or .json file"); return; }
     if (!(await this.confirmReplace())) return;
     try {
       const { json, assets } = await invoke<{ json: string; assets: string }>("read_project", { path });
@@ -257,9 +275,11 @@ export class Document {
         await this.show(p, path);
         this.noteRecent(path);
       }
-      this.error = "";
+      this.error = null;
     } catch (e) {
-      this.error = `Couldn't open ${baseName(path)}: ${e instanceof Error ? e.message : e}`;
+      this.error = openProblem(baseName(path), e, {
+        checkForUpdates: this.checkForUpdates && { label: "Check for Updates", run: this.checkForUpdates },
+        tryAgain: { label: "Try Again", run: () => void this.open(path) } });
       if (!isJSON) await this.refreshRecent();
     }
   }
@@ -278,11 +298,12 @@ export class Document {
     if (this.hasSession && this.path === null && this.untitledEdited) {
       return "The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project.";
     }
-    this.error = "";
+    this.error = null;
     await this.open(path);
-    const e = this.error;
-    this.error = "";
-    return e || undefined;
+    const e = this.error as Problem | null;    // set by open()
+    this.error = null;
+    // The assistant gets the plain sentence and the system's own text.
+    return e ? [e.text, e.details].filter(Boolean).join("\n") : undefined;
   }
 
   /** Imports an image into the project's assets; returns its file name. */
@@ -292,10 +313,10 @@ export class Document {
     try {
       const name = await importImage(src, this.editor.assets.folder!);
       await this.editor.refreshAssets();
-      this.error = "";
+      this.error = null;
       return name;
     } catch (e) {
-      this.error = `Couldn't add ${baseName(src)}: ${e instanceof Error ? e.message : e}`;
+      this.error = imageProblem(baseName(src), e);
       return undefined;
     }
   }

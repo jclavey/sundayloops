@@ -15,6 +15,7 @@ import { tauriFiles, UserPalettes, UserPresets, UserStoreError } from "../files/
 import type { Preview } from "../render/preview";
 import { thumbnailPNG } from "../render/thumbnails";
 import { Editor } from "./editor.svelte";
+import { copyImagesProblem, storeProblem, storesProblem, type Problem } from "./errors";
 import type { RandomiseState } from "./randomise.svelte";
 import { forgetThumbs } from "./thumbs";
 
@@ -46,7 +47,7 @@ export class AppState {
   /** Information to show above the window until dismissed (a setting that applies at the next launch). */
   notice = $state("");
   /** A problem outside files (an export failing to start, say), dismissable. */
-  error = $state("");
+  error = $state<Problem | null>(null);
 
   // Playback (the preview keeps the clock; these are the controls' state).
   playing = $state(true);
@@ -88,15 +89,15 @@ export class AppState {
       this.userPalettes = await this.palettes.list();
       this.userPresets = await this.presets.list();
       this.newProjectPaletteId = await this.palettes.newProjectPaletteId();
-    } catch (e) { this.error = `Couldn't read your palettes and presets: ${e}`; }
+    } catch (e) { this.error = storesProblem(e); }
   }
 
   /** Whether a project is open (always, in a plain browser). */
   get hasSession() { return this.doc ? this.doc.hasSession : true; }
 
   /** The file problem or other error to show, if any. */
-  get banner() { return this.doc?.error || this.error; }
-  dismissBanner() { if (this.doc) this.doc.error = ""; this.error = ""; }
+  get banner(): Problem | null { return this.doc?.error ?? this.error; }
+  dismissBanner() { if (this.doc) this.doc.error = null; this.error = null; }
 
   // MARK: Playback
 
@@ -131,13 +132,15 @@ export class AppState {
   }
 
   async deletePalette(p: NamedPalette) {
-    try { await this.palettes?.delete(p); } catch (e) { this.error = `Couldn't delete the palette: ${e}`; }
+    try { await this.palettes?.delete(p); } catch (e) { this.error = storeProblem(`delete the palette “${p.name}”`, `Deleting the palette “${p.name}”`, e); }
     await this.refreshUserStores();
   }
 
   /** The palette File › New starts with; the standard one clears the choice. */
   async setNewProjectPalette(p: NamedPalette, standardId: string) {
-    try { await this.palettes?.setNewProjectPalette(p.id === standardId ? undefined : p.id); } catch (e) { this.error = `Couldn't save the choice: ${e}`; }
+    try { await this.palettes?.setNewProjectPalette(p.id === standardId ? undefined : p.id); } catch (e) {
+      this.error = storeProblem("save the palette for new projects", "Saving the palette for new projects", e);
+    }
     await this.refreshUserStores();
   }
 
@@ -172,7 +175,7 @@ export class AppState {
   }
 
   async deletePreset(p: Preset) {
-    try { await this.presets?.delete(p); } catch (e) { this.error = `Couldn't delete the preset: ${e}`; }
+    try { await this.presets?.delete(p); } catch (e) { this.error = storeProblem(`delete the preset “${p.name}”`, `Deleting the preset “${p.name}”`, e); }
     await this.refreshUserStores();
   }
 
@@ -188,7 +191,7 @@ export class AppState {
           names: projectImages(p.project) });
         await this.editor.refreshAssets();
       }
-    } catch (e) { this.error = `Couldn't copy the preset's images: ${e}`; return; }
+    } catch (e) { this.error = copyImagesProblem("this design", e); return; }
     this.editor.addLayer({ ...layer, name: p.name }, `Add ${p.name}`);
   }
 
@@ -201,14 +204,14 @@ export class AppState {
     try {
       await save(false);
     } catch (e) {
-      if (!(e instanceof UserStoreError) || !/already/.test(e.message)) { this.error = `Couldn't save the ${what}: ${e instanceof Error ? e.message : e}`; return; }
+      if (!(e instanceof UserStoreError) || !/already/.test(e.message)) { this.error = storeProblem(`save the ${what} “${name}”`, `Saving the ${what} “${name}”`, e); return; }
       const { message } = await import("@tauri-apps/plugin-dialog");
       const choice = await message(`There's already a ${what} with that name.`, { title: `Replace the ${what} “${name}”?`, kind: "warning",
         buttons: { ok: "Replace", cancel: "Cancel" } });
       if (choice !== "Replace" && choice !== "Ok") return;
-      try { await save(true); } catch (e2) { this.error = `Couldn't save the ${what}: ${e2 instanceof Error ? e2.message : e2}`; return; }
+      try { await save(true); } catch (e2) { this.error = storeProblem(`save the ${what} “${name}”`, `Saving the ${what} “${name}”`, e2); return; }
     }
-    this.error = "";
+    this.error = null;
     forgetThumbs("preset:user/");
     await this.refreshUserStores();
   }

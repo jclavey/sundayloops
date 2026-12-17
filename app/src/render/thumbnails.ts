@@ -8,17 +8,16 @@ import type { Project } from "../core/project";
 import { buildScene } from "../core/scene";
 import { loopPlan } from "../core/solver";
 import type { AssetSource } from "../files/assets";
-import { Renderer } from "./renderer";
+import { keptRenderer, type Renderer } from "./renderer";
 
 export const thumbnailSize = { width: 320, height: 180 };
 
-let renderer: Promise<Renderer> | null = null;
+const renderer = keptRenderer("rgba32float");
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Runs `job` after the ones before it, with the offscreen renderer. */
 function serial<T>(job: (r: Renderer) => Promise<T>): Promise<T> {
-  renderer ??= Renderer.create("rgba32float");
-  const next = queue.then(async () => job(await renderer!));
+  const next = queue.then(async () => job(await renderer()));
   queue = next.catch(() => {});
   return next;
 }

@@ -6,7 +6,7 @@ import { encodeProject } from "../core/file";
 import type { Project } from "../core/project";
 import type { Scope, Strength } from "../core/randomiser";
 import { safeVariations, type Variation } from "../checks/safeRandomiser";
-import { Renderer } from "../render/renderer";
+import { keptRenderer } from "../render/renderer";
 import type { Editor } from "./editor.svelte";
 import { noRejections, type Rejections } from "./randomiseText";
 import { projectThumb } from "./thumbs";
@@ -15,7 +15,7 @@ export const variationCount = 6;
 
 export interface Item { id: number; variation: Variation; picture: string | null }
 
-let checker: Promise<Renderer> | null = null;
+const checker = keptRenderer("rgba32float");
 
 export class RandomiseState {
   strength = $state<Strength>("subtle");
@@ -47,8 +47,7 @@ export class RandomiseState {
     const assets = editor.assets;
     void (async () => {
       try {
-        checker ??= Renderer.create("rgba32float");
-        const renderer = await checker;
+        const renderer = await checker();
         let n = 0;
         await safeVariations(project, {
           count: variationCount, strength: this.strength, scope, seed: 1 + Math.floor(Math.random() * 0xfffffffe), renderer, assets,

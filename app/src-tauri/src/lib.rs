@@ -16,6 +16,7 @@
 #[cfg(target_os = "macos")]
 mod mac_quit;
 mod assistant;
+mod failure;
 mod files;
 mod relay;
 mod scope;

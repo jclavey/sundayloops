@@ -3,6 +3,7 @@
 // as immutable: every change returns a new object.
 
 import { normaliseHex, pickColors } from "./color";
+import { NewerFileError } from "./errors";
 import { findType, param, type LayerType, type ParamSpec, type Value } from "./declarations";
 
 export interface LayerContent {
@@ -178,7 +179,7 @@ export function converted(c: LayerContent, to: LayerType): LayerContent {
 // Stored as {"type": "gradient", "settings": {...}}.
 export function decodeContent(raw: { type: string; settings?: Record<string, Value> }): LayerContent {
   const type = findType(raw.type);
-  if (!type) throw new Error(`It has a kind of layer this version of SundayLoops doesn't have (${raw.type}). Update SundayLoops (Help › Check for Updates…) to open it.`);
+  if (!type) throw new NewerFileError(`It has a kind of layer this version of SundayLoops doesn't have (${raw.type}). Update SundayLoops (Help › Check for Updates…) to open it.`);
   // Unknown settings are dropped; missing ones take their defaults; numbers aren't clamped.
   return makeContent(type, raw.settings ?? {});
 }

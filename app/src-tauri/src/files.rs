@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{Manager, State};
 
+use crate::failure::{self, err};
 use crate::scope::Scope;
 
 const EXTENSION: &str = "sundayloop";
@@ -58,8 +59,6 @@ fn assets_folder(app: &tauri::AppHandle, project: &Path) -> PathBuf {
     plain(cache).join("Open").join(format!("{stem}-{:016x}", fnv1a(&project.to_string_lossy()))).join(ASSETS_NAME)
 }
 
-fn err(e: impl std::fmt::Display) -> String { e.to_string() }
-
 #[derive(serde::Serialize)]
 pub struct Opened { json: String, assets: String }
 
@@ -76,22 +75,25 @@ pub fn read_project(app: tauri::AppHandle, scope: State<Scope>, path: String) ->
     let p = PathBuf::from(&path);
     let assets = assets_folder(&app, &p);
     let json = if is_project_file(&p) {
-        read_zip(&p, &assets).map_err(|e| format!("Couldn't read {}: {e}", p.display()))?
+        read_zip(&p, &assets)?
     } else {
-        fs::read_to_string(&p).map_err(|e| format!("Couldn't read {}: {e}", p.display()))?
+        fs::read_to_string(&p).map_err(err)?
     };
     Ok(Opened { json, assets: assets.to_string_lossy().into() })
 }
 
 fn read_zip(p: &Path, assets: &Path) -> Result<String, String> {
-    let mut zip = zip::ZipArchive::new(fs::File::open(p).map_err(err)?).map_err(|_| "it isn't a SundayLoops project (not a zip)".to_string())?;
+    let mut zip = zip::ZipArchive::new(fs::File::open(p).map_err(err)?).map_err(|e| match e {
+        zip::result::ZipError::Io(i) => failure::io(&i),
+        _ => failure::tag("not-project", None, "it isn't a zip"),
+    })?;
     let names: Vec<String> = (0..zip.len()).filter_map(|i| zip.by_index_raw(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string())))
         .filter(|n| !n.starts_with("__MACOSX/")).collect();
     // project.json at the top, or inside one enclosing folder (a zipped folder).
     let prefix = if names.iter().any(|n| n == JSON_NAME) { String::new() } else {
         names.iter().find(|n| n.matches('/').count() == 1 && n.ends_with(&format!("/{JSON_NAME}")))
             .map(|n| n[..n.len() - JSON_NAME.len()].to_string())
-            .ok_or("it has no project.json")?
+            .ok_or_else(|| failure::tag("damaged", None, "it has no project.json"))?
     };
     let mut json = String::new();
     zip.by_name(&format!("{prefix}{JSON_NAME}")).map_err(err)?.read_to_string(&mut json).map_err(err)?;
@@ -132,7 +134,7 @@ pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, js
     let tmp = dest.with_file_name(format!(".{}.{}.tmp", dest.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), stamp()));
     if !is_project_file(&dest) {
         fs::write(&tmp, json).map_err(err)?;
-        return fs::rename(&tmp, &dest).map_err(err);
+        return failure::replace(&tmp, &dest);
     }
     let mut images: Vec<(String, PathBuf)> = vec![];
     if let Some(from) = assets_from.map(PathBuf::from) {
@@ -158,7 +160,7 @@ pub fn save_project(app: tauri::AppHandle, scope: State<Scope>, path: String, js
             zip.write_all(png).map_err(err)?;
         }
         zip.finish().map_err(err)?.sync_all().map_err(err)?;
-        fs::rename(&tmp, &dest).map_err(err)
+        failure::replace(&tmp, &dest)
     })();
     if tmp.exists() { let _ = fs::remove_file(&tmp); }
     result?;
@@ -220,7 +222,7 @@ fn thumbnail(p: &Path) -> Option<Vec<u8>> {
 #[tauri::command]
 pub fn read_file(scope: State<Scope>, path: String) -> Result<tauri::ipc::Response, String> {
     scope.check(&path)?;
-    fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| format!("Couldn't read {path}: {e}"))
+    fs::read(&path).map(tauri::ipc::Response::new).map_err(err)
 }
 
 /// Writes an imported image into an assets folder, under the name the page chose.
@@ -259,8 +261,8 @@ pub fn write_file(scope: State<Scope>, request: tauri::ipc::Request) -> Result<(
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("expected raw bytes".into()) };
     let dest = PathBuf::from(&path);
     let tmp = dest.with_extension(format!("{}.tmp", stamp()));
-    fs::write(&tmp, bytes).map_err(err)?;
-    fs::rename(&tmp, &dest).map_err(err)
+    if let Err(e) = fs::write(&tmp, bytes) { let _ = fs::remove_file(&tmp); return Err(err(e)); }
+    failure::replace(&tmp, &dest)
 }
 
 /// The image files in an assets folder.

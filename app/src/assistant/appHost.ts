@@ -21,7 +21,7 @@ import { isInstalled } from "../editor/lyricsFonts";
 import { forgetThumbs } from "../editor/thumbs";
 import { summary } from "../export/verify";
 import { folderAssets, type AssetSource } from "../files/assets";
-import { Renderer } from "../render/renderer";
+import { keptRenderer, type Renderer } from "../render/renderer";
 import { thumbnailPNG, toBytes } from "../render/thumbnails";
 import { changedMeanwhile, ToolError } from "./describe";
 import { AssistantServer } from "./server";
@@ -42,9 +42,8 @@ export async function startAssistant(app: AppState): Promise<string | undefined>
   }
 }
 
-let renderer: Promise<Renderer> | null = null;
 /** The tools' own renderer (32-bit float, so frames read back exactly), made when first needed. */
-const gpu = () => (renderer ??= Renderer.create("rgba32float"));
+const gpu = keptRenderer("rgba32float");
 
 const base64 = async (blob: Blob) => {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -205,7 +204,7 @@ function appHost(app: AppState): Host {
       }, 200);
       try {
         const done = await exporter.run(path, { project: p });
-        if (!done) throw new ToolError(exporter.error || "Export failed");
+        if (!done) throw new ToolError(exporter.cancelled ? "Export cancelled" : exporter.error ? [exporter.error.text, exporter.error.details].filter(Boolean).join("\n") : "Export failed");
         const v = done.verdict;
         return {
           seconds: done.result.seconds,

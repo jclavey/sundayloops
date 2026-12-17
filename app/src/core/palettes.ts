@@ -3,6 +3,7 @@
 // limits on a project palette. Colours are "#RRGGBB", rounded to 8 bits as
 // files store them, so a saved result is exactly the same.
 
+import { TransparentImageError } from "./errors";
 import { fromOklab, oklab, parseHex, toHex, type Lab } from "./color";
 import data from "./data/declarations.json";
 import { hash, unit } from "./hash";
@@ -106,6 +107,6 @@ export async function paletteFromImage(blob: Blob, k = 5): Promise<string[]> {
   for (let i = 0; i < px.length; i += 4) {
     if (px[i + 3] > 128) points.push(oklab({ r: px[i] / 255, g: px[i + 1] / 255, b: px[i + 2] / 255 }));
   }
-  if (points.length < k) throw new Error("The image has too few opaque pixels for a palette");
+  if (points.length < k) throw new TransparentImageError("The image has too few opaque pixels for a palette");
   return kMeans(points, k).map((c) => toHex(fromOklab(c)));
 }

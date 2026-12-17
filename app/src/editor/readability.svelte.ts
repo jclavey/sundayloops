@@ -5,11 +5,11 @@
 
 import { comfortCheck, type ComfortResult } from "../checks/comfort";
 import type { Project } from "../core/project";
-import { Renderer } from "../render/renderer";
+import { keptRenderer } from "../render/renderer";
 import type { Editor } from "./editor.svelte";
 
 /** Its own small renderer, so it never changes the scene under Randomise's or the assistant's checks. */
-let checker: Promise<Renderer> | null = null;
+const checker = keptRenderer("rgba32float");
 
 const settle = 700;      // ms after the last change
 const retry = 1000;      // ms between looks while paused
@@ -45,14 +45,13 @@ export class ReadabilityCheck {
     if (project === this.checked) return;
     this.running = true;
     try {
-      const renderer = await (checker ??= Renderer.create("rgba32float"));
+      const renderer = await checker();
       const result = await comfortCheck(renderer, project, plan, editor.assets);
       if (this.stopped) return;
       this.result = result;
       this.checked = project;
       this.failed = "";
     } catch (e) {
-      checker = null;
       this.failed = e instanceof Error ? e.message : String(e);
       this.checked = project;
     } finally {

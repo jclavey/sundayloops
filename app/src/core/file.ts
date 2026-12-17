@@ -9,6 +9,8 @@ import data from "./data/declarations.json";
 import { blendModes, findType, param, standardPalette, type BlendMode } from "./declarations";
 import { currentVersion, neutralGrade, type ExportSettings, type Grade, type Layer, type LoopSettings, type Project } from "./project";
 
+import { NewerFileError } from "./errors";
+
 export class ProjectFileError extends Error {}
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -44,7 +46,7 @@ export function decodeProject(text: string): Project {
   if (!isObj(dict)) throw new ProjectFileError("Not a project file");
   const version = typeof dict.version === "number" && Number.isInteger(dict.version) ? dict.version : 1;
   if (version > currentVersion) {
-    throw new ProjectFileError(`It uses things from a newer version of SundayLoops (file version ${version}). Update SundayLoops (Help › Check for Updates…) to open it.`);
+    throw new NewerFileError(`It uses things from a newer version of SundayLoops (file version ${version}). Update SundayLoops (Help › Check for Updates…) to open it.`);
   }
   if (version < 2) dict = upgrade1to2(dict);
   if (version < 3) dict = upgrade2to3(dict);
