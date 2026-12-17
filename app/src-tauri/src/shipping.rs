@@ -8,9 +8,15 @@
 //! it handles as files dropped on the window. Each is allowed into the file
 //! scope as if picked in a dialog.
 //!
-//! **Updates** come through Tauri's updater, from `latest.json` on the GitHub
-//! release CI makes for each `v*` tag, signed with the updater's own key
-//! (not Apple's or Microsoft's: see PLAN, "no paid signing").
+//! **Updates** come through Tauri's updater, signed with the updater's own key
+//! (not Apple's or Microsoft's: see PLAN, "no paid signing"). It reads
+//! `latest.json` from the website only (`sundayloops.app/download/`), where a
+//! tool in the maintainer's tools repository copies each GitHub release CI
+//! makes for a `v*` tag, with the files it points at. The site can lag a
+//! release: until it's updated, copies are told there's nothing new. Only a
+//! higher version is offered (the updater's own semver comparison), so the
+//! pre-launch 2.x releases, from before the numbering restarted at 0.1.0,
+//! never update to this series: reinstall those by hand.
 //!
 //! **The GPU** (Windows): WebView2 is given the discrete GPU unless the
 //! setting (`settings.json` in the app's data folder, `gpu`) or

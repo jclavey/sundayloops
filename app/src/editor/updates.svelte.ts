@@ -1,7 +1,7 @@
 // Updates (PLAN phase 6): a quiet check at launch, Help › Check for Updates…,
 // and Restart to Update, which offers to save first. The checking, download
 // and install are in Rust (shipping.rs, Tauri's updater); the releases come
-// from CI (`.github/workflows/release.yml`).
+// from CI (`.github/workflows/release.yml`), offered from the website.
 
 import type { Document } from "../files/document.svelte";
 import { updateProblem, type Problem } from "./errors";

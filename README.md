@@ -66,10 +66,10 @@ CI (`.github/workflows/app.yml`) runs the checks and tests on the Mac and Window
 
 ### Releasing
 
-1. Set the version everywhere it's kept, and commit: `node app/scripts/set-version.mjs 2.0.1`.
-2. Tag the commit with a message (it becomes the release notes) and push both: `git tag -a v2.0.1 -m "What's new…"`, then `git push origin main v2.0.1`.
+1. Set the version everywhere it's kept, and commit: `node app/scripts/set-version.mjs 0.1.1`.
+2. Tag the commit with a message (it becomes the release notes) and push both: `git tag -a v0.1.1 -m "What's new…"`, then `git push origin main v0.1.1`.
 
-The release workflow (`.github/workflows/release.yml`) checks the tag matches the version, builds the Mac disk image and the Windows installer, signs the update files with the updater's key (the `TAURI_SIGNING_PRIVATE_KEY` secrets), and publishes the release with `latest.json`, which installed copies check. A version with a suffix (`2.1.0-beta.1`) becomes a pre-release, which isn't offered as an update. Running the workflow by hand, or a pull request that changes it, builds everything without publishing.
+The release workflow (`.github/workflows/release.yml`) checks the tag matches the version, builds the Mac disk image and the Windows installer, signs the update files with the updater's key (the `TAURI_SIGNING_PRIVATE_KEY` secrets), and publishes the release with `latest.json`. Installed copies check for updates on the website only (`https://sundayloops.app/download/latest.json`): the release's files and `latest.json`, whose links already point at the site, are copied there from the release, and a release is offered once they are. Only a higher version is ever offered. A version with a suffix (`0.2.0-beta.1`) becomes a pre-release, which isn't offered as an update. Running the workflow by hand, or a pull request that changes it, builds everything without publishing.
 
 The updater's private key is kept outside the repository (and in the repository's secrets). If it's lost, installed copies can't be updated: they'd need installing again by hand.
 
