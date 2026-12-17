@@ -29,7 +29,7 @@
             "type" : "string"
           },
           "name" : {
-            "description" : "Project name; used in export file names. Defaults to the file name",
+            "description" : "Project name for a .json file (used in export file names; defaults to the file name). A .sundayloop project is always named after its file",
             "type" : "string"
           },
           "path" : {
@@ -59,7 +59,7 @@
         "additionalProperties" : false,
         "properties" : {
           "name" : {
-            "description" : "The copy's project name; used in export file names. Defaults to the file name",
+            "description" : "The copy's project name for a .json file (used in export file names; defaults to the file name). A .sundayloop project is always named after its file",
             "type" : "string"
           },
           "open" : {

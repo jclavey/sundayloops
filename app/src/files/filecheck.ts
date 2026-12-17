@@ -1,9 +1,9 @@
 // Scripted check of step 4 (SUNDAYLOOPS_RUN=files SUNDAYLOOPS_ARGS=dir=<folder>), through
 // the document's own code but without the dialogs. <folder> holds
 // swift.sundayloop (a project file the Mac app's code wrote) and images to
-// import. It opens it, checks the project reads back byte for byte, imports
-// the images, uses one, and saves as ts-save.sundayloop, for looptool to read
-// afterwards.
+// import. It opens it, checks the project reads back byte for byte (but for
+// its name, which is the file's), imports the images, uses one, and saves as
+// ts-save.sundayloop, for looptool to read afterwards.
 
 import { invoke } from "@tauri-apps/api/core";
 import { encodeProject } from "../core/file";
@@ -15,7 +15,9 @@ export async function checkFiles(doc: Document, editor: Editor, dir: string) {
   await doc.open(`${dir}/swift.sundayloop`);
   const { json } = await invoke<{ json: string }>("read_project", { path: `${dir}/swift.sundayloop` });
   out.opened = editor.project.name;
-  out.readsBackExactly = encodeProject(editor.project) === json;
+  out.namedAfterFile = editor.project.name === "swift";
+  // The stored name (the Mac app's) aside, which opening replaces with the file's.
+  out.readsBackExactly = encodeProject({ ...editor.project, name: (JSON.parse(json) as { name: string }).name }) === json;
   out.assetsBefore = await editor.assets.list();
   const imported: Record<string, string> = {};
   for (const f of ["small.png", "big-alpha.png", "big-photo.jpg"]) {

@@ -9,7 +9,9 @@
 //   closing the app first offers to save it if it has changes; after that
 //   it's discarded, so the next launch starts afresh.
 // - Opening project JSON makes it untitled, bringing in the images it uses.
-// - Save As names the project after the file, without an undo step.
+// - A saved project's name is its file's: Save As names the project after
+//   the file, without an undo step, and opening one takes the file's name.
+//   To rename a project, Save As.
 // - Every save writes a thumbnail (the design at phase 0) into the file.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -96,6 +98,8 @@ export class Document {
   clearRecent() { this.setRecent([]); }
 
   private async show(p: Project, path: string | null) {
+    // A project file's name is the project's (it may have been renamed outside the app).
+    if (path && isProjectFile(path) && p.name !== stem(path)) p = { ...p, name: stem(path) };
     this.path = path;
     this.hasSession = true;
     this.editor.load(p, path ? baseName(path) : "", await folderAssets(await Document.folder(path ?? this.untitled)));

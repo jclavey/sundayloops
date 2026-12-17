@@ -87,7 +87,7 @@ export const tools: readonly ToolSpec[] = [
   spec("create_project", "Create a new project file, with just a background layer or from a preset, and open it. Without a preset it starts with the palette chosen for new projects (see list_palettes). Refuses to replace an existing file.",
     schema({
       path: { type: "string", description: "Where to save it, ending .sundayloop (or .json for a bare project file)" },
-      name: { type: "string", description: "Project name; used in export file names. Defaults to the file name" },
+      name: { type: "string", description: "Project name for a .json file (used in export file names; defaults to the file name). A .sundayloop project is always named after its file" },
       background: { type: "string", description: "Layer type id for the background (see list_layer_types; default gradient)" },
       settings: layerFields.settings,
       preset: { type: "string", description: "Start from this project preset (an id from list_presets) instead of a bare background" },
@@ -95,7 +95,7 @@ export const tools: readonly ToolSpec[] = [
   spec("save_as", "Save a copy of the open project to a new file, with the images it uses, and open the copy (unless open is false), so variants can start from a copy. The original file is left as it was.",
     schema({
       path: { type: "string", description: "Where to save the copy, ending .sundayloop (or .json for a bare project file)" },
-      name: { type: "string", description: "The copy's project name; used in export file names. Defaults to the file name" },
+      name: { type: "string", description: "The copy's project name for a .json file (used in export file names; defaults to the file name). A .sundayloop project is always named after its file" },
       open: { type: "boolean", description: "Go on working on the copy (default true); false leaves the original open" },
     }, ["path"])),
   spec("get_project", "The open project: every layer with all its settings, the loop settings and the length the loop solver chose, export settings, and any limits the project already breaks.",
