@@ -1,10 +1,8 @@
 <script lang="ts">
-  // Across the top: New from Preset… and the project's name on the left, Randomise and Export on the right.
-  import { Popover } from "bits-ui";
+  // Across the top: New from Preset… and the project's name on the left, Randomise (shown in the inspector's column) and Export on the right.
   import { stem } from "../files/document.svelte";
   import Icon from "../ui/Icon.svelte";
   import type { AppState } from "./app.svelte";
-  import RandomisePanel from "./RandomisePanel.svelte";
 
   let { app }: { app: AppState } = $props();
   const editor = $derived(app.editor);
@@ -20,14 +18,10 @@
     {#if !saved}<span class="caption">Not saved</span>{/if}
   </div>
   <span class="spacer"></span>
-  <Popover.Root bind:open={app.showRandomise}>
-    <Popover.Trigger class="btn" title="Variations of the design that keep to the brightness and flash limits"><Icon name="dice" size={14} /> Randomise</Popover.Trigger>
-    <Popover.Portal>
-      <Popover.Content class="popover" sideOffset={6} align="end" collisionPadding={10}>
-        <RandomisePanel {app} />
-      </Popover.Content>
-    </Popover.Portal>
-  </Popover.Root>
+  <!-- Randomise takes the inspector's column while it's open (Inspector.svelte). -->
+  <button class="btn" class:on={app.showRandomise} aria-pressed={app.showRandomise}
+    title="Variations of the design that keep to the brightness and flash limits" onclick={() => (app.showRandomise = !app.showRandomise)}>
+    <Icon name="dice" size={14} /> Randomise</button>
   <button class="btn primary" onclick={() => (app.showExport = true)}>Export…</button>
 </header>
 

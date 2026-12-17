@@ -61,10 +61,10 @@
 </div>
 
 <style>
-  .randomise { width: 630px; display: flex; flex-direction: column; gap: 12px; }
-  .top { display: flex; justify-content: space-between; gap: 12px; }
-  .strength { width: 240px; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  /* In the inspector's column (F7), so the preview stays in view. */
+  .randomise { display: flex; flex-direction: column; gap: 12px; }
+  .top { display: flex; flex-direction: column; gap: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .cell { padding: 0; border: none; background: none; border-radius: 6px; }
   .cell:hover .thumb { box-shadow: 0 0 0 2px var(--blue); }
   .cell.chosen .thumb { box-shadow: 0 0 0 2px var(--light-gold); }
@@ -75,5 +75,5 @@
   .note.alone { grid-column: 1 / -1; aspect-ratio: auto; min-height: 72px; }
   .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #ffffff30; border-top-color: #fff; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 </style>
