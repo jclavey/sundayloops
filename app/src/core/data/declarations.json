@@ -2816,7 +2816,6 @@
           }
         },
         {
-          "advanced" : true,
           "default" : 0.12,
           "group" : "Arrangement",
           "id" : "sag",
