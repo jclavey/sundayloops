@@ -34,6 +34,8 @@ export interface ParamSpec {
   group: string;
   visibleWhen?: { param: string; values: string[] };
   palette?: PalettePick;
+  /** Fine-tuning: the inspector puts it under its section's "More…" (design critique F20). Nothing else treats it differently. */
+  advanced?: boolean;
   /** The project file version it needs, if added after version 4 (see `fileVersion`). */
   since?: number;
 }

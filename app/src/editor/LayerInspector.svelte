@@ -2,8 +2,10 @@
   // The selected layer: its name, the layer's own settings (type for the
   // background, opacity and blend for the rest, Shuffle pattern), then its
   // type's settings in their declared groups, each shown only when it applies.
-  // Groups named for the loop style ("Motion: wander") are headed just "Motion":
-  // the style is for the assistant and the checks; the caption says what it means here.
+  // Motion comes first after Layer (design critique F20). Groups named for the
+  // loop style ("Motion: wander") are headed just "Motion": the style is for the
+  // assistant and the checks; the caption says what it means here. Settings
+  // declared `advanced` go under the section's "More…", closed each time.
   import { isVisible } from "../core/content";
   import { Popover } from "bits-ui";
   import { blendModes, groups, type BlendMode } from "../core/declarations";
@@ -27,6 +29,11 @@
 
   const blendHint = $derived(blendModes.find((b) => b.id === layer.blendMode)?.hint ?? "");
   const heading = (group: string) => group.startsWith("Motion:") ? "Motion" : group;
+  const isMotion = (group: string) => group === "Motion" || group.startsWith("Motion:");
+  /** Motion's group first, the rest in their declared order. */
+  const sections = $derived([...groups(type).filter(isMotion), ...groups(type).filter((g) => !isMotion(g))]);
+  /** Sections whose "More…" is open (closed again for another layer, which remakes this). */
+  let more = $state<Record<string, boolean>>({});
 
   async function chooseImage() { return app.doc?.importImage(); }
 </script>
@@ -69,13 +76,26 @@
     </div>
   </Section>
 
-  {#each groups(type) as g (g)}
+  {#each sections as g (g)}
     {@const specs = type.params.filter((p) => p.group === g && isVisible(layer.content, p))}
+    {@const basic = specs.filter((p) => !p.advanced)}
+    {@const extra = specs.filter((p) => p.advanced)}
     {#if specs.length}
       <Section title={heading(g)}>
-        {#each specs as spec (spec.id)}
+        {#each basic as spec (spec.id)}
           <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
         {/each}
+        {#if extra.length}
+          <button class="more" aria-expanded={!!more[g]} onclick={() => (more[g] = !more[g])}
+            title={more[g] ? "Hide the finer settings" : `Finer settings: ${extra.map((p) => p.label).join(", ")}`}>
+            <span class="chev" class:open={more[g]}><Icon name="chevron" size={11} /></span>{more[g] ? "Less" : "More…"}
+          </button>
+          {#if more[g]}
+            {#each extra as spec (spec.id)}
+              <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
+            {/each}
+          {/if}
+        {/if}
         {#if speedId && specs.some((s) => s.id === speedId) && !still}
           {#if type.motion.style === "continuous"}
             {@const n = editor.plan.cycles[layer.id] ?? 0}
@@ -99,6 +119,12 @@
   .name:hover:not(:disabled) { border-color: var(--line); }
   .name:disabled { color: var(--text); }
   .type { margin-top: 0; }
+  .more { align-self: flex-start; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; margin-left: -2px;
+    border: none; border-radius: 4px; background: none; color: var(--text-2); font: inherit; font-size: 12px; }
+  .more:hover { color: var(--text); background: #ffffff0d; }
+  .chev { display: flex; transition: transform 0.12s; }
+  .chev.open { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
   .locked { display: flex; gap: 0.3rem; align-items: center; color: var(--light-gold); margin-top: -8px; }
   .labelled { display: flex; flex-direction: column; gap: 4px; }
   .seed { display: flex; align-items: center; justify-content: space-between; }

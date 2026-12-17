@@ -340,6 +340,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.69999999999999996,
           "group" : "Shape",
           "id" : "softness",
@@ -644,6 +645,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.80000000000000004,
           "group" : "Shape",
           "id" : "warp",
@@ -656,6 +658,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 1,
           "group" : "Shape",
           "id" : "contrast",
@@ -747,6 +750,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.90000000000000002,
           "group" : "Shape",
           "id" : "softness",
@@ -759,6 +763,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.29999999999999999,
           "group" : "Motion: wander",
           "id" : "drift",
@@ -845,6 +850,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.0040000000000000001,
           "group" : "Shape",
           "id" : "thickness",
@@ -973,6 +979,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.80000000000000004,
           "group" : "Shape",
           "id" : "waves",
@@ -985,6 +992,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.059999999999999998,
           "group" : "Shape",
           "id" : "thickness",
@@ -997,6 +1005,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.69999999999999996,
           "group" : "Shape",
           "id" : "softness",
@@ -1092,6 +1101,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 70,
           "group" : "Rays",
           "id" : "spread",
@@ -1116,6 +1126,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 1.2,
           "group" : "Rays",
           "id" : "reach",
@@ -1201,6 +1212,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 1.5,
           "group" : "Fog",
           "id" : "scale",
@@ -1303,6 +1315,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.59999999999999998,
           "group" : "Particles",
           "id" : "sizeVariety",
@@ -1315,6 +1328,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.59999999999999998,
           "group" : "Particles",
           "id" : "softness",
@@ -1327,6 +1341,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.69999999999999996,
           "group" : "Particles",
           "id" : "depth",
@@ -1351,6 +1366,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.02,
           "group" : "Particles",
           "id" : "sway",
@@ -1436,6 +1452,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Particles",
           "id" : "sizeVariety",
@@ -1460,6 +1477,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Particles",
           "id" : "depth",
@@ -1484,6 +1502,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.014999999999999999,
           "group" : "Particles",
           "id" : "sway",
@@ -1508,6 +1527,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 3,
           "group" : "Motion: lifetimes",
           "id" : "lifetime",
@@ -1592,6 +1612,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.69999999999999996,
           "group" : "Particles",
           "id" : "sizeVariety",
@@ -1604,6 +1625,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Particles",
           "id" : "blur",
@@ -1616,6 +1638,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.80000000000000004,
           "group" : "Particles",
           "id" : "depth",
@@ -1640,6 +1663,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.01,
           "group" : "Particles",
           "id" : "sway",
@@ -1664,6 +1688,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 6,
           "group" : "Motion: lifetimes",
           "id" : "lifetime",
@@ -1749,6 +1774,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.59999999999999998,
           "group" : "Particles",
           "id" : "sizeVariety",
@@ -1780,6 +1806,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.40000000000000002,
           "group" : "Particles",
           "id" : "edge",
@@ -1792,6 +1819,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.29999999999999999,
           "group" : "Particles",
           "id" : "softness",
@@ -1804,6 +1832,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.59999999999999998,
           "group" : "Particles",
           "id" : "depth",
@@ -1828,6 +1857,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.01,
           "group" : "Particles",
           "id" : "sway",
@@ -1852,6 +1882,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 8,
           "group" : "Motion: lifetimes",
           "id" : "lifetime",
@@ -1939,6 +1970,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.80000000000000004,
           "group" : "Particles",
           "id" : "sizeVariety",
@@ -1951,6 +1983,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.40000000000000002,
           "group" : "Particles",
           "id" : "glint",
@@ -1963,6 +1996,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.59999999999999998,
           "group" : "Particles",
           "id" : "depth",
@@ -2107,6 +2141,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Particles",
           "id" : "sizeVariety",
@@ -2119,6 +2154,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.20000000000000001,
           "group" : "Particles",
           "id" : "turn",
@@ -2143,6 +2179,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Particles",
           "id" : "depth",
@@ -2167,6 +2204,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.014999999999999999,
           "group" : "Particles",
           "id" : "sway",
@@ -2191,6 +2229,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 10,
           "group" : "Motion: continuous",
           "id" : "lifetime",
@@ -2307,6 +2346,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 6,
           "group" : "Shape",
           "id" : "ghosts",
@@ -2325,6 +2365,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.40000000000000002,
           "group" : "Shape",
           "id" : "streak",
@@ -2391,6 +2432,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.12,
           "group" : "Motion: wander",
           "id" : "drift",
@@ -2517,6 +2559,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0,
           "group" : "Image",
           "id" : "rotation",
@@ -2761,6 +2804,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.12,
           "group" : "Arrangement",
           "id" : "sag",
@@ -2973,6 +3017,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.05,
           "group" : "Shape",
           "id" : "spacing",
@@ -3009,6 +3054,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.03,
           "group" : "Line",
           "id" : "glowSize",
@@ -3051,6 +3097,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : "around",
           "group" : "Colour",
           "id" : "colorMode",
@@ -3219,6 +3266,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Rings",
           "id" : "dashLength",
@@ -3261,6 +3309,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.025,
           "group" : "Line",
           "id" : "glowSize",
@@ -3430,6 +3479,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.04,
           "group" : "Waves",
           "id" : "twist",
@@ -3448,6 +3498,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.6,
           "group" : "Waves",
           "id" : "spread",
@@ -3569,6 +3620,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.02,
           "group" : "Line",
           "id" : "glowSize",
@@ -3704,6 +3756,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.15,
           "group" : "Beams",
           "id" : "softness",
@@ -3716,6 +3769,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.6,
           "group" : "Beams",
           "id" : "haze",
@@ -3877,6 +3931,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.004,
           "group" : "Facets",
           "id" : "leading",
@@ -3889,6 +3944,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Facets",
           "id" : "shading",
@@ -3951,6 +4007,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.8,
           "group" : "Motion",
           "id" : "lightSize",
@@ -4061,6 +4118,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 1.5,
           "group" : "Dots",
           "id" : "scale",
@@ -4073,6 +4131,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.85,
           "group" : "Dots",
           "id" : "contrast",
