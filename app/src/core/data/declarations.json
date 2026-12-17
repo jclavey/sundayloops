@@ -220,6 +220,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Gradient",
           "id" : "x",
@@ -238,6 +239,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Gradient",
           "id" : "y",
@@ -1065,6 +1067,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.78000000000000003,
           "group" : "Rays",
           "id" : "x",
@@ -1077,6 +1080,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 1.2,
           "group" : "Rays",
           "id" : "y",
@@ -2310,6 +2314,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.19,
           "group" : "Shape",
           "id" : "x",
@@ -2328,6 +2333,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.80000000000000004,
           "group" : "Shape",
           "id" : "y",
@@ -2505,6 +2511,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Image",
           "id" : "x",
@@ -2523,6 +2530,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Image",
           "id" : "y",
@@ -2723,6 +2731,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Arrangement",
           "id" : "x",
@@ -2735,6 +2744,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Arrangement",
           "id" : "y",
@@ -2747,6 +2757,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.80000000000000004,
           "group" : "Arrangement",
           "id" : "x2",
@@ -2766,6 +2777,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Arrangement",
           "id" : "y2",
@@ -2957,6 +2969,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Shape",
           "id" : "x",
@@ -2969,6 +2982,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Shape",
           "id" : "y",
@@ -3181,6 +3195,7 @@
       "name" : "Rings",
       "params" : [
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Rings",
           "id" : "x",
@@ -3193,6 +3208,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Rings",
           "id" : "y",
@@ -4144,6 +4160,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Ripple",
           "id" : "x",
@@ -4162,6 +4179,7 @@
           }
         },
         {
+          "advanced" : true,
           "default" : 0.5,
           "group" : "Ripple",
           "id" : "y",

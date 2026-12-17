@@ -10,13 +10,14 @@
   import { Popover } from "bits-ui";
   import { blendModes, groups, type BlendMode } from "../core/declarations";
   import type { Layer } from "../core/project";
-  import { isAdjusted, speedChange } from "../core/solver";
+  import { speedChange } from "../core/solver";
   import Icon from "../ui/Icon.svelte";
   import Section from "../ui/Section.svelte";
   import Slider from "../ui/Slider.svelte";
   import AddGallery from "./AddGallery.svelte";
   import type { AppState } from "./app.svelte";
   import ParamControl from "./ParamControl.svelte";
+  import { positions } from "./positions";
 
   let { app, layer }: { app: AppState; layer: Layer } = $props();
   const editor = $derived(app.editor);
@@ -32,6 +33,16 @@
   const isMotion = (group: string) => group === "Motion" || group.startsWith("Motion:");
   /** Motion's group first, the rest in their declared order. */
   const sections = $derived([...groups(type).filter(isMotion), ...groups(type).filter((g) => !isMotion(g))]);
+  /** What the motion does, in the Motion heading's ⓘ (it was a caption, too long over the settings). */
+  const motionInfo = $derived.by(() => {
+    if (!speedId || still) return type.motionNote || undefined;
+    if (type.motion.style !== "continuous") return type.motionNote || undefined;
+    const n = editor.plan.cycles[layer.id] ?? 0, pc = speedChange(editor.plan, layer.id) * 100;
+    return `${n} ${n === 1 ? type.motion.noun : `${type.motion.noun}s`} per loop (speed ${pc >= 0 ? "+" : ""}${pc.toFixed(1)}% to fit). ${type.motionNote ?? ""}`.trim();
+  });
+  /** The section holding a position the preview can drag: says so (the settings are under More…). */
+  const points = $derived(locked ? [] : positions(layer));
+  const dragHint = (g: string) => points.some((p) => p.x.group === g) ? (points.length > 1 ? "Drag in the preview to move the start or end." : "Drag in the preview to move it.") : "";
   /** Sections whose "More…" is open (closed again for another layer, which remakes this). */
   let more = $state<Record<string, boolean>>({});
 
@@ -81,10 +92,11 @@
     {@const basic = specs.filter((p) => !p.advanced)}
     {@const extra = specs.filter((p) => p.advanced)}
     {#if specs.length}
-      <Section title={heading(g)}>
+      <Section title={heading(g)} info={isMotion(g) ? motionInfo : undefined}>
         {#each basic as spec (spec.id)}
           <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
         {/each}
+        {#if dragHint(g)}<p class="caption">{dragHint(g)}</p>{/if}
         {#if extra.length}
           <button class="more" aria-expanded={!!more[g]} onclick={() => (more[g] = !more[g])}
             title={more[g] ? "Hide the finer settings" : `Finer settings: ${extra.map((p) => p.label).join(", ")}`}>
@@ -94,17 +106,6 @@
             {#each extra as spec (spec.id)}
               <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
             {/each}
-          {/if}
-        {/if}
-        {#if speedId && specs.some((s) => s.id === speedId) && !still}
-          {#if type.motion.style === "continuous"}
-            {@const n = editor.plan.cycles[layer.id] ?? 0}
-            {@const pc = speedChange(editor.plan, layer.id) * 100}
-            <p class="caption" class:warn-text={isAdjusted(editor.plan, layer.id)}>
-              {n} {n === 1 ? type.motion.noun : `${type.motion.noun}s`} per loop (speed {pc >= 0 ? "+" : ""}{pc.toFixed(1)}% to fit). {type.motionNote}
-            </p>
-          {:else if type.motionNote}
-            <p class="caption">{type.motionNote}</p>
           {/if}
         {/if}
       </Section>

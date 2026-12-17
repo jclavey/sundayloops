@@ -16,6 +16,7 @@
   import NamePrompt from "./editor/NamePrompt.svelte";
   import ConnectSheet from "./editor/ConnectSheet.svelte";
   import PresetGallery from "./editor/PresetGallery.svelte";
+  import PositionOverlay from "./editor/PositionOverlay.svelte";
   import SampleLyrics from "./editor/SampleLyrics.svelte";
   import StartScreen from "./editor/StartScreen.svelte";
   import Toolbar from "./editor/Toolbar.svelte";
@@ -253,6 +254,7 @@
           {#if app.showLyrics}
             <SampleLyrics area={editor.project.grade.textSafe} font={app.lyricsFont} width={wrapSize.width} height={wrapSize.height} />
           {/if}
+          <PositionOverlay {app} width={wrapSize.width} height={wrapSize.height} />
         </div>
       </main>
       <aside class="right"><Inspector {app} /></aside>
