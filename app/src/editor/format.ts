@@ -26,6 +26,16 @@ export function parseGrade(id: string, typed: string): number | undefined {
   return n <= -100 ? -1e9 : Math.log2(1 + n / 100);   // -100% or less: the darkest (the slider clamps)
 }
 
+/** Motion intensity (a multiple of every speed, 0 to 2) as a percentage: 1 is 100%. */
+export const intensityText = (v: number) => `${Math.round(v * 100)}%`;
+
+/** A typed motion intensity: a percentage, or a multiple when typed with × or x ("×1.5"). */
+export function parseIntensity(typed: string): number | undefined {
+  const m = typed.replace(",", ".").match(/\d*\.?\d+/);
+  if (!m) return undefined;
+  return /[×x]/i.test(typed) ? +m[0] : +m[0] / 100;
+}
+
 /** Slider step: whole numbers for "%.0f" (counts and degrees), otherwise continuous. */
 export function stepFor(fmt: string): number | "any" {
   const m = fmt.match(/%\+?\.(\d+)f/);

@@ -160,7 +160,7 @@
       <span class="design-icon"><Icon name="image" /></span>
       <div class="text">
         <div class="name">Whole design</div>
-        <div class="sub">Palette, motion, grade</div>
+        <div class="sub">Palette, motion, adjustments</div>
       </div>
     </div>
   </div>

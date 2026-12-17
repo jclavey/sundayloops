@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { maxFlashArea, maxMeanLuminance, type ComfortResult } from "../src/checks/comfort";
 import { advice, noRejections, whyNotKept } from "../src/editor/randomiseText";
-import { readabilityStatus } from "../src/editor/readabilityText";
+import { brightnessToFit, readabilityStatus } from "../src/editor/readabilityText";
+import { intensityText, parseIntensity } from "../src/editor/format";
 
 describe("Randomise's words", () => {
   it("lists why tries weren't kept, in order, with plurals", () => {
@@ -46,5 +47,33 @@ describe("the readability chip", () => {
     expect(hint).toContain("3.0 s");
     expect(hint).toMatch(/Brightness/);
     expect(hint).toMatch(/Text safe/);
+  });
+});
+
+describe("the readability popover's fixes", () => {
+  const result = (brightestMean: number): ComfortResult => ({ brightestMean, brightestFrame: 0, frameRate: 30, flashArea: 0, redFlashArea: 0 });
+
+  it("darkens just under the limit, in stops", () => {
+    const b = brightnessToFit(result(0.4), 0, -1)!;
+    expect(0.4 * 2 ** b).toBeCloseTo(0.9 * maxMeanLuminance);
+    expect(brightnessToFit(result(0.4), 0.5, -1)).toBeCloseTo(0.5 + b);
+  });
+
+  it("offers nothing when it passes or can't go darker", () => {
+    expect(brightnessToFit(result(maxMeanLuminance), 0, -1)).toBeUndefined();
+    expect(brightnessToFit(result(0.9), -1, -1)).toBeUndefined();
+    expect(brightnessToFit(result(5), 0, -1)).toBe(-1);
+  });
+});
+
+describe("motion intensity", () => {
+  it("shows as a percentage and reads one back, or a multiple typed with ×", () => {
+    expect(intensityText(1)).toBe("100%");
+    expect(intensityText(0.255)).toBe("26%");
+    expect(parseIntensity("150%")).toBe(1.5);
+    expect(parseIntensity("80")).toBe(0.8);
+    expect(parseIntensity("×1.5")).toBe(1.5);
+    expect(parseIntensity("x2")).toBe(2);
+    expect(parseIntensity("none")).toBeUndefined();
   });
 });

@@ -1,9 +1,11 @@
 <script lang="ts">
   // Beside Lyrics: whether white lyrics will read over the design, checked
-  // live (ReadabilityCheck). Hover for what it means and how to fix it;
-  // clicking it opens Whole design, where Brightness and Text safe are.
+  // live (ReadabilityCheck). Click for what it means and one-click fixes
+  // (ReadabilityPanel, design critique F9).
+  import { Popover } from "bits-ui";
   import Icon from "../ui/Icon.svelte";
   import type { AppState } from "./app.svelte";
+  import ReadabilityPanel from "./ReadabilityPanel.svelte";
   import { readabilityStatus } from "./readabilityText";
 
   let { app }: { app: AppState } = $props();
@@ -15,22 +17,34 @@
 
   const status = $derived(check.result ? readabilityStatus(check.result) : null);
   const checking = $derived(check.stale);
+  let open = $state(false);
   const hint = $derived(check.failed ? `The readability check couldn't run: ${check.failed}`
     : status ? status.hint + (checking ? "\n\nChecking again after your change…" : "")
     : "Checking whether white lyrics will read over this design…");
 </script>
 
 {#if !check.failed}
-  <button class="chip" class:warn={status && !status.ok} class:checking title={hint} aria-describedby="readability-hint"
-    onclick={() => (app.editor.selected = "")}>
-    {#if status}
-      <Icon name={status.ok ? "check" : "warning"} size={13} />
-      <span role="status">{status.label}</span>
-    {:else}
-      <span class="dot" aria-hidden="true"></span>
-      <span role="status">Checking readability…</span>
-    {/if}
-  </button>
+  <Popover.Root bind:open>
+    <Popover.Trigger>
+      {#snippet child({ props })}
+        <button {...props} class="chip" class:warn={status && !status.ok} class:checking aria-describedby="readability-hint"
+          title={open ? undefined : status && !status.ok ? "What this means, and how to fix it" : "What this means"}>
+          {#if status}
+            <Icon name={status.ok ? "check" : "warning"} size={13} />
+            <span role="status">{status.label}</span>
+          {:else}
+            <span class="dot" aria-hidden="true"></span>
+            <span role="status">Checking readability…</span>
+          {/if}
+        </button>
+      {/snippet}
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Content class="popover" side="top" align="center" sideOffset={8} collisionPadding={10}>
+        <ReadabilityPanel {app} close={() => (open = false)} />
+      </Popover.Content>
+    </Popover.Portal>
+  </Popover.Root>
   <span id="readability-hint" class="visually-hidden">{hint}</span>
 {/if}
 

@@ -36,7 +36,7 @@ One flat colour. It can also go higher in the stack (see [Colour & texture](#sol
 
 ### Gradient
 A smooth blend of 2 to 4 colours.
-- **Kind**: **Linear** (a straight blend across the frame) or **Radial** (a blend out from a centre).
+- **Shape**: **Linear** (a straight blend across the frame) or **Radial** (a blend out from a centre).
 - **Colours**: the colours, in order.
 - **Angle** (linear): the direction of the blend.
 - **Centre across / up** (radial): where the centre sits.
@@ -174,7 +174,7 @@ Soft points of light, a bright core inside a wider halo: a candle's glow, the li
 
 ## Shapes & lines
 
-Crisp, glowing lines for a modern, graphic look. They suit a dark background, on **Screen**, with a little **Glow** in the grade (under **Whole design**, at the top of the layer list) to make them glow like neon.
+Crisp, glowing lines for a modern, graphic look. They suit a dark background, on **Screen**, with a little **Bloom** in **Final adjustments** (under **Whole design**, at the top of the layer list) to make them glow like neon.
 
 ### Shapes
 Neon outlines: a shape drawn as a sharp line in a soft glow.
@@ -235,7 +235,7 @@ Hard-edged beams of light from moving heads below or above the frame, sweeping t
 The frame cut into flat-coloured cells. It can be the background.
 - **Pattern**: **Stained glass**, low-poly **Triangles**, or long **Shards** running at the **Angle**.
 - **Cell size**, and **Angle**: turns the pattern.
-- **Leading**: dark lines between the cells, as in stained glass. 0 leaves them out.
+- **Lead lines**: dark lines between the cells, as in stained glass. 0 leaves them out.
 - **Shading**: how much the cells' brightness varies. **Brightness**: how bright they are overall.
 - **Colours**: each cell takes one.
 - **Movement**: **Light behind** moves a soft light (its size is **Light size**) round behind the glass; **Colours shift** moves each cell's colour through the colours and back.
@@ -313,6 +313,6 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 
 - Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.
 - Light, glows and particles usually look best on **Screen** or **Add**.
-- **Glow** (under Whole design, in the grade) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
+- **Bloom** (under Whole design, in Final adjustments) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
 - **Lyrics** under the preview shows sample text over the design while you work (it's never exported), in your slides' font, with the text-safe dimming beside it.
 - **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.

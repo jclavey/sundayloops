@@ -15,7 +15,7 @@
   import ColorWells from "./ColorWells.svelte";
   import TextSafeControls from "./TextSafeControls.svelte";
   import { imageProblem } from "./errors";
-  import { gradeText, parseGrade } from "./format";
+  import { gradeText, intensityText, parseGrade, parseIntensity } from "./format";
 
   let { app }: { app: AppState } = $props();
   const editor = $derived(app.editor);
@@ -103,12 +103,12 @@
 
   <Section title="Motion">
     <Slider id="intensity" label="Intensity" value={p.loop.motionIntensity} min={motionIntensityRange.min} max={motionIntensityRange.max}
-      text={`×${p.loop.motionIntensity.toFixed(2)}`} reset={1}
+      text={intensityText(p.loop.motionIntensity)} reset={1} parse={parseIntensity}
       input={(v) => editor.setLoop({ motionIntensity: v }, "Motion Intensity")} change={() => editor.endEdit()} />
-    <p class="caption">Scales every layer's speed. Each stays within its own range.</p>
+    <p class="caption">Scales every layer's speed: 100% is as set. Each stays within its own range.</p>
   </Section>
 
-  <Section title="Grade">
+  <Section title="Final adjustments">
     <!-- Each colour sits after its amount; groups are spaced apart. -->
     <div class="group">
       {@render grade("brightness")}
@@ -137,11 +137,12 @@
     <div class="group">
       {@render grade("bloom")}
       {@render grade("bloomSize")}
+      <p class="caption">A soft glow round the bright parts: lines, lights and sparks.</p>
     </div>
     <div>
       <!-- Text-safe dimming has its own section, so it's kept. -->
-      <button class="btn small" disabled={gradeIsNeutral} title="Brightness, contrast, saturation, tint, vignette and glow back to no change"
-        onclick={() => editor.perform("Reset Grade", (q) => ({ ...q, grade: { ...neutralGrade, textSafe: q.grade.textSafe, textSafeAmount: q.grade.textSafeAmount } }))}>Reset grade</button>
+      <button class="btn small" disabled={gradeIsNeutral} title="Brightness, contrast, saturation, tint, vignette and bloom back to no change"
+        onclick={() => editor.perform("Reset Final Adjustments", (q) => ({ ...q, grade: { ...neutralGrade, textSafe: q.grade.textSafe, textSafeAmount: q.grade.textSafeAmount } }))}>Reset adjustments</button>
     </div>
   </Section>
 

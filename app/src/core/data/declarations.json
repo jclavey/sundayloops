@@ -99,7 +99,7 @@
       "default" : 0,
       "format" : "%.2f",
       "id" : "bloom",
-      "label" : "Glow",
+      "label" : "Bloom",
       "max" : 1,
       "min" : 0,
       "since" : 5
@@ -108,7 +108,7 @@
       "default" : 0.4,
       "format" : "%.2f",
       "id" : "bloomSize",
-      "label" : "Glow size",
+      "label" : "Bloom size",
       "max" : 1,
       "min" : 0,
       "since" : 5
@@ -168,7 +168,7 @@
           "default" : "linear",
           "group" : "Gradient",
           "id" : "kind",
-          "label" : "Kind",
+          "label" : "Shape",
           "type" : {
             "choices" : [
               {
@@ -3948,7 +3948,7 @@
           "default" : 0.004,
           "group" : "Facets",
           "id" : "leading",
-          "label" : "Leading",
+          "label" : "Lead lines",
           "type" : {
             "format" : "%.3f",
             "kind" : "number",
