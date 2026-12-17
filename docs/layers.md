@@ -24,7 +24,7 @@ Every layer loops by itself, so a stack of them loops too. You never have to lin
 
 Sizes are in **frame heights**: 1 is the full height of the frame, and 0.1 is a tenth of it.
 
-**Positions** (a centre, origin or source, below): with the layer selected, drag in the preview to move it; a faint crosshair shows where it is. The exact values are under **More…** in its section. Finer settings in other sections are under **More…** too.
+**Positions** (a centre, origin or source, below): with the layer selected, drag anywhere in the preview to move it by as much as you drag; a faint crosshair shows where it is. Glow's row and curve have a start and an end: the one nearer the pointer, in blue, is the one that moves. The exact values are under **More…** in its section. Finer settings in other sections are under **More…** too.
 
 ## Backgrounds
 
