@@ -8,13 +8,16 @@
   const editor = $derived(app.editor);
   const saved = $derived(!!app.doc?.path);
   const fileStem = $derived(app.doc?.path ? stem(app.doc.path) : "");
+  // Changes wait for File › Save (nothing is saved by itself).
+  const edited = $derived(saved && !!app.doc?.unsaved);
 </script>
 
 <header class="toolbar">
   <!-- The file's name (to rename it, File › Save As…); untitled, the name Save As will suggest. -->
-  <div class="project-name" title={saved ? "The project's file. To rename it, use File › Save As…" : "Not saved yet. File › Save names the file."}>
+  <div class="project-name" title={!saved ? "Not saved yet. File › Save names the file."
+      : edited ? "Changed since it was saved. File › Save keeps the changes." : "The project's file. To rename it, use File › Save As…"}>
     <span class="name">{saved ? fileStem : editor.project.name || "Untitled"}</span>
-    {#if !saved}<span class="caption">Not saved</span>{/if}
+    {#if !saved}<span class="caption">Not saved</span>{:else if edited}<span class="caption">Edited</span>{/if}
   </div>
   <span class="spacer"></span>
   <!-- Randomise takes the inspector's column while it's open (Inspector.svelte). -->

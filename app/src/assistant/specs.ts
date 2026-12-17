@@ -27,7 +27,8 @@ few phases); show_motion to judge the motion, which stills can't show; check bef
 backgrounds dark and calm so white lyrics stay readable. randomise gives checked variations of the design; \
 set_text_safe dims where the lyrics go, and render_still with lyrics draws sample lyrics there (in the \
 user's slide font, if you know it) to judge readability. To make a variant, save_as a copy first, so the \
-original is kept. export with preview gives the person a small file to watch.
+original is kept. export with preview gives the person a small file to watch. Changes aren't saved by \
+themselves: save writes them to the project's file when the design is done (export doesn't need it).
 
 Practical tips:
 - File size: a slow layer (fog, for example) can make the solver pick a long loop. To keep files small, \
@@ -92,6 +93,8 @@ export const tools: readonly ToolSpec[] = [
       settings: layerFields.settings,
       preset: { type: "string", description: "Start from this project preset (an id from list_presets) instead of a bare background" },
     }, ["path"])),
+  spec("save", "Save the open project to its file, as File › Save does in the app, which doesn't save changes by itself. An untitled project has no file yet: use save_as.",
+    schema({})),
   spec("save_as", "Save a copy of the open project to a new file, with the images it uses, and open the copy (unless open is false), so variants can start from a copy. The original file is left as it was.",
     schema({
       path: { type: "string", description: "Where to save the copy, ending .sundayloop (or .json for a bare project file)" },

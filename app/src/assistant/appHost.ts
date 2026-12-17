@@ -117,6 +117,12 @@ function appHost(app: AppState): Host {
       if (e) throw new ToolError(e);
     },
 
+    async save() {
+      const d = doc();
+      await d.write();
+      if (d.error) throw new ToolError([d.error.text, d.error.details].filter(Boolean).join("\n"));
+    },
+
     async writeProject(path, p, assetsFrom, onlyUsed) {
       const json = encodeProject(p);
       const used = p.layers.flatMap((l) => l.content.type.params.flatMap((s) => {

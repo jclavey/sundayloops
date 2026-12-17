@@ -65,7 +65,7 @@ export interface Host {
   project(): Project;
   /** The project's file, or null while it's untitled. */
   filePath(): string | null;
-  /** Where the project's working files are (its file, or the untitled autosave), for copying its images. */
+  /** Where the project's working files are (its file, or the untitled one in the app's data folder), for copying its images. */
   storePath(): string;
   /** The images in the project's assets. */
   imageNames(): Promise<string[]>;
@@ -74,6 +74,8 @@ export interface Host {
   importImage(src: string): Promise<string>;
   /** Opens a project file in the app. `copyOf`: the project as it was when save_as wrote this copy of it. */
   open(path: string, copyOf?: Project): Promise<void>;
+  /** Saves the open project to its file (File › Save). */
+  save(): Promise<void>;
   /** Writes a new project file, with images from `assetsFrom` (a project or preset file); `onlyUsed` limits them to those it uses. */
   writeProject(path: string, p: Project, assetsFrom: string | null, onlyUsed?: boolean): Promise<void>;
   /** Copies images from another project or preset file into the open project's assets. */
@@ -200,6 +202,7 @@ export class AssistantTools {
       switch (name) {
         case "open_project": return await this.openProject(a);
         case "create_project": return await this.createProject(a);
+        case "save": return await this.save();
         case "save_as": return await this.saveAs(a);
         case "get_project": return text(stringify(projectInfo(this.current(), this.host.filePath()), true));
         case "list_layer_types": return this.listLayerTypes(a);
@@ -282,6 +285,14 @@ export class AssistantTools {
     await this.host.writeProject(path, p, assetsFrom);
     await this.host.open(path);
     return text(`Created ${path}.\n` + stringify(projectInfo(this.host.project(), this.host.filePath() ?? path), true));
+  }
+
+  private async save(): Promise<ToolResult> {
+    this.current();
+    const file = this.host.filePath();
+    if (!file) throw new ToolError("The project is untitled, so it has no file yet: save it with save_as (it goes on working on the saved file)");
+    await this.host.save();
+    return text(`Saved ${file}.`);
   }
 
   private async saveAs(a: Args): Promise<ToolResult> {

@@ -3,11 +3,14 @@
 //
 // - At launch no project is open: the start screen offers New, a preset,
 //   Open and the recent projects.
-// - A saved project autosaves to its .sundayloop file a moment after each change.
-// - An untitled project autosaves to Untitled.sundayloop in the app's own
-//   data folder while it's open. Replacing it (New, a preset, Open) or
-//   closing the app first offers to save it if it has changes; after that
-//   it's discarded, so the next launch starts afresh.
+// - A saved project is written only when the user saves (File › Save): its
+//   file is last week's design until then, never overwritten behind their back.
+// - An untitled project is kept in Untitled.sundayloop in the app's own data
+//   folder a moment after each change while it's open (its images are there too).
+//   It's discarded when it's replaced or the app closes, so the next launch
+//   starts afresh.
+// - Replacing a project with changes (New, a preset, Open, Open Recent) or
+//   closing the window first asks: Save, Don't Save or Cancel.
 // - Opening project JSON makes it untitled, bringing in the images it uses.
 // - A saved project's name is its file's: Save As names the project after
 //   the file, without an undo step, and opening one takes the file's name.
@@ -17,6 +20,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { message } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isMac } from "../ui/menu";
 import { decodeProject, encodeProject } from "../core/file";
 import { projectFrom, type Preset } from "../core/presets";
 import { projectImages, starterProject, startingProject, type Project } from "../core/project";
@@ -27,11 +31,11 @@ import { folderAssets } from "./assets";
 import { importImage } from "./importImage";
 import type { UserPalettes } from "./userStore";
 
-const autosaveDelay = 1000;
+const keepDelay = 1000;
 /** When another app has the file (a sync client, say): tries again this many times, this far apart. */
 const saveRetries = 3, saveRetryDelay = 3000;
 const maxRecent = 10;
-const keys = { recent: "recentProjects", last: "lastProject", untitledEdited: "untitledEdited" };
+const keys = { recent: "recentProjects", last: "lastProject", untitledEdited: "untitledEdited" };  // untitledEdited: no longer used, only cleared
 
 export class Document {
   /** The saved project file, or null while untitled. */
@@ -40,8 +44,6 @@ export class Document {
   hasSession = $state(false);
   /** Saved projects opened or saved lately, most recent first. */
   recent = $state<string[]>([]);
-  /** Whether the open untitled project has changes the user hasn't decided about. */
-  untitledEdited = $state(false);
   /** The last problem with a file, shown in a banner until dismissed. */
   error = $state<Problem | null>(null);
   /** For a problem's buttons: Check for Updates (opening a newer file). */
@@ -53,8 +55,8 @@ export class Document {
 
   constructor(private editor: Editor, private palettes: UserPalettes) {
     editor.onChanged = () => {
-      if (this.path === null) this.untitledEdited = true;
-      this.scheduleAutosave();
+      // Only the untitled project is kept as it changes; a saved one waits for File › Save.
+      if (this.path === null) this.scheduleKeep();
       void this.updateTitle();
     };
   }
@@ -113,19 +115,35 @@ export class Document {
 
   get displayName() { return this.path ? stem(this.path) : "Untitled"; }
 
+  /** Whether the open project has changes that aren't in its file (or, untitled, that the user hasn't saved). */
+  get unsaved() { return this.hasSession && this.editor.edited; }
+
+  private shownTitle = "";
   private async updateTitle() {
-    if (!this.hasSession) { await getCurrentWindow().setTitle("SundayLoops"); return; }
-    await getCurrentWindow().setTitle(this.path ? this.displayName : `${this.editor.project.name || "Untitled"} (not saved)`);
+    let title = "SundayLoops";
+    if (this.hasSession) {
+      const name = this.path ? this.displayName : this.editor.project.name || "Untitled";
+      // The platforms' own ways of saying a document has changes.
+      title = !this.unsaved ? name : isMac ? `${name} — Edited` : `*${name}`;
+    }
+    if (title === this.shownTitle) return;
+    this.shownTitle = title;
+    await getCurrentWindow().setTitle(title);
   }
 
   // MARK: Saving
 
-  private scheduleAutosave() {
+  /** Keeps the untitled project in its file a moment after a change (not a saved project's: that waits for Save). */
+  private scheduleKeep() {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.write(), autosaveDelay);
+    this.timer = setTimeout(() => void this.write(), keepDelay);
   }
 
-  /** Writes the project now, to its file or the untitled autosave, with a thumbnail. Saves run one at a time. */
+  /**
+   * Writes the project now, to its file or the untitled one, with a thumbnail.
+   * Saves run one at a time. Written to the project's own file, the project
+   * has no unsaved changes (unless it changed while it was being written).
+   */
   write(to = this.target, assetsFrom = this.target): Promise<void> {
     clearTimeout(this.timer);
     this.timer = undefined;
@@ -139,6 +157,7 @@ export class Document {
       await invoke<void>("save_project", { path: to, json, assetsFrom, used, thumbnail });
       this.error = null;
       this.retries = 0;
+      if (to === this.path && this.editor.project === project) { this.editor.edited = false; void this.updateTitle(); }
     }).catch((e) => {
       // Another app with the file for a moment (OneDrive syncing it): try again by itself, a few times.
       const retrying = passing(e) && this.retries < saveRetries;
@@ -154,10 +173,12 @@ export class Document {
     return this.saving;
   }
 
-  async save() {
-    if (!this.hasSession) return;
-    if (this.path === null) await this.saveAs();
-    else { await this.write(); this.editor.edited = false; }
+  /** File › Save: to the project's file, or Save As for an untitled one. False if cancelled or it failed. */
+  async save(): Promise<boolean> {
+    if (!this.hasSession) return false;
+    if (this.path === null) return this.saveAs();
+    await this.write();
+    return !this.error;
   }
 
   async saveAs(): Promise<boolean> {
@@ -166,7 +187,7 @@ export class Document {
     const path = await invoke<string | null>("pick_project_destination", { fileName: `${this.editor.project.name || "Untitled"}.${extension}` });
     if (!path) return false;
     await this.saveTo(path);
-    return true;
+    return !this.error;
   }
 
   private async saveTo(path: string) {
@@ -188,18 +209,15 @@ export class Document {
 
   // MARK: Replacing the open project
 
-  /** Before replacing the open project: offers to save an untitled one with changes. False if cancelled. */
+  /** Before replacing the open project: offers to save it if it has changes. False if cancelled. */
   private async confirmReplace(): Promise<boolean> {
-    if (!this.hasSession) return true;
-    if (this.path === null && this.untitledEdited) return this.askToSaveUntitled();
-    await this.write();
-    return true;
+    if (!this.unsaved) return true;
+    return this.askToSave();
   }
 
   /**
-   * Before the window closes or the app quits: offers to save an untitled
-   * project with changes, writes a saved one, and discards the untitled
-   * autosave. False if cancelled.
+   * Before the window closes or the app quits: offers to save a project with
+   * changes, then discards the untitled one. False if cancelled.
    */
   async confirmClose(): Promise<boolean> {
     if (!(await this.confirmReplace())) return false;
@@ -208,20 +226,23 @@ export class Document {
     return true;
   }
 
-  /** Deletes the untitled autosave (and forgets its changes). */
+  /** Deletes the untitled project's file (and forgets its changes). */
   private async discardUntitled() {
-    this.untitledEdited = false;
+    clearTimeout(this.timer);
+    this.timer = undefined;
     localStorage.removeItem(keys.untitledEdited);
     if (this.untitled) await invoke("trash_file", { path: this.untitled, permanently: true }).catch(() => {});
   }
 
-  private async askToSaveUntitled(): Promise<boolean> {
+  private async askToSave(): Promise<boolean> {
+    const untitled = this.path === null;
+    const save = untitled ? "Save…" : "Save";
     const choice = await message("Your changes will be lost if you don't save them.", {
-      title: `Do you want to save the changes to “${this.editor.project.name || "Untitled"}”?`,
-      kind: "warning", buttons: { yes: "Save…", no: "Don't Save", cancel: "Cancel" },
+      title: `Do you want to save the changes to “${untitled ? this.editor.project.name || "Untitled" : this.displayName}”?`,
+      kind: "warning", buttons: { yes: save, no: "Don't Save", cancel: "Cancel" },
     });
-    if (choice === "Save…" || choice === "Yes") return this.saveAs();
-    if (choice === "Don't Save" || choice === "No") { this.untitledEdited = false; return true; }
+    if (choice === save || choice === "Yes") return this.save();
+    if (choice === "Don't Save" || choice === "No") { this.editor.edited = false; return true; }
     return false;
   }
 
@@ -250,7 +271,6 @@ export class Document {
   }
 
   private async startUntitled(p: Project) {
-    this.untitledEdited = false;
     await this.show(p, null);
     await this.write();
   }
@@ -272,9 +292,9 @@ export class Document {
         // Imported: its images come into the untitled project, which is saved as a project file when the user saves.
         await invoke("bring_images", { fromAssets: assets, toProject: this.untitled, names: projectImages(p) });
         await this.show(p, null);
-        this.untitledEdited = true;
         this.editor.edited = true;
         await this.write();
+        await this.updateTitle();
       } else {
         await this.show(p, path);
         this.noteRecent(path);
@@ -291,16 +311,16 @@ export class Document {
   /**
    * Opens a project for the AI assistant, never with a dialog: returns why it
    * can't instead. `copyOf` is the project as it was when save_as wrote this
-   * copy of it: an untitled project still like that is safe in the copy, so it
-   * gives way without being saved.
+   * copy of it: a project still like that is safe in the copy, so it gives
+   * way without being saved.
    */
   async openForAssistant(path: string, copyOf?: Project): Promise<string | undefined> {
     if (this.hasSession && path === this.path) return undefined;
-    if (this.hasSession && this.path === null && this.untitledEdited && copyOf !== undefined && this.editor.project === copyOf) {
-      this.untitledEdited = false;
-    }
-    if (this.hasSession && this.path === null && this.untitledEdited) {
-      return "The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project.";
+    if (this.unsaved && copyOf !== undefined && this.editor.project === copyOf) this.editor.edited = false;
+    if (this.unsaved) {
+      return this.path === null
+        ? "The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project."
+        : `The open project, ${this.displayName}, has unsaved changes. Save them with save, keep them in a copy with save_as, or ask the user, before opening another project.`;
     }
     this.error = null;
     await this.open(path);
@@ -325,7 +345,7 @@ export class Document {
     }
   }
 
-  /** Before quitting: write any change still waiting. */
+  /** Writes the untitled project if a change is waiting, and waits for any save under way. */
   async flush() { if (this.timer !== undefined) await this.write(); else await this.saving; }
 
   /** For the scripted checks: everything the dialogs would do, without them. */

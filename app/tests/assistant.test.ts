@@ -77,8 +77,9 @@ class FakeHost implements Host {
     if (this.open_!.project !== before) throw new Error("changed meanwhile");
     this.open_!.project = after;
     this.steps.push(`Claude: ${action}`);
-    if (this.open_!.path) this.files.set(this.open_!.path, { project: after, images: this.open_!.images });
   }
+  /** File › Save: the app doesn't write the file by itself. */
+  async save() { this.files.set(this.open_!.path!, { project: this.open_!.project, images: this.open_!.images }); }
   /** A change the user makes in the app. */
   userChange(edit: (p: Project) => Project) { this.open_!.project = edit(this.open_!.project); }
   async importImage(src: string) {
@@ -91,7 +92,9 @@ class FakeHost implements Host {
     this.open_ = { path, project: f.project, images: [...f.images] };
   }
   async writeProject(path: string, p: Project, assetsFrom: string | null, onlyUsed?: boolean) {
-    const from = assetsFrom ? (this.files.get(assetsFrom)?.images ?? this.presetImages.get(assetsFrom) ?? this.open_?.images ?? []) : [];
+    // The open project's images are in its working folder, saved or not.
+    const from = !assetsFrom ? [] : assetsFrom === this.storePath() && this.open_ ? this.open_.images
+      : (this.files.get(assetsFrom)?.images ?? this.presetImages.get(assetsFrom) ?? []);
     this.files.set(path, { project: p, images: onlyUsed ? from.filter((n) => projectImages(p).includes(n)) : [...from] });
   }
   async bringImages(_from: string, names: string[]) { this.open_!.images = [...new Set([...this.open_!.images, ...names])]; }
@@ -141,7 +144,7 @@ describe("the relay's built-in tool list", () => {
     const expected = relayTools();
     if (process.env.UPDATE_ASSISTANT_TOOLS) writeFileSync(file, expected);
     expect(readFileSync(file, "utf8"), "src-tauri/assistant-tools.json is stale").toBe(expected);
-    expect(JSON.parse(expected).tools).toHaveLength(24);
+    expect(JSON.parse(expected).tools).toHaveLength(25);
   });
 });
 
@@ -322,18 +325,19 @@ describe("assistant tools", () => {
 
   test("save_as copies the project with the images it uses, and opens it", async () => {
     const { call, project, host } = await makeTools();
+    const asCreated = project();
     host.open_!.images = ["kept-for-undo-00000000.png"];
     host.other.add("/work/star.png");
     const name = textOf(await call("import_image", { path: "/work/star.png" })).split("\"")[1];
     expect((await call("update_layer", { layer: 0, type: "image", settings: { image: name } })).isError).toBe(false);
-    const original = project();
     let r = await call("save_as", { path: "/work/Copy.sundayloop" });
     expect(r.isError, textOf(r)).toBe(false);
     expect(textOf(r)).toContain("the copy of Test.sundayloop");
     expect(host.filePath()).toBe("/work/Copy.sundayloop");
     expect(project().name).toBe("Copy");
     expect(host.files.get("/work/Copy.sundayloop")!.images).toEqual([name]);
-    expect(host.files.get("/work/Test.sundayloop")!.project).toBe(original);
+    // The original's file is as it was: its changes went into the copy, unsaved.
+    expect(host.files.get("/work/Test.sundayloop")!.project).toBe(asCreated);
     r = await call("save_as", { path: "/work/Copy.sundayloop" });
     expect(textOf(r)).toContain("already exists");
     r = await call("save_as", { path: "/nowhere/X.sundayloop" });
@@ -342,6 +346,20 @@ describe("assistant tools", () => {
     expect(textOf(r)).toContain("The original is still open");
     expect(host.files.get("/work/Other.sundayloop")!.project.name).toBe("Christmas");
     expect(host.filePath()).toBe("/work/Copy.sundayloop");
+  });
+
+  test("save writes the open project to its file; an untitled one needs save_as", async () => {
+    const { call, project, host } = await makeTools();
+    const asCreated = project();
+    expect((await call("update_layer", { layer: 0, opacity: 0.9 })).isError).toBe(false);
+    // The app doesn't save by itself.
+    expect(host.files.get("/work/Test.sundayloop")!.project).toBe(asCreated);
+    const r = await call("save");
+    expect(r.isError, textOf(r)).toBe(false);
+    expect(textOf(r)).toBe("Saved /work/Test.sundayloop.");
+    expect(host.files.get("/work/Test.sundayloop")!.project).toBe(project());
+    host.open_!.path = null;
+    expect(textOf(await call("save"))).toContain("save_as");
   });
 
   test("get_project shows layers and the plan", async () => {
