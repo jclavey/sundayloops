@@ -28,6 +28,7 @@
     sparkle: "M8 1.5l1.6 4.9 4.9 1.6-4.9 1.6L8 14.5l-1.6-4.9L1.5 8l4.9-1.6z",
     grip: "M6 4h.01 M10 4h.01 M6 8h.01 M10 8h.01 M6 12h.01 M10 12h.01",
     info: "M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M8 7.3v4 M8 4.8h.01",
+    reset: "M3.2 9.5A5 5 0 1 0 4 4.3 M3.5 1.8v2.9h2.9",
     export: "M8 10V1.8 M5 4.5L8 1.5l3 3 M3.5 7.5v6.5h9V7.5",
   };
   export type IconName = keyof typeof paths;

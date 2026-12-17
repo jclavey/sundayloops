@@ -2,6 +2,10 @@
   // The left panel: the whole design (the project's own settings), then the
   // layers, top of the stack first, then the background on its own (there's
   // always one, and it can't move). Drag a row to reorder; right-click for its commands.
+  // Keyboard: the selected row is the list's one Tab stop; ↑ ↓ (Home, End)
+  // select, ⌘↑ ⌘↓ (Ctrl on Windows) move the layer, Delete removes it.
+  import { tick } from "svelte";
+  import { canMove } from "../core/project";
   import { isAdjusted, speedChange } from "../core/solver";
   import ContextMenu from "../ui/ContextMenu.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -60,6 +64,39 @@
     drag = null;
   }
 
+  // MARK: Keyboard
+
+  let panel: HTMLElement;
+  /** Every row's id in the order shown: Whole design (""), the layers top first, the background. */
+  const order = $derived(["", ...rows.map((l) => l.id)]);
+
+  async function focusRow(id: string) {
+    await tick();
+    panel?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+  }
+
+  function keydown(e: KeyboardEvent) {
+    if (!(e.target as Element).closest?.("[data-id]")) return;
+    const i = order.indexOf(editor.selected);
+    const mod = e.metaKey || e.ctrlKey;
+    let next: number | undefined;
+    if (mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      const delta = e.key === "ArrowUp" ? 1 : -1;
+      if (canMove(editor.project, editor.selected, delta)) { editor.move(editor.selected, delta); void focusRow(editor.selected); }
+      return;
+    }
+    if (e.altKey || mod) return;
+    if (e.key === "ArrowUp") next = Math.max(0, i - 1);
+    else if (e.key === "ArrowDown") next = Math.min(order.length - 1, i + 1);
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = order.length - 1;
+    if (next === undefined) return;
+    e.preventDefault();
+    editor.selected = order[next];
+    void focusRow(order[next]);
+  }
+
   /** The row (top first) the insertion line is drawn above, while dragging. */
   const line = $derived(drag?.moved ? layers.length - drag.gap : -1);
 
@@ -77,9 +114,9 @@
   <ContextMenu entries={() => layerEntries(app, l.id)} onopen={() => (editor.selected = l.id)}>
     <div class="row" class:selected class:hidden={!l.isVisible} class:dragging={drag?.moved && drag.id === l.id}
       class:line-above={line === k && !isBg} class:line-below={isBg ? false : line === rows.length - 1 && k === rows.length - 2}
-      data-row={isBg ? undefined : ""} data-id={l.id} role="option" aria-selected={selected} tabindex="-1"
+      data-row={isBg ? undefined : ""} data-id={l.id} role="option" aria-selected={selected} tabindex={selected ? 0 : -1}
       onpointerdown={(e) => pointerdown(e, l.id, isBg)} onpointermove={pointermove} onpointerup={pointerup} onpointercancel={() => (drag = null)}>
-      <button class="icon-btn eye" class:on={l.isVisible} title={l.isVisible ? "Hide" : "Show"}
+      <button class="icon-btn eye" tabindex="-1" class:on={l.isVisible} title={l.isVisible ? "Hide" : "Show"}
         onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
       <div class="text">
         <div class="name">{l.name}</div>
@@ -89,15 +126,16 @@
           <div class="sub adjusted">Speed {pc > 0 ? "+" : ""}{pc.toFixed(0)}% to fit the loop</div>
         {/if}
       </div>
-      <button class="icon-btn lock" class:on={l.isLocked} title={l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"}
+      <button class="icon-btn lock" tabindex="-1" class:on={l.isLocked} title={l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"}
         onclick={() => editor.toggleLocked(l.id)}><Icon name={l.isLocked ? "lock" : "unlock"} size={14} /></button>
     </div>
   </ContextMenu>
 {/snippet}
 
-<div class="panel">
+<!-- svelte-ignore a11y_no_static_element_interactions (the keys are the rows', which are focusable) -->
+<div class="panel" bind:this={panel} onkeydown={keydown}>
   <div class="design">
-    <div class="row" class:selected={editor.selected === ""} data-id="" role="button" aria-pressed={editor.selected === ""} tabindex="-1"
+    <div class="row" class:selected={editor.selected === ""} data-id="" role="button" aria-pressed={editor.selected === ""} tabindex={editor.selected === "" ? 0 : -1}
       onpointerdown={(e) => { if (e.button === 0) editor.selected = ""; }}>
       <span class="design-icon"><Icon name="image" /></span>
       <div class="text">
@@ -139,7 +177,7 @@
   .panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   /* Whole design at the top, the layers between (scrolling), the background at the bottom. */
   .design { padding: 10px 8px; border-bottom: 1px solid var(--line-soft); }
-  .head { padding: 12px 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+  .head { padding: 12px 4px 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
   .list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
   .empty { margin: 0; padding: 2px 4px 4px; }
   .background { padding: 0 8px 10px; border-top: 1px solid var(--line-soft); }
@@ -148,6 +186,8 @@
     background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
   .row:hover:not(.selected) { background: var(--raised); }
   .row.selected { background: var(--select); box-shadow: inset 0 0 0 1px #6f9ac180; }
+  /* The blue ring is faint on the selected row's blue (F39). */
+  .row.selected:focus-visible { outline-color: #fff; }
   .row.hidden .text { opacity: 0.55; }
   .row.dragging { opacity: 0.5; }
   .row.line-below::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -3px; height: 2px; border-radius: 1px; background: var(--blue); }

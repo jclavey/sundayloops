@@ -54,6 +54,7 @@
         </Popover.Root></div>
     {:else}
       <Slider id="layer-opacity" label="Opacity" value={layer.opacity} min={0} max={1} disabled={locked} text={`${Math.round(layer.opacity * 100)}%`}
+        reset={type.defaultOpacity} parse={(s) => { const n = parseFloat(s.replace(",", ".")); return Number.isFinite(n) ? n / 100 : undefined; }}
         input={(v) => editor.setLayer(layer.id, { opacity: v }, "Opacity")} change={() => editor.endEdit()} />
       <div class="labelled"><label for="layer-blend">Blend</label>
         <select id="layer-blend" disabled={locked} value={layer.blendMode}

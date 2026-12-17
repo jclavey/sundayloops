@@ -27,7 +27,7 @@
 
 {#if t.kind === "number"}
   <Slider {id} label={spec.label} value={value as number} min={t.min} max={t.max} step={stepFor(t.format)} {disabled}
-    text={formatValue(t.format, value as number)} input={set} change={done} />
+    text={formatValue(t.format, value as number)} input={set} change={done} reset={spec.default as number} />
 {:else if t.kind === "signedSpeed"}
   {@const v = value as number}
   <Segmented label={spec.label} {disabled} value={v === 0 ? 0 : v > 0 ? 1 : -1}
@@ -35,7 +35,8 @@
     change={(d) => once(d * (v !== 0 ? Math.abs(v) : t.min + (t.max - t.min) / 5))} />
   {#if v !== 0}
     <Slider {id} label={spec.label} value={Math.abs(v)} min={t.min} max={t.max} step={stepFor(t.format)} {disabled}
-      text={formatValue(t.format, Math.abs(v))} input={(x) => set(Math.sign(v) * x)} change={done} />
+      text={formatValue(t.format, Math.abs(v))} input={(x) => set(Math.sign(v) * x)} change={done}
+      reset={(spec.default as number) !== 0 ? Math.abs(spec.default as number) : undefined} />
   {/if}
 {:else if t.kind === "choice"}
   {#if t.choices.length <= 3}

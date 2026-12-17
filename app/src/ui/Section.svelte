@@ -9,6 +9,7 @@
 </section>
 
 <style>
-  section { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
-  h3 { margin: 0; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+  /* A hairline above, and a heading that stands above the labels under it. */
+  section { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 2px; border-top: 1px solid var(--line-soft); }
+  h3 { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--text-2); }
 </style>

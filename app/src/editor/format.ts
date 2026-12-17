@@ -15,6 +15,15 @@ export function gradeText(id: string, fmt: string, v: number): string {
   return `${pc > 0 ? "+" : ""}${pc}%`;
 }
 
+/** A typed grade value, in the units gradeText shows (brightness as a change in light, in %). */
+export function parseGrade(id: string, typed: string): number | undefined {
+  const m = typed.replace(",", ".").replace("−", "-").match(/[-+]?\d*\.?\d+/);
+  if (!m) return undefined;
+  const n = +m[0];
+  if (id !== "brightness") return n;
+  return n <= -100 ? -1e9 : Math.log2(1 + n / 100);   // -100% or less: the darkest (the slider clamps)
+}
+
 /** Slider step: whole numbers for "%.0f" (counts and degrees), otherwise continuous. */
 export function stepFor(fmt: string): number | "any" {
   const m = fmt.match(/%\+?\.(\d+)f/);

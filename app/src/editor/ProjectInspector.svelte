@@ -15,7 +15,7 @@
   import type { AppState } from "./app.svelte";
   import ColorWells from "./ColorWells.svelte";
   import { imageProblem } from "./errors";
-  import { gradeText } from "./format";
+  import { gradeText, parseGrade } from "./format";
 
   let { app }: { app: AppState } = $props();
   const editor = $derived(app.editor);
@@ -72,6 +72,7 @@
 {#snippet grade(id: GradeNumber)}
   {@const s = gradeSettings.find((x) => x.id === id)!}
   <Slider id={`grade-${s.id}`} label={s.label} value={g[s.id]} min={s.min} max={s.max} text={gradeText(s.id, s.format, g[s.id])}
+    reset={neutralGrade[s.id]} parse={(t) => parseGrade(s.id, t)}
     input={(v) => editor.setGrade({ [s.id]: v }, s.label)} change={() => editor.endEdit()} />
 {/snippet}
 
@@ -97,12 +98,9 @@
 
   <Section title="Motion">
     <Slider id="intensity" label="Intensity" value={p.loop.motionIntensity} min={motionIntensityRange.min} max={motionIntensityRange.max}
-      text={`×${p.loop.motionIntensity.toFixed(2)}`} input={(v) => editor.setLoop({ motionIntensity: v }, "Motion Intensity")} change={() => editor.endEdit()} />
-    <div class="note-row">
-      <p class="caption">Scales every layer's speed. Each stays within its own range.</p>
-      <button class="btn small" disabled={p.loop.motionIntensity === 1}
-        onclick={() => editor.perform("Reset Motion Intensity", (q) => ({ ...q, loop: { ...q.loop, motionIntensity: 1 } }))}>Reset</button>
-    </div>
+      text={`×${p.loop.motionIntensity.toFixed(2)}`} reset={1}
+      input={(v) => editor.setLoop({ motionIntensity: v }, "Motion Intensity")} change={() => editor.endEdit()} />
+    <p class="caption">Scales every layer's speed. Each stays within its own range.</p>
   </Section>
 
   <Section title="Grade">
@@ -147,7 +145,7 @@
       <Segmented label="Dim" value={g.textSafe} change={(v) => { editor.endEdit(); editor.setGrade({ textSafe: v }, "Text Safe"); editor.endEdit(); }}
         options={[{ value: "off", label: "Off" }, { value: "centre", label: "Centre" }, { value: "lowerThird", label: "Lower third" }]} /></div>
     {#if g.textSafe !== "off"}
-      <Slider id="text-safe" label="Amount" value={g.textSafeAmount} min={0} max={1} text={g.textSafeAmount.toFixed(2)}
+      <Slider id="text-safe" label="Amount" value={g.textSafeAmount} min={0} max={1} text={g.textSafeAmount.toFixed(2)} reset={neutralGrade.textSafeAmount}
         input={(v) => editor.setGrade({ textSafeAmount: v }, "Text Safe Amount")} change={() => editor.endEdit()} />
     {/if}
     <p class="caption">Darkens where the lyrics go. Turn on Lyrics below the preview to see sample text there.</p>
@@ -159,7 +157,6 @@
   .head { display: flex; flex-direction: column; gap: 0; }
   .title { margin: 0; font-size: 14px; font-weight: 600; line-height: 26px; }
   .buttons { display: flex; gap: 6px; flex-wrap: wrap; }
-  .note-row { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
   .group { display: flex; flex-direction: column; gap: 8px; }
   .group + .group { margin-top: 6px; }
   .colour-row { display: flex; align-items: center; gap: 6px; }
