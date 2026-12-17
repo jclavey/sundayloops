@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Across the top: New from Preset… and the project's name on the left, Randomise (shown in the inspector's column) and Export on the right.
+  // Across the top: the project's name on the left (New from Preset… is in the File menu and on the start screen), Randomise (shown in the inspector's column) and Export on the right.
   import { stem } from "../files/document.svelte";
   import Icon from "../ui/Icon.svelte";
   import type { AppState } from "./app.svelte";
@@ -11,7 +11,6 @@
 </script>
 
 <header class="toolbar">
-  <button class="btn" title="Start a new project from a preset. This one closes: it's saved first, or you're asked about it if it's untitled." onclick={() => (app.showPresets = true)}><Icon name="grid" size={14} /> New from Preset…</button>
   <!-- The file's name (to rename it, File › Save As…); untitled, the name Save As will suggest. -->
   <div class="project-name" title={saved ? "The project's file. To rename it, use File › Save As…" : "Not saved yet. File › Save names the file."}>
     <span class="name">{saved ? fileStem : editor.project.name || "Untitled"}</span>
