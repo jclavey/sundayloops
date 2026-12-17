@@ -62,8 +62,9 @@ export class AppState {
   showFrameRate = $state(stored("showFrameRate", "0") === "1");
   showStats = $state(false);
 
-  // Sample lyrics over the preview: never exported.
-  showLyrics = $state(stored("showSampleLyrics", "0") === "1");
+  // Sample lyrics over the preview: never exported. On unless turned off (lyrics come first: design critique F7);
+  // a new key, since every earlier install stored "off", the old default, whether or not anyone chose it.
+  showLyrics = $state(stored("sampleLyricsOn", "1") === "1");
   lyricsFont = $state(stored("sampleLyricsFont", ""));
 
   // The user's own palettes and presets (refreshed when they change).
@@ -77,7 +78,7 @@ export class AppState {
     this.readability = new ReadabilityCheck(this.editor, () => this.exporter.busy);
     $effect.root(() => {
       $effect(() => { localStorage.setItem("previewHeight", String(this.previewHeight)); });
-      $effect(() => { localStorage.setItem("showSampleLyrics", this.showLyrics ? "1" : "0"); });
+      $effect(() => { localStorage.setItem("sampleLyricsOn", this.showLyrics ? "1" : "0"); });
       $effect(() => { localStorage.setItem("sampleLyricsFont", this.lyricsFont); });
       $effect(() => { localStorage.setItem("showFrameRate", this.showFrameRate ? "1" : "0"); });
     });

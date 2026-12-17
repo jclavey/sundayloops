@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The project's palette, motion intensity, final grade and text-safe dimming (ProjectInspector.swift).
+  // The project's palette, text-safe dimming (next, since lyrics come first), motion intensity and final grade.
   import { isLinked } from "../core/content";
   import { palettes as builtInPalettes, standardPalette } from "../core/declarations";
   import { pickColors } from "../core/color";
@@ -96,6 +96,11 @@
     <p class="caption">{following.length ? `Followed by: ${following.join(", ")}` : "No layer follows the palette. Turn on Palette by a layer's colours to use it."}</p>
   </Section>
 
+  <Section title="Text safe">
+    <TextSafeControls {editor} />
+    <p class="caption">Darkens where the lyrics go, so they read over a busy design. The Lyrics button below the preview shows sample text there.</p>
+  </Section>
+
   <Section title="Motion">
     <Slider id="intensity" label="Intensity" value={p.loop.motionIntensity} min={motionIntensityRange.min} max={motionIntensityRange.max}
       text={`×${p.loop.motionIntensity.toFixed(2)}`} reset={1}
@@ -140,10 +145,6 @@
     </div>
   </Section>
 
-  <Section title="Text safe">
-    <TextSafeControls {editor} />
-    <p class="caption">Darkens where the lyrics go. The Lyrics button below the preview shows sample text there, and has these settings too.</p>
-  </Section>
 </div>
 
 <style>

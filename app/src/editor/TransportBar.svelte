@@ -42,16 +42,22 @@
       oninput={(e) => { app.scrub(+e.currentTarget.value); e.currentTarget.style.setProperty("--fill", `${+e.currentTarget.value * 100}%`); }} />
     <button class="btn" class:on={app.checkSeam} title="Plays the last second and the first second, repeatedly"
       onclick={() => app.setCheckSeam(!app.checkSeam)}>Check seam</button>
-    <Popover.Root>
-      <Popover.Trigger class={["btn", app.showLyrics && "on"]} title="Sample lyrics over the preview, their font, and text-safe dimming. Never exported.">
-        Lyrics<Icon name="chevron-down" size={11} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content class="popover" side="top" align="end" sideOffset={8} collisionPadding={10}>
-          <LyricsPanel {app} />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+    <!-- Lyrics, split: the button shows or hides sample lyrics; the chevron opens their font and text-safe dimming. -->
+    <div class="split">
+      <button class="btn" class:on={app.showLyrics} aria-pressed={app.showLyrics}
+        title={app.showLyrics ? "Hide the sample lyrics (never exported)" : "Show sample lyrics over the preview (never exported)"}
+        onclick={() => (app.showLyrics = !app.showLyrics)}>Lyrics</button>
+      <Popover.Root>
+        <Popover.Trigger class={["btn", "more", app.showLyrics && "on"]} aria-label="Lyrics settings" title="Font and text-safe dimming">
+          <Icon name="chevron-down" size={11} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content class="popover" side="top" align="end" sideOffset={8} collisionPadding={10}>
+            <LyricsPanel {app} />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
     <ReadabilityChip {app} />
     {#if app.showFrameRate}<StatsChip {app} {stats} />{/if}
     <LoopLength {app} />
@@ -63,4 +69,8 @@
   .row { display: flex; align-items: center; gap: 12px; }
   .play { width: 34px; padding: 0; }
   .scrub { flex: 1; }
+  /* Two buttons joined, with a hairline between. */
+  .split { display: flex; }
+  .split > :global(.btn:first-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .split > :global(.btn.more) { width: 24px; padding: 0; margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 </style>
