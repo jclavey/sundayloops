@@ -17,10 +17,6 @@
   <div class="scroll">
     {#if app.showRandomise}
       <div class="randomise">
-        <div class="head">
-          <h2>Randomise</h2>
-          <button class="btn small" onclick={() => (app.showRandomise = false)}>Done</button>
-        </div>
         <RandomisePanel {app} />
       </div>
     {:else if app.editor.layer}
@@ -35,6 +31,4 @@
   .panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .scroll { flex: 1; min-height: 0; overflow-y: auto; }
   .randomise { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .head { display: flex; align-items: center; justify-content: space-between; }
-  h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 26px; }
 </style>

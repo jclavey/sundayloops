@@ -13,7 +13,7 @@
   const state = $derived(app.randomise ??= new RandomiseState(app.editor));
   const layer = $derived(app.editor.layer);
 
-  onMount(() => { if (state.stale) state.start(); });
+  onMount(() => { state.markOpened(); if (state.stale) state.start(); });
   onDestroy(() => state.stop());
 
   const found = $derived(state.kept);
@@ -28,6 +28,14 @@
 </script>
 
 <div class="randomise">
+  <div class="head">
+    <h2>Randomise</h2>
+    <span class="buttons">
+      <button class="btn small" disabled={!state.canReset} title="Back to the design as it was when you opened Randomise"
+        onclick={() => state.reset()}>Reset</button>
+      <button class="btn small" onclick={() => (app.showRandomise = false)}>Done</button>
+    </span>
+  </div>
   <div class="top">
     <div class="strength"><Segmented label="Strength" value={state.strength} change={(s) => { state.strength = s; state.start(); }}
       options={strengths.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))} /></div>
@@ -63,6 +71,9 @@
 <style>
   /* In the inspector's column (F7), so the preview stays in view. */
   .randomise { display: flex; flex-direction: column; gap: 12px; }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  .buttons { display: flex; gap: 6px; }
+  h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 26px; }
   .top { display: flex; flex-direction: column; gap: 8px; }
   .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .cell { padding: 0; border: none; background: none; border-radius: 6px; }

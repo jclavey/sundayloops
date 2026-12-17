@@ -29,6 +29,8 @@ export class RandomiseState {
   base: Project | null = null;
   /** The variation applied from this grid, so picking another replaces it in one undo step. */
   applied = $state.raw<Project | null>(null);
+  /** The project as it was when the pane opened, for Reset. */
+  opened = $state.raw<Project | null>(null);
   private generation = 0;
 
   constructor(private editor: Editor) {}
@@ -69,6 +71,19 @@ export class RandomiseState {
 
   stop() { this.generation++; this.busy = false; }
 
+  /** The pane opened: Reset goes back to this. */
+  markOpened() { this.opened = this.editor.project; }
+
+  /** Whether the design has changed since the pane opened. */
+  get canReset() { return this.opened !== null && this.editor.project !== this.opened; }
+
+  /** Back to the design as it was when the pane opened (one undo step); the grid stays. */
+  reset() {
+    if (!this.canReset) return;
+    this.editor.replaceProject(this.opened!, "Reset Randomise");
+    this.applied = null;
+  }
+
   /** Whether the grid was made from something other than what's open (and wasn't picked from it). */
   get stale() {
     const p = this.editor.project;
@@ -79,7 +94,8 @@ export class RandomiseState {
     const editor = this.editor;
     if (!this.base) return;
     if (this.applied && editor.project === this.applied) editor.undo();
-    if (editor.project !== this.base && encodeProject(editor.project) !== encodeProject(this.base)) {
+    // Reset (back to how it was when the pane opened) counts as unchanged too: picking replaces it as any pick does.
+    if (editor.project !== this.base && editor.project !== this.opened && encodeProject(editor.project) !== encodeProject(this.base)) {
       // Changed since the grid was made: make a new one from the project as it is.
       this.start();
       return;
