@@ -1,5 +1,5 @@
 // The native menu bar in Tauri (SundayLoopsApp's commands): the app menu,
-// File, Edit and Layer. Undo and Redo are the editor's own, with names
+// File, Edit, View, Layer and Help. Undo and Redo are the editor's own, with names
 // ("Undo Density"); Cut, Copy, Paste and Select All are the system's, for
 // text fields. Names and enabled states follow the window's state.
 
@@ -56,6 +56,18 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     await PredefinedMenuItem.new({ item: "SelectAll" }),
   ] });
 
+  // View: the preview's size (the export is unaffected). Sharper costs speed on a slow GPU.
+  const sizes: [number, string][] = [[360, "Fastest (360p)"], [540, "Standard (540p)"], [720, "Sharp (720p)"], [1080, "Sharpest (1080p)"]];
+  const sizeItems: CheckMenuItemT[] = [];
+  for (const [h, text] of sizes) {
+    sizeItems.push(await CheckMenuItem.new({ text, checked: app.previewHeight === h, action: () => {
+      app.previewHeight = h;
+      // Clicking the checked one unchecks it natively: put the marks right whatever changed.
+      sizes.forEach(([s], i) => void sizeItems[i].setChecked(s === h));
+    } }));
+  }
+  const view = await Submenu.new({ text: "View", items: [await Submenu.new({ text: "Preview Size", items: sizeItems })] });
+
   // Layer
   const addItems: (MenuItemT | Awaited<ReturnType<typeof sep>>)[] = [];
   for (const c of categories) {
@@ -111,7 +123,7 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     return Submenu.new({ text: "Graphics", items });
   }
 
-  const menu = await Menu.new({ items: [...(isMac ? [app_] : []), file, edit, layer, help] });
+  const menu = await Menu.new({ items: [...(isMac ? [app_] : []), file, edit, view, layer, help] });
   await menu.setAsAppMenu();
 
   // A submenu's items, replaced.
@@ -140,6 +152,8 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
       void lock.setEnabled(on && !!l); void lock.setText(l?.isLocked ? "Unlock Layer" : "Lock Layer");
       void saveLayer.setEnabled(on && i > 0 && !!app.presets);
     });
+    // View › Preview Size follows the setting.
+    $effect(() => { const h = app.previewHeight; sizes.forEach(([s], i) => void sizeItems[i].setChecked(s === h)); });
     // Help › Debug follows the window (the menu item toggles it too).
     $effect(() => { const on = app.showFrameRate; void frameRate.setChecked(on); });
     $effect(() => { void figures.setEnabled(doc.hasSession); });

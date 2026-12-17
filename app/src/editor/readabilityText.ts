@@ -27,6 +27,6 @@ export function readabilityStatus(r: ComfortResult): ReadabilityStatus {
   if (bright && flash) return { ok: false, label: "Too bright, and flashes", hint: `${brightHint(r)}\n\n${flashHint}` };
   if (bright) return { ok: false, label: "Too bright for lyrics", hint: brightHint(r) };
   if (flash) return { ok: false, label: "Flashes too fast", hint: flashHint };
-  return { ok: true, label: "Readable behind lyrics",
+  return { ok: true, label: "Readable",
     hint: "Its brightest moment stays dark enough for white lyrics, and nothing flashes. Checked over the whole loop after each change." };
 }

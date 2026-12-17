@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Below the preview: play, scrub and the preview's own options, then the
-  // loop's length and size (what the export will be).
+  // Below the preview, in one row: play and scrub, Check seam, Lyrics, the
+  // readability chip, and the loop's length and size (what the export will
+  // be; its settings in a popover). The preview's size is in View.
   import { onMount } from "svelte";
   import Icon from "../ui/Icon.svelte";
   import { Popover } from "bits-ui";
@@ -52,22 +53,14 @@
       </Popover.Portal>
     </Popover.Root>
     <ReadabilityChip {app} />
-    <select aria-label="Preview size" title="The preview's size (export is unaffected)" value={String(app.previewHeight)}
-      onchange={(e) => (app.previewHeight = +e.currentTarget.value)}>
-      {#each [360, 540, 720, 1080] as h (h)}<option value={String(h)}>{h}p</option>{/each}
-    </select>
-  </div>
-  <div class="row second">
     {#if app.showFrameRate}<StatsChip {app} {stats} />{/if}
-    <span class="spacer"></span>
     <LoopLength {app} />
   </div>
 </div>
 
 <style>
-  .transport { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: var(--panel); border-top: 1px solid #0006; }
+  .transport { position: relative; display: flex; flex-direction: column; padding: 8px 14px; background: var(--panel); border-top: 1px solid #0006; }
   .row { display: flex; align-items: center; gap: 12px; }
   .play { width: 34px; padding: 0; }
   .scrub { flex: 1; }
-  .spacer { flex: 1; }
 </style>
