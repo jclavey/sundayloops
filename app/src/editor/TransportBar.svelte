@@ -3,10 +3,10 @@
   // loop's length and size (what the export will be).
   import { onMount } from "svelte";
   import Icon from "../ui/Icon.svelte";
-  import Menu from "../ui/Menu.svelte";
+  import { Popover } from "bits-ui";
   import type { PreviewStats } from "../render/preview";
   import type { AppState } from "./app.svelte";
-  import { fontEntries } from "./lyricsFonts";
+  import LyricsPanel from "./LyricsPanel.svelte";
   import LoopLength from "./LoopLength.svelte";
   import ReadabilityChip from "./ReadabilityChip.svelte";
   import StatsChip from "./StatsChip.svelte";
@@ -41,12 +41,16 @@
       oninput={(e) => { app.scrub(+e.currentTarget.value); e.currentTarget.style.setProperty("--fill", `${+e.currentTarget.value * 100}%`); }} />
     <button class="btn" class:on={app.checkSeam} title="Plays the last second and the first second, repeatedly"
       onclick={() => app.setCheckSeam(!app.checkSeam)}>Check seam</button>
-    <button class="btn" class:on={app.showLyrics} title="Sample lyrics over the preview, where the text-safe area is. Never exported."
-      onclick={() => (app.showLyrics = !app.showLyrics)}>Lyrics</button>
-    {#if app.showLyrics}
-      <Menu class="btn" entries={() => fontEntries(app)} align="end" side="top"
-        title={`The sample lyrics' font: ${app.lyricsFont || "System"}. Pick the one your lyrics slides use.`}><Icon name="text" size={14} /></Menu>
-    {/if}
+    <Popover.Root>
+      <Popover.Trigger class={["btn", app.showLyrics && "on"]} title="Sample lyrics over the preview, their font, and text-safe dimming. Never exported.">
+        Lyrics<Icon name="chevron-down" size={11} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content class="popover" side="top" align="end" sideOffset={8} collisionPadding={10}>
+          <LyricsPanel {app} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
     <ReadabilityChip {app} />
     <select aria-label="Preview size" title="The preview's size (export is unaffected)" value={String(app.previewHeight)}
       onchange={(e) => (app.previewHeight = +e.currentTarget.value)}>

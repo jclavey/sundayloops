@@ -9,11 +9,11 @@
   import { separator, type MenuEntry } from "../ui/menu";
   import Menu from "../ui/Menu.svelte";
   import Section from "../ui/Section.svelte";
-  import Segmented from "../ui/Segmented.svelte";
   import Slider from "../ui/Slider.svelte";
   import Switch from "../ui/Switch.svelte";
   import type { AppState } from "./app.svelte";
   import ColorWells from "./ColorWells.svelte";
+  import TextSafeControls from "./TextSafeControls.svelte";
   import { imageProblem } from "./errors";
   import { gradeText, parseGrade } from "./format";
 
@@ -141,14 +141,8 @@
   </Section>
 
   <Section title="Text safe">
-    <div class="labelled"><span>Dim</span>
-      <Segmented label="Dim" value={g.textSafe} change={(v) => { editor.endEdit(); editor.setGrade({ textSafe: v }, "Text Safe"); editor.endEdit(); }}
-        options={[{ value: "off", label: "Off" }, { value: "centre", label: "Centre" }, { value: "lowerThird", label: "Lower third" }]} /></div>
-    {#if g.textSafe !== "off"}
-      <Slider id="text-safe" label="Amount" value={g.textSafeAmount} min={0} max={1} text={g.textSafeAmount.toFixed(2)} reset={neutralGrade.textSafeAmount}
-        input={(v) => editor.setGrade({ textSafeAmount: v }, "Text Safe Amount")} change={() => editor.endEdit()} />
-    {/if}
-    <p class="caption">Darkens where the lyrics go. Turn on Lyrics below the preview to see sample text there.</p>
+    <TextSafeControls {editor} />
+    <p class="caption">Darkens where the lyrics go. The Lyrics button below the preview shows sample text there, and has these settings too.</p>
   </Section>
 </div>
 
@@ -161,6 +155,5 @@
   .group + .group { margin-top: 6px; }
   .colour-row { display: flex; align-items: center; gap: 6px; }
   .colour-row > span:first-child { flex: 1; }
-  .labelled { display: flex; flex-direction: column; gap: 4px; }
   p { margin: 0; }
 </style>

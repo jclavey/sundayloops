@@ -312,5 +312,5 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 - Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.
 - Light, glows and particles usually look best on **Screen** or **Add**.
 - **Glow** (under Whole design, in the grade) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
-- Turn on **Lyrics** under the preview to see sample text over the design while you work (it's never exported).
+- **Lyrics** under the preview shows sample text over the design while you work (it's never exported), in your slides' font, with the text-safe dimming beside it.
 - **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.
