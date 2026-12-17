@@ -7,20 +7,22 @@ export function formatValue(fmt: string, v: number): string {
   }).replace("%%", "%");
 }
 
-/** A grade setting as the inspector shows it. Brightness is stored in stops
- *  (the grade multiplies the light by 2^stops), shown as a change in light: −1 is −50%, +1 is +100%. */
+/** A grade setting as the inspector shows it: every one as a percentage, like Opacity.
+ *  Brightness is stored in stops (the grade multiplies the light by 2^stops), shown as a
+ *  change in light: −1 is −50%, +1 is +100%. The rest are stored from 0 to 1 (or −1 to 1)
+ *  and shown ×100, signed where the declared format is ("%+.2f"). */
 export function gradeText(id: string, fmt: string, v: number): string {
-  if (id !== "brightness") return formatValue(fmt, v);
-  const pc = Math.round((2 ** v - 1) * 100);
-  return `${pc > 0 ? "+" : ""}${pc}%`;
+  const pc = Math.round(id === "brightness" ? (2 ** v - 1) * 100 : v * 100);
+  const signed = id === "brightness" || fmt.includes("%+");
+  return `${signed && pc > 0 ? "+" : ""}${pc === 0 ? 0 : pc}%`;
 }
 
-/** A typed grade value, in the units gradeText shows (brightness as a change in light, in %). */
+/** A typed grade value, in the units gradeText shows (percentages). */
 export function parseGrade(id: string, typed: string): number | undefined {
   const m = typed.replace(",", ".").replace("−", "-").match(/[-+]?\d*\.?\d+/);
   if (!m) return undefined;
   const n = +m[0];
-  if (id !== "brightness") return n;
+  if (id !== "brightness") return n / 100;
   return n <= -100 ? -1e9 : Math.log2(1 + n / 100);   // -100% or less: the darkest (the slider clamps)
 }
 

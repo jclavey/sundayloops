@@ -46,7 +46,7 @@ export class Updates {
     try {
       await invoke("update_install");
     } catch (e) {
-      this.problem = updateProblem(e, true, { label: "Try Again", run: () => void this.install(doc) });
+      this.problem = updateProblem(e, true, { label: "Try again", run: () => void this.install(doc) });
     } finally {
       this.installing = false;
     }

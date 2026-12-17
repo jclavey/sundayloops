@@ -13,8 +13,9 @@
   import type { Editor } from "./editor.svelte";
   import { formatValue, stepFor } from "./format";
 
-  let { editor, layer, spec, disabled = false, chooseImage }: {
-    editor: Editor; layer: Layer; spec: ParamSpec; disabled?: boolean; chooseImage?: () => Promise<string | undefined>;
+  // `bare`: the section's heading already names this setting ("Colours" under Colours), so its label isn't repeated.
+  let { editor, layer, spec, disabled = false, chooseImage, bare = false }: {
+    editor: Editor; layer: Layer; spec: ParamSpec; disabled?: boolean; chooseImage?: () => Promise<string | undefined>; bare?: boolean;
   } = $props();
 
   const value = $derived(layer.content.params[spec.id]);
@@ -54,7 +55,7 @@
   {@const linked = isLinked(layer.content, spec.id)}
   {@const cs = contentColors(layer.content, spec.id, [...editor.project.palette])}
   <div class="colour-head">
-    <span>{spec.label}</span>
+    <span>{bare ? "" : spec.label}</span>
     <span class="caption">Palette</span>
     <Switch label="Follow the palette" checked={linked} {disabled} change={(on) => editor.linkColors(layer.id, spec.id, on)}
       title="Follow the project palette. Turn off to choose this layer's own colours." />
@@ -73,7 +74,7 @@
   {@const name = image(layer.content, spec.id)}
   {@const others = editor.assetNames.filter((a) => a !== name)}
   <div class="image-head">
-    <span>{spec.label}</span>
+    {#if bare && name}<span class="caption file" title={name}>{displayName(name)}</span>{:else if !bare}<span>{spec.label}</span>{/if}
     <span class="spacer"></span>
     {#if name}<button class="btn small" {disabled} onclick={() => once("")}>Clear</button>{/if}
     {#if others.length}
@@ -85,7 +86,7 @@
     {/if}
   </div>
   {#if name}
-    <div class="caption file" title={name}>{displayName(name)}</div>
+    {#if !bare}<div class="caption file below" title={name}>{displayName(name)}</div>{/if}
     {#if !editor.assetNames.includes(name)}<div class="caption warn-text">Missing from this project's assets.</div>{/if}
   {:else}
     <div class="caption">No image chosen. You can also drop one on the window.</div>
@@ -101,5 +102,6 @@
   .swatch { width: 34px; height: 20px; padding: 0; border: none; border-radius: 4px; box-shadow: 0 0 0 1px #ffffff33 inset; }
   .swatch:hover { box-shadow: 0 0 0 1px #ffffff33 inset, 0 0 0 2px var(--blue); }
   .spacer { flex: 1; }
-  .file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -4px; }
+  .file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .file.below { margin-top: -4px; }
 </style>

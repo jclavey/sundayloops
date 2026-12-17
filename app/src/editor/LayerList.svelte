@@ -120,7 +120,8 @@
         onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
       <div class="text">
         <div class="name">{l.name}</div>
-        <div class="sub">{l.content.type.name}</div>
+        <!-- The type, unless the name already says it ("Snow", not "Snow / Snow"). -->
+        {#if l.name.trim() !== l.content.type.name}<div class="sub">{l.content.type.name}</div>{/if}
         {#if adjusted}
           {@const pc = speedChange(editor.plan, l.id) * 100}
           <div class="sub adjusted">Speed {pc > 0 ? "+" : ""}{pc.toFixed(0)}% to fit the loop</div>
@@ -202,8 +203,10 @@
   .selected .design-icon { color: #fff; }
   .eye.on { color: var(--blue); }
   .selected .eye.on { color: #fff; }
-  .lock { color: #ffffff40; }
-  .lock.on { color: var(--light-gold); }
+  /* Quieter than the eye, but a control: at least 3:1 on the row (F38). */
+  .lock { color: #ffffff73; }
+  .selected .lock { color: #ffffff99; }
+  .lock.on, .selected .lock.on { color: var(--light-gold); }
   .foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line-soft); }
   .spacer { flex: 1; }
 </style>

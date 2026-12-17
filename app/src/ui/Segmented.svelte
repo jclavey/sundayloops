@@ -14,8 +14,9 @@
 
 <style>
   .seg { display: flex; padding: 2px; gap: 2px; border-radius: 7px; background: #15171a; border: 1px solid var(--line-soft); min-width: 0; }
-  button { flex: 1 1 0; min-width: 0; height: 22px; padding: 0 0.3rem; border: none; border-radius: 5px; background: none; color: var(--text-2);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Equal widths when they fit; a longer label ("Anticlockwise") takes the room it needs rather than being cut short. */
+  button { flex: 1 1 0; min-width: max-content; height: 22px; padding: 0 0.45rem; border: none; border-radius: 5px; background: none; color: var(--text-2);
+    white-space: nowrap; }
   button:hover:not(:disabled):not(.on) { background: #ffffff0d; color: var(--text); }
   button.on { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px #0007, 0 0 0 1px #ffffff14 inset; }
   button:disabled { opacity: 0.45; }

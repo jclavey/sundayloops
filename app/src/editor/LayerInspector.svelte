@@ -52,7 +52,7 @@
 <div class="inspector">
   <input class="name" aria-label="Layer name" value={layer.name} disabled={locked}
     oninput={(e) => editor.setLayer(layer.id, { name: e.currentTarget.value }, "Rename Layer")} onchange={() => editor.endEdit()} />
-  <div class="caption type">{type.name}</div>
+  {#if layer.name.trim() !== type.name}<div class="caption type">{type.name}</div>{/if}
   {#if locked}
     <div class="caption locked"><Icon name="lock" size={12} /> Locked. Unlock it in the layer list to edit.</div>
   {/if}
@@ -94,7 +94,8 @@
     {#if specs.length}
       <Section title={heading(g)} info={isMotion(g) ? motionInfo : undefined}>
         {#each basic as spec (spec.id)}
-          <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
+          <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined}
+            bare={specs.length === 1 && spec.label === heading(g) && (spec.type.kind === "colors" || spec.type.kind === "image")} />
         {/each}
         {#if dragHint(g)}<p class="caption">{dragHint(g)}</p>{/if}
         {#if extra.length}
@@ -116,10 +117,11 @@
 <style>
   :global(.type-btn) { justify-content: space-between; width: 100%; box-sizing: border-box; }
   .inspector { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
-  .name { font-size: 14px; font-weight: 600; background: none; border-color: transparent; padding: 0 4px; margin: 0 -4px -12px; }
+  .name { font-size: 14px; font-weight: 600; background: none; border-color: transparent; padding: 0 4px; margin: 0 -4px; }
   .name:hover:not(:disabled) { border-color: var(--line); }
   .name:disabled { color: var(--text); }
-  .type { margin-top: 0; }
+  /* Tucked under the name (the column's gap is for sections). */
+  .type { margin-top: -12px; }
   .more { align-self: flex-start; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; margin-left: -2px;
     border: none; border-radius: 4px; background: none; color: var(--text-2); font: inherit; font-size: 12px; }
   .more:hover { color: var(--text); background: #ffffff0d; }

@@ -283,7 +283,7 @@ export class Document {
     } catch (e) {
       this.error = openProblem(baseName(path), e, {
         checkForUpdates: this.checkForUpdates && { label: "Check for Updates", run: this.checkForUpdates },
-        tryAgain: { label: "Try Again", run: () => void this.open(path) } });
+        tryAgain: { label: "Try again", run: () => void this.open(path) } });
       if (!isJSON) await this.refreshRecent();
     }
   }

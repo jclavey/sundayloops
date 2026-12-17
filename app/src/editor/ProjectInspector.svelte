@@ -90,8 +90,8 @@
       <Menu entries={randomEntries} class="btn small">Random</Menu>
     </div>
     <div class="buttons">
-      {#if app.doc}<button class="btn small" onclick={fromImage}>From Image…</button>{/if}
-      {#if app.palettes}<button class="btn small" title="Save these colours under a name, to use again from Palettes" onclick={() => app.savePalette()}>Save Palette…</button>{/if}
+      {#if app.doc}<button class="btn small" onclick={fromImage}>From image…</button>{/if}
+      {#if app.palettes}<button class="btn small" title="Save these colours under a name, to use again from Palettes" onclick={() => app.savePalette()}>Save palette…</button>{/if}
     </div>
     <p class="caption">{following.length ? `Followed by: ${following.join(", ")}` : "No layer follows the palette. Turn on Palette by a layer's colours to use it."}</p>
   </Section>
@@ -136,7 +136,7 @@
     <div>
       <!-- Text-safe dimming has its own section, so it's kept. -->
       <button class="btn small" disabled={gradeIsNeutral} title="Brightness, contrast, saturation, tint, vignette and glow back to no change"
-        onclick={() => editor.perform("Reset Grade", (q) => ({ ...q, grade: { ...neutralGrade, textSafe: q.grade.textSafe, textSafeAmount: q.grade.textSafeAmount } }))}>Reset Grade</button>
+        onclick={() => editor.perform("Reset Grade", (q) => ({ ...q, grade: { ...neutralGrade, textSafe: q.grade.textSafe, textSafeAmount: q.grade.textSafeAmount } }))}>Reset grade</button>
     </div>
   </Section>
 

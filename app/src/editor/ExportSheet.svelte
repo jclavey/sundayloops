@@ -97,8 +97,9 @@
         {#each qualities as q (q.value)}<option value={q.value}>{q.label}</option>{/each}
       </select>
       <span class="label">Result</span>
-      <span class="muted">H.264 mp4, {plan.duration.toFixed(1)}s ({plan.frameCount} frames),
-        {isWindows ? "constant quality" : `${(bitrate(e) / 1e6).toFixed(0)} Mbps`}, {sizeText(estimatedBytes(e, plan.duration))}</span>
+      <!-- Plain words (F36); the encoder's terms are in the tooltip, for the tech lead. -->
+      <span class="muted" title={`H.264 mp4, ${plan.frameCount} frames, ${isWindows ? "constant quality" : `${(bitrate(e) / 1e6).toFixed(0)} Mbps`}`}>
+        A {seconds(plan.duration)} s seamless loop (MP4), {sizeText(estimatedBytes(e, plan.duration))}</span>
       {#if hiddenLine}<span></span><span class="muted hidden-line">{hiddenLine}</span>{/if}
     </div>
 
@@ -131,7 +132,7 @@
       {:else if ex.finished}
         {@const f = ex.finished}
         <button class="btn" onclick={() => (app.showExport = false)}>Done</button>
-        <button class="btn" onclick={exportNow}>Export Again…</button>
+        <button class="btn" onclick={exportNow}>Export again…</button>
         <button class="btn primary" onclick={() => reveal(f.path)}>{isWindows ? "Show in Explorer" : "Show in Finder"}</button>
       {:else}
         <!-- Done, not Cancel: the settings above are kept (each change is an undo step). -->
