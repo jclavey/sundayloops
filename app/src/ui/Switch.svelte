@@ -7,7 +7,7 @@
   onclick={() => change(!checked)}><span></span></button>
 
 <style>
-  .switch { width: 28px; height: 16px; padding: 0; border-radius: 8px; border: none; background: #4a4f56; position: relative; flex: none; transition: background 0.15s; }
+  .switch { width: 28px; height: 16px; padding: 0; border-radius: 8px; border: none; background: var(--track); position: relative; flex: none; transition: background 0.15s; }
   .switch.on { background: var(--blue); }
   .switch span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px #0006; }
   .switch.on span { transform: translateX(12px); }

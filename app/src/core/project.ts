@@ -94,6 +94,16 @@ export function newLayer(type: LayerType, opts: { name?: string; seed?: number; 
   };
 }
 
+/**
+ * The frame rate a project someone starts exports at: smooth enough behind
+ * lyrics, and about 40% smaller than 60 (37 MB against 63 for 20 s at High). `newProject` keeps 60 because the
+ * check scenes (and their frozen references) are built with it; the places
+ * people start projects use `startingProject`. Saved projects keep theirs.
+ */
+export const startingFps = 30;
+/** `p` as a project someone has just started: exporting at `startingFps`. */
+export const startingProject = (p: Project): Project => ({ ...p, export: { ...p.export, fps: startingFps } });
+
 export function newProject(name: string, layers: Layer[]): Project {
   return {
     version: currentVersion, name, layers,

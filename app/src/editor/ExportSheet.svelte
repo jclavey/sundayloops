@@ -1,7 +1,7 @@
 <script lang="ts">
   // Export: the settings, then the file, checked after it's written (ExportSheet).
   // The result is one plain sentence; the check's measures are under Details.
-  import { bitrate, exportFileName, frameRates, resolutionSize, type ExportSettings, type Quality, type Resolution } from "../core/project";
+  import { bitrate, exportFileName, frameRates, resolutionSize, startingFps, type ExportSettings, type Quality, type Resolution } from "../core/project";
   import { summary } from "../export/verify";
   import { baseName } from "../files/document.svelte";
   import Dialog from "../ui/Dialog.svelte";
@@ -39,6 +39,15 @@
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("reveal_file", { path }).catch((err) => (app.error = `Couldn't show the file: ${err}`));
   }
+
+  /** Each frame rate with what it would make, so the size is the reason to choose. */
+  const fpsLabel = (f: number) => `${f} fps${f === startingFps ? " (recommended)" : ""}, ${sizeText(estimatedBytes({ ...e, fps: f }, plan.duration))}`;
+
+  /** Hidden layers are left out of the export (as in the preview): said, so it's never a surprise. */
+  const hidden = $derived(editor.project.layers.filter((l) => !l.isVisible).map((l) => l.name));
+  // Names after a colon, not in brackets: a layer's own name can have brackets ("Sprites (tinted)").
+  const hiddenLine = $derived(hidden.length === 1 ? `1 hidden layer isn't included: ${hidden[0]}.`
+    : hidden.length > 1 ? `${hidden.length} hidden layers aren't included: ${hidden.join(", ")}.` : "");
 
   let showDetails = $state(false);
   const seconds = (s: number) => (Math.abs(s - Math.round(s)) < 0.05 ? s.toFixed(0) : s.toFixed(1));
@@ -82,7 +91,7 @@
       </select>
       <label for="exp-fps">Frame rate</label>
       <select id="exp-fps" disabled={busy} value={String(e.fps)} onchange={(ev) => set({ fps: +ev.currentTarget.value }, "Frame Rate")}>
-        {#each frameRates as f (f)}<option value={String(f)}>{f} fps</option>{/each}
+        {#each frameRates as f (f)}<option value={String(f)}>{fpsLabel(f)}</option>{/each}
       </select>
       <label for="exp-q">Quality</label>
       <select id="exp-q" disabled={busy} value={e.quality} onchange={(ev) => set({ quality: ev.currentTarget.value as Quality }, "Quality")}>
@@ -91,6 +100,7 @@
       <span class="label">Result</span>
       <span class="muted">H.264 mp4, {plan.duration.toFixed(1)}s ({plan.frameCount} frames),
         {isWindows ? "constant quality" : `${(bitrate(e) / 1e6).toFixed(0)} Mbps`}, {sizeText(estimatedBytes(e, plan.duration))}</span>
+      {#if hiddenLine}<span></span><span class="muted hidden-line">{hiddenLine}</span>{/if}
     </div>
 
     {#if ex.running}
@@ -119,11 +129,12 @@
         <button class="btn" onclick={() => ex.cancel()}>Cancel</button>
       {:else if ex.finished}
         {@const f = ex.finished}
-        <button class="btn" onclick={() => (app.showExport = false)}>Close</button>
+        <button class="btn" onclick={() => (app.showExport = false)}>Done</button>
         <button class="btn" onclick={exportNow}>Export Again…</button>
         <button class="btn primary" onclick={() => reveal(f.path)}>{isWindows ? "Show in Explorer" : "Show in Finder"}</button>
       {:else}
-        <button class="btn" onclick={() => (app.showExport = false)}>Close</button>
+        <!-- Done, not Cancel: the settings above are kept (each change is an undo step). -->
+        <button class="btn" onclick={() => (app.showExport = false)}>Done</button>
         <button class="btn primary" onclick={exportNow}>Export…</button>
       {/if}
     </div>
@@ -135,6 +146,7 @@
   .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
   .form label, .form .label { text-align: right; }
   .form select { justify-self: start; }
+  .hidden-line { margin-top: -4px; }
   .status { display: flex; flex-direction: column; gap: 4px; }
   .outcome { font-weight: 600; }
   .file { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }

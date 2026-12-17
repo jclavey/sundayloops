@@ -385,7 +385,7 @@ describe("assistant tools", () => {
     expect(textOf(r)).toMatch(/^Filmstrip of the whole project: 4 frames/);
     expect(textOf(r)).toContain("Layer 1 (Snow, snow):");
     r = await call("check");
-    expect(textOf(r)).toMatch(/^All checks pass\.\nLoop: 20\.00s, 1200 frames at 60 fps\./);
+    expect(textOf(r)).toMatch(/^All checks pass\.\nLoop: 20\.00s, 600 frames at 30 fps\./);
     expect(textOf(r)).toContain("Layer 1 (Snow): loops, smooth at the join (step 1.00× the usual)");
   });
 
@@ -393,13 +393,13 @@ describe("assistant tools", () => {
     const { call, host, project } = await makeTools();
     let r = await call("export", {});
     expect(r.isError, textOf(r)).toBe(false);
-    expect(host.exported[0].path).toBe("/work/Test 1080p60 20s.mp4");
+    expect(host.exported[0].path).toBe("/work/Test 1080p30 20s.mp4");
     expect(textOf(r)).toContain("The file checks pass.");
     r = await call("export", { preview: true });
     expect(host.exported[1].path).toBe("/work/Test preview 20s.mp4");
     expect(host.exported[1].project.export).toEqual({ resolution: "p540", fps: 30, quality: "standard" });
     expect(project().export.resolution).toBe("p1080");
-    host.other.add("/work/Test 1080p60 20s.mp4");
+    host.other.add("/work/Test 1080p30 20s.mp4");
     expect(textOf(await call("export", {}))).toContain("set overwrite to true");
     expect(textOf(await call("export", { path: "/work/a.mov" }))).toContain(".mp4");
   });
@@ -534,6 +534,7 @@ describe("palettes, presets and randomise", () => {
     expect(p.name).toBe("A");
     expect(p.layers.map((l) => l.content.type.id)).toEqual(["gradient", "bokeh", "dust"]);
     expect(p.palette).toEqual(palettes.find((x) => x.id === "midnight-gold")!.colors);
+    expect(p.export.fps, "a built-in preset starts at 30 fps").toBe(30);
     r = await call("create_project", { path: "/work/B.sundayloop", preset: "neon" });
     expect(r.isError && textOf(r).includes("golden-bokeh")).toBe(true);
     r = await call("create_project", { path: "/work/B.sundayloop", preset: "golden-bokeh", background: "mesh" });
@@ -546,6 +547,7 @@ describe("palettes, presets and randomise", () => {
     expect((await call("save_preset", { name: "Soft lights", layer: "Bokeh" })).isError).toBe(false);
     expect(textOf(await call("save_preset", { name: "Soft lights", layer: "Bokeh" }))).toContain("replace");
     expect((await call("save_preset", { name: "x", layer: 0 })).isError).toBe(true);
+    expect((await call("set_export", { fps: 50 })).isError).toBe(false);
     expect((await call("save_preset", { name: "My bokeh" })).isError).toBe(false);
     const yours = jsonOf(await call("list_presets")).yours.map((x: { id: string }) => x.id);
     expect(yours.sort()).toEqual(["user/layer/Soft lights", "user/project/My bokeh"]);
@@ -553,6 +555,7 @@ describe("palettes, presets and randomise", () => {
     r = await call("create_project", { path: "/work/C.sundayloop", preset: "user/project/My bokeh" });
     expect(r.isError, textOf(r)).toBe(false);
     expect(host.project().layers.map((l) => l.content.params)).toEqual(p.layers.map((l) => l.content.params));
+    expect(host.project().export.fps, "your own preset keeps its frame rate").toBe(50);
     r = await call("add_layer", { preset: "user/layer/Soft lights", opacity: 0.3 });
     expect(r.isError, textOf(r)).toBe(false);
     p = host.project();

@@ -64,7 +64,7 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     for (const t of types) addItems.push(await item(t.name, () => editor.add(t.id)));
   }
   const add = await Submenu.new({ text: "Add", items: addItems });
-  const layerPresets = await Submenu.new({ text: "Add Your Layer Preset", items: [] });
+  const layerPresets = await Submenu.new({ text: "Add Preset Layer", items: [] });
   const duplicate = await item("Duplicate", () => editor.duplicate(), "CmdOrCtrl+D");
   const del = await item("Delete", () => editor.remove(), "CmdOrCtrl+Backspace");
   const up = await item("Move Up", () => editor.move(editor.selected, 1), "CmdOrCtrl+]");

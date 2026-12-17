@@ -68,7 +68,7 @@
     </div>
 
     <p class="caption">If SundayLoops moves (to Applications, say), set it up again from here: the path is this copy's.</p>
-    <div class="actions"><button class="btn blue" onclick={() => (open = false)}>Done</button></div>
+    <div class="actions"><button class="btn primary" onclick={() => (open = false)}>Done</button></div>
   </div>
 </Dialog>
 

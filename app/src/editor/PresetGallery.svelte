@@ -20,10 +20,7 @@
 </script>
 
 <Dialog bind:open={app.showPresets} width="820px" height="600px" label="Start from a preset">
-  <div class="head">
-    <h2>Start from a preset</h2>
-    <button class="btn" onclick={() => (app.showPresets = false)}>Cancel</button>
-  </div>
+  <div class="head"><h2>Start from a preset</h2></div>
   <div class="scroll">
     {#each groups as g (g.title)}
       <h3>{g.title}</h3>
@@ -44,12 +41,15 @@
         {/each}
       </div>
     {/each}
-    {#if layerPresets.length}<p class="caption">Your layer presets are in the Add menu below the layer list.</p>{/if}
+    {#if layerPresets.length}<p class="caption">Your layer presets are under Add, below the layer list.</p>{/if}
   </div>
+  <!-- Picking a card is the action, so there's no gold button: only the way out, bottom right like every dialog's. -->
+  <div class="actions foot"><button class="btn" onclick={() => (app.showPresets = false)}>Cancel</button></div>
 </Dialog>
 
 <style>
-  .head { display: flex; align-items: center; justify-content: space-between; padding: 16px; }
+  .head { padding: 16px; }
+  .foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); }
   .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; }
   h3 { margin: 6px 0 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }

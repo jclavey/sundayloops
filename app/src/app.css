@@ -1,5 +1,6 @@
 /* The app's look (Theme.swift): dark, with the logo's colours. Blue marks
-   selection and controls; gold marks the main action (Export). */
+   selection and controls; gold marks the main action: one gold button per
+   dialog (or the toolbar's Export), bottom right, the one Return presses. */
 :root {
   --bg: #26292e;
   --panel: #1e2125;
@@ -15,7 +16,9 @@
   --select: #2f5378;
   --text: #fdfdfc;
   --text-2: #b4b8be;
-  --text-3: #80858c;
+  --text-3: #9a9fa6;      /* at least 4.5:1 on every panel (4.84 on --raised) */
+  --track: #787d85;       /* off switches and slider tracks: at least 3:1 on the panels */
+  --on-gold: #1a1408;     /* text on gold: 5.1:1 (white was 3.6) */
   --warn: #f0a24a;
   --danger: #ef7b6f;
   --radius: 6px;
@@ -49,10 +52,8 @@ button, select, input { font: inherit; color: inherit; }
 .btn:hover:not(:disabled) { background: #383d44; }
 .btn:active:not(:disabled) { background: #41474f; }
 .btn:disabled { opacity: 0.4; }
-.btn.primary { background: var(--gold); border-color: #ffffff20; color: #fff; font-weight: 600; }
+.btn.primary { background: var(--gold); border-color: #ffffff20; color: var(--on-gold); font-weight: 600; }
 .btn.primary:hover:not(:disabled) { background: var(--gold-hover); }
-.btn.blue { background: var(--deep-blue); }
-.btn.blue:hover:not(:disabled) { background: #3e6689; }
 .btn.small { height: 22px; padding: 0 0.5rem; font-size: 12px; }
 .btn.on { background: var(--deep-blue); border-color: #6f9ac155; }
 
@@ -83,7 +84,7 @@ input[type="range"] {
   --fill: 0%;
 }
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--blue) var(--fill), #464b52 var(--fill));
+  height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--blue) var(--fill), var(--track) var(--fill));
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;

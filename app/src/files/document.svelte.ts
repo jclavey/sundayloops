@@ -17,7 +17,7 @@ import { message } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { decodeProject, encodeProject } from "../core/file";
 import { projectFrom, type Preset } from "../core/presets";
-import { projectImages, starterProject, type Project } from "../core/project";
+import { projectImages, starterProject, startingProject, type Project } from "../core/project";
 import type { Editor } from "../editor/editor.svelte";
 import { thumbnailPNG } from "../render/thumbnails";
 import { folderAssets } from "./assets";
@@ -207,13 +207,14 @@ export class Document {
   async newProject() {
     if (!(await this.confirmReplace())) return;
     const palette = await this.palettes.newProjectPalette().catch(() => undefined);
-    await this.startUntitled(starterProject(palette?.colors));
+    await this.startUntitled(startingProject(starterProject(palette?.colors)));
   }
 
   /** A new untitled project from a preset (with its images, for one of the user's own). */
   async newFromPreset(preset: Preset) {
     if (preset.kind !== "project" || !(await this.confirmReplace())) return;
-    const p = projectFrom(preset);
+    // A built-in preset starts at 30 fps (they were saved at 60); the user's own keeps what they chose.
+    const p = preset.path ? projectFrom(preset) : startingProject(projectFrom(preset));
     try {
       if (preset.path) {
         const { assets } = await invoke<{ assets: string }>("read_project", { path: preset.path });

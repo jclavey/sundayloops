@@ -18,7 +18,7 @@ import { lyricsLayout } from "../core/lyrics";
 import { schemes, randomPalette, type Scheme } from "../core/palettes";
 import { builtInPresets, findPreset as findBuiltIn, layerFrom, projectFrom, type Preset } from "../core/presets";
 import {
-  addLayer as stackAdd, exportFileName, frameRates, neutralGrade, newLayer, newProject, projectImages, removeLayer as stackRemove,
+  addLayer as stackAdd, exportFileName, frameRates, neutralGrade, newLayer, newProject, projectImages, removeLayer as stackRemove, startingProject,
   resolutionLabel, resolutionSize, type Grade, type Layer, type Project, type Resolution,
 } from "../core/project";
 import { strengths, type Scope as RandomScope, type Strength } from "../core/randomiser";
@@ -263,7 +263,7 @@ export class AssistantTools {
       if (a.has("background") || a.has("settings")) throw new ToolError("Give a preset, or a background and settings, not both");
       const preset = await this.findPreset(presetId);
       if (preset.kind !== "project") throw new ToolError(`${presetId} is a layer preset: add it with add_layer's preset`);
-      p = { ...projectFrom(preset), name };
+      p = { ...(preset.path ? projectFrom(preset) : startingProject(projectFrom(preset))), name };
       assetsFrom = preset.path ?? null;
     } else {
       const type = this.layerType(a.string("background") ?? "gradient");
@@ -275,7 +275,7 @@ export class AssistantTools {
       const settings = a.object("settings");
       if (settings) bg = { ...bg, content: this.apply(settings, bg.content) };
       const palette = (await this.host.palettes?.newProjectPalette().catch(() => undefined))?.colors ?? standardPalette.colors;
-      p = { ...newProject(name, [bg]), palette: [...palette] };
+      p = { ...startingProject(newProject(name, [bg])), palette: [...palette] };
     }
     const broken = problems(p);
     if (broken.length) throw new ToolError(refusal(broken.map(describeProblem)));

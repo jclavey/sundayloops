@@ -24,7 +24,7 @@
     <input type="text" bind:value placeholder="Name" autofocus onfocus={(e) => e.currentTarget.select()} />
     <div class="actions">
       <button type="button" class="btn" onclick={() => (open = false)}>Cancel</button>
-      <button type="submit" class="btn blue" disabled={!value.trim()}>Save</button>
+      <button type="submit" class="btn primary" disabled={!value.trim()}>Save</button>
     </div>
   </form>
 </Dialog>
