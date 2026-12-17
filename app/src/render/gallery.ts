@@ -84,6 +84,8 @@ export class GalleryRenderer {
   private queue: Promise<unknown> = Promise.resolve();
   /** Kept pictures to draw tiles over, by what and how close ("design@2.5"). */
   private bases = new Map<string, GPUTexture>();
+  /** The backdrop's pixels at each zoom (it never changes). */
+  private backdrops = new Map<number, Float32Array>();
   private cropTexture?: GPUTexture;
   private present?: GPURenderPipeline;
   private sampler?: GPUSampler;
@@ -121,18 +123,22 @@ export class GalleryRenderer {
   /**
    * Draws the design at each zoom the tiles use: `base` (no grade) is kept for
    * the tiles to be drawn over, and `graded` is read back (the tile's part) for
-   * comparing tiles with. Call again when the design changes.
+   * comparing tiles with, as is the backdrop. Call again when the design changes.
    */
-  setDesign(base: Scene, graded: Scene, backdrop: Scene, assets: AssetSource, zooms: number[]): Promise<Map<number, Float32Array>> {
+  setDesign(base: Scene, graded: Scene, backdrop: Scene, assets: AssetSource, zooms: number[]): Promise<Map<number, { design: Float32Array; backdrop: Float32Array }>> {
     return this.serial(async () => {
-      const a = withSamples(assets), out = new Map<number, Float32Array>();
+      const a = withSamples(assets), out = new Map<number, { design: Float32Array; backdrop: Float32Array }>();
+      const read = async (scene: Scene, zoom: number) => {
+        this.stills.setBase(null);
+        await this.stills.setScene(scene, a);
+        const f = frameSize(zoom);
+        return this.stills.readPixels(0, f.width, f.height, tileCrop(zoom));
+      };
       for (const zoom of zooms) {
         if (!this.bases.has(`backdrop@${zoom}`)) await this.keep("backdrop", zoom, backdrop, a);
+        if (!this.backdrops.has(zoom)) this.backdrops.set(zoom, await read(backdrop, zoom));
         await this.keep("design", zoom, base, a);
-        this.stills.setBase(null);
-        await this.stills.setScene(graded, a);
-        const f = frameSize(zoom);
-        out.set(zoom, await this.stills.readPixels(0, f.width, f.height, tileCrop(zoom)));
+        out.set(zoom, { design: await read(graded, zoom), backdrop: this.backdrops.get(zoom)! });
       }
       return out;
     });

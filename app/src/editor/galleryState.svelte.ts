@@ -7,16 +7,20 @@ import { findType } from "../core/declarations";
 import type { Project } from "../core/project";
 import type { AssetSource } from "../files/assets";
 import { galleryRenderer, pictureURL, type Base } from "../render/gallery";
-import { addZooms, backdropScene, barelyShows, designScenes, gallerySections, overBackdrop, tileScene, tileZoom, type GalleryMode } from "./addGallery";
+import { addZooms, alikeLayer, backdropScene, barelyShows, designScenes, gallerySections, overBackdrop, tileScene, tileZoom, type Alone, type GalleryMode } from "./addGallery";
 import type { AppState } from "./app.svelte";
 import { randomSeed } from "./editor.svelte";
 
 export interface Tile {
   /** The picture, or null while it's being drawn (or if it couldn't be). */
   url: string | null;
-  /** Add mode: the layer barely shows on the design, so it's pictured over a dark backdrop instead. */
-  faint: boolean;
+  /** Add mode: why the layer is pictured on its own, over a dark backdrop, rather than on the design (null: it isn't). */
+  alone: Alone;
+  /** Shown on its own in the type's own colours rather than the palette's (which barely showed). */
+  ownColours: boolean;
 }
+
+const noTile: Tile = { url: null, alone: null, ownColours: false };
 
 export class GalleryState {
   queries = $state<Record<GalleryMode, string>>({ add: "", background: "" });
@@ -33,7 +37,7 @@ export class GalleryState {
     return this.seeds.get(typeId)!;
   }
 
-  tile(mode: GalleryMode, typeId: string): Tile { return this.tiles[`${mode}:${typeId}`] ?? { url: null, faint: false }; }
+  tile(mode: GalleryMode, typeId: string): Tile { return this.tiles[`${mode}:${typeId}`] ?? noTile; }
 
   private setTile(mode: GalleryMode, typeId: string, t: Tile) {
     const key = `${mode}:${typeId}`, old = this.tiles[key]?.url;
@@ -59,15 +63,28 @@ export class GalleryState {
       for (const type of section.types) {
         if (gen !== this.gen[mode]) return;
         try {
-          const scene = tileScene(project, type, this.seed(type.id), mode), zoom = tileZoom(type, mode);
-          let px = await r.still(scene, mode === "add" ? "design" : "none", assets, zoom), faint = false;
-          const design = designs?.get(zoom);
-          if (design && barelyShows(design, px)) {
-            faint = true;
-            px = await r.still(overBackdrop(project, type, this.seed(type.id)), "backdrop", assets, zoom);
+          const seed = this.seed(type.id), zoom = tileZoom(type, mode), pictures = designs?.get(zoom);
+          let px: Float32Array, alone: Alone = null, ownColours = false;
+          if (!pictures) px = await r.still(tileScene(project, type, seed, mode), "none", assets, zoom);
+          else {
+            // On the design, unless it would be lost there.
+            if (alikeLayer(project, type)) alone = "alike";
+            else {
+              px = await r.still(tileScene(project, type, seed, mode), "design", assets, zoom);
+              if (barelyShows(pictures.design, px)) alone = "faint";
+            }
+            if (alone) {
+              // On its own: in the palette's colours if they show there, otherwise in its own.
+              ownColours = alone === "faint";
+              px = await r.still(overBackdrop(project, type, seed, ownColours), "backdrop", assets, zoom);
+              if (!ownColours && barelyShows(pictures.backdrop, px)) {
+                ownColours = true;
+                px = await r.still(overBackdrop(project, type, seed, true), "backdrop", assets, zoom);
+              }
+            }
           }
           if (gen !== this.gen[mode]) return;
-          this.setTile(mode, type.id, { url: await pictureURL(px), faint });
+          this.setTile(mode, type.id, { url: await pictureURL(px!), alone, ownColours });
         } catch (e) {
           console.error(`Add gallery: ${type.id}:`, e);
         }
@@ -81,7 +98,8 @@ export class GalleryState {
     if (!type) return;
     const r = await galleryRenderer();
     let scene = tileScene(project, type, this.seed(typeId), mode), over: Base = mode === "add" ? "design" : "none";
-    if (this.tile(mode, typeId).faint) { scene = overBackdrop(project, type, this.seed(typeId)); over = "backdrop"; }
+    const tile = this.tile(mode, typeId);
+    if (tile.alone) { scene = overBackdrop(project, type, this.seed(typeId), tile.ownColours); over = "backdrop"; }
     await r.play(canvas, scene, over, assets, tileZoom(type, mode), onFirstFrame);
   }
 

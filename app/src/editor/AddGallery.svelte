@@ -5,9 +5,10 @@
   // plays its motion. In background mode it lists the background types and
   // changes the background instead.
   import { onDestroy, tick } from "svelte";
+  import type { LayerType } from "../core/declarations";
   import type { Preset } from "../core/presets";
   import Icon from "../ui/Icon.svelte";
-  import { gallerySections, particleZoom, presetMatches, tileZoom, type GalleryMode } from "./addGallery";
+  import { alikeLayer, gallerySections, particleZoom, presetMatches, tileZoom, type Alone, type GalleryMode } from "./addGallery";
   import { galleryState } from "./galleryState.svelte";
   import type { AppState } from "./app.svelte";
   import { presetThumb } from "./thumbs";
@@ -46,7 +47,24 @@
     const i = query === "" && current ? items.findIndex((x) => x.kind === "type" && x.id === current) : -1;
     active = Math.max(i, 0);
   });
-  onDestroy(() => { clearTimeout(liveTimer); void gallery.stop(); });
+  // Each opening starts with no search (the gallery is made again each time its popover opens).
+  onDestroy(() => { clearTimeout(liveTimer); void gallery.stop(); gallery.queries[mode] = ""; });
+
+  let searchField = $state<HTMLInputElement>();
+  function clearSearch() {
+    gallery.queries[mode] = "";
+    searchField?.focus();
+  }
+
+  /** What a tile shown on its own says, and why (on hover). */
+  function aloneNote(t: LayerType, alone: Alone): { text: string; why: string } | null {
+    if (alone === "faint") return { text: "Hard to see on your design",
+      why: "With the palette's colours it barely shows on this design, so it's shown here on its own, in its own colours. After adding it, change its colours or the palette." };
+    if (alone !== "alike") return null;
+    const like = alikeLayer(app.editor.project, t);
+    const has = !like ? "a layer like it" : like.content.type.id === t.id ? `a ${t.name} layer` : "particles";
+    return { text: "Shown on its own", why: `Your design already has ${has}, so it's shown here on its own, where you can see it. Adding it puts it on top of your design.` };
+  }
 
   /** Plays the active tile after a moment (not every tile the pointer crosses). */
   function playActive() {
@@ -96,7 +114,7 @@
 <div class="gallery">
   <label class="search">
     <Icon name="search" size={13} />
-    <input type="text" role="combobox" aria-expanded="true" aria-controls="gallery-list" aria-autocomplete="list"
+    <input bind:this={searchField} type="text" role="combobox" aria-expanded="true" aria-controls="gallery-list" aria-autocomplete="list"
       aria-activedescendant={items[active] ? itemId(items[active]) : undefined}
       aria-label={mode === "add" ? "Search layers" : "Search backgrounds"}
       placeholder={mode === "add" ? "Search layers, such as snow or candle" : "Search backgrounds"}
@@ -111,14 +129,15 @@
           {#each s.types as t (t.id)}
             {@const i = items.findIndex((x) => x.kind === "type" && x.id === t.id)}
             {@const tile = gallery.tile(mode, t.id)}
+            {@const note = aloneNote(t, tile.alone)}
             <div class="tile" id={`gallery-${t.id}`} role="option" aria-selected={i === active} tabindex="-1"
               class:active={i === active} class:current={t.id === current}
               onpointerenter={() => activate(i)} onclick={() => pick(items[i])} onkeydown={() => {}}>
               <span class="thumb" class:pending={!tile.url}>{#if tile.url}<img src={tile.url} alt="" draggable="false" />{/if}
-                {#if tileZoom(t, mode) !== 1}<span class="closer" title={`Shown ${particleZoom}× closer than in the frame, so you can see the particles`}><Icon name="zoom" size={11} /></span>{/if}</span>
+                {#if tileZoom(t, mode) !== 1}<span class="closer" title={`Shown ${particleZoom}× closer than in the frame, and bigger, so you can see the particles`}><Icon name="zoom" size={11} /></span>{/if}</span>
               <span class="name">{t.name}{#if t.id === current}<span class="now">Current</span>{/if}</span>
               <span class="cap">{t.caption}</span>
-              {#if tile.faint}<span class="faint" title="With the palette's colours it barely shows on this design, so it's shown here in its own colours on a dark background. After adding it, change its colours or the palette.">Hard to see on your design</span>{/if}
+              {#if note}<span class="alone" class:faint={tile.alone === "faint"} title={note.why}>{note.text}</span>{/if}
             </div>
           {/each}
         </div>
@@ -141,7 +160,10 @@
       </section>
     {/if}
     {#if !items.length}
-      <p class="none">No {mode === "add" ? "layers" : "backgrounds"} match “{query}”.</p>
+      <div class="none">
+        <p>No {mode === "add" ? "layers" : "backgrounds"} match “{query}”.</p>
+        <button class="btn" onclick={clearSearch}>Clear search</button>
+      </div>
     {/if}
     <canvas class="live" bind:this={liveCanvas} width="384" height="216" aria-hidden="true" class:on={!!live}
       style:top={`${live?.top ?? 0}px`} style:left={`${live?.left ?? 0}px`} style:width={`${live?.width ?? 0}px`} style:height={`${live?.height ?? 0}px`}></canvas>
@@ -180,8 +202,10 @@
   .now { margin-left: 6px; font-size: 11.5px; color: var(--light-gold); font-weight: 400; }
   .cap { font-size: 12px; line-height: 1.3; color: var(--text-2);
     display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .faint { font-size: 11.5px; line-height: 1.3; color: var(--warn); }
-  .none { margin: 18px 0 6px; text-align: center; color: var(--text-2); }
+  .alone { font-size: 11.5px; line-height: 1.3; color: var(--text-2); }
+  .alone.faint { color: var(--warn); }
+  .none { margin: 18px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text-2); }
+  .none p { margin: 0; }
 
   /* The live tile sits exactly over the active tile's picture, shown once its first frame is drawn. */
   .live { position: absolute; z-index: 1; border-radius: 6px; pointer-events: none; opacity: 0; visibility: hidden;

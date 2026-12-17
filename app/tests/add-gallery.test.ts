@@ -7,7 +7,7 @@ import { newLayer, newProject, starterProject } from "../src/core/project";
 import { buildScene } from "../src/core/scene";
 import { loopPlan } from "../src/core/solver";
 import {
-  backdropScene, barelyShows, overBackdrop, particleZoom, tileZoom, changedShare, designScenes, gallerySections, matches, minVisibleShare, sampleImage, tileScene, withSample,
+  alikeLayer, backdropScene, barelyShows, boosted, tileBoost, designLight, dimmedDesign, overBackdrop, particleZoom, tileZoom, changedShare, designScenes, gallerySections, matches, minVisibleShare, sampleImage, tileScene, withSample,
 } from "../src/editor/addGallery";
 import { Editor } from "../src/editor/editor.svelte";
 
@@ -84,6 +84,32 @@ describe("the pictures' scenes", () => {
   });
 });
 
+describe("making the new layer stand out", () => {
+  it("dims the design under the tiles with a black layer on top, and changes nothing else", () => {
+    const p = starterProject(), d = dimmedDesign(p);
+    expect(d.layers.slice(0, -1)).toEqual(p.layers);
+    expect(d.layers.at(-1)).toMatchObject({ opacity: 1 - designLight, blendMode: "normal", isVisible: true });
+    expect(d.layers.at(-1)!.content.type.id).toBe("solid");
+    expect(d.layers.at(-1)!.content.params.colors).toEqual(["#000000"]);
+    expect(loopPlan(d)).toEqual(loopPlan(p));
+    const { base, graded } = designScenes(p);
+    expect(base.layers).toHaveLength(p.layers.length + 1);
+    expect(graded.grade).toEqual(buildScene(p, loopPlan(p)).grade);
+  });
+
+  it("shows a layer on its own when the design has one like it: the same type, or any particles for particles", () => {
+    const hidden = { ...newLayer(type("fog")), isVisible: false };
+    const p = newProject("t", [newLayer(type("gradient")), newLayer(type("snow")), newLayer(type("rays")), hidden]);
+    expect(alikeLayer(p, type("snow"))?.content.type.id).toBe("snow");
+    expect(alikeLayer(p, type("dust"))?.content.type.id).toBe("snow");
+    expect(alikeLayer(p, type("rays"))?.content.type.id).toBe("rays");
+    expect(alikeLayer(p, type("aurora"))).toBeUndefined();
+    expect(alikeLayer(p, type("fog")), "hidden layers don't count").toBeUndefined();
+    const solidBg = newProject("t", [newLayer(type("solid"))]);
+    expect(alikeLayer(solidBg, type("solid")), "the background doesn't count").toBeUndefined();
+  });
+});
+
 describe("how close the tiles are", () => {
   it("shows particles closer, everything else (and every background) as the whole frame", () => {
     for (const t of layerTypes) {
@@ -124,11 +150,29 @@ describe("adding", () => {
     expect(e.selected).toBe(top.id);
   });
 
-  it("draws the tile with the same layer adding makes (same seed, at the top)", () => {
-    const p = starterProject(), e = new Editor(p);
-    e.add("dust", 99);
-    const added = buildScene(e.project, loopPlan(e.project)).layers.at(-1)!;
-    const pictured = tileScene(p, type("dust"), 99, "add").layers[0];
-    expect({ ...pictured, values: { ...pictured.values } }).toEqual({ ...added, values: { ...added.values } });
+  it("draws the tile with the same layer adding makes (same seed, at the top), apart from the bigger settings", () => {
+    for (const id of ["dust", "fog"]) {
+      const p = starterProject(), e = new Editor(p);
+      e.add(id, 99);
+      const added = buildScene(e.project, loopPlan(e.project)).layers.at(-1)!;
+      const pictured = tileScene(p, type(id), 99, "add").layers[0];
+      const unboosted = (v: Record<string, unknown>) => Object.fromEntries(Object.entries(v).filter(([k]) => !(k in (tileBoost[id] ?? {}))));
+      expect({ ...pictured, values: unboosted(pictured.values) }).toEqual({ ...added, values: unboosted(added.values) });
+    }
+  });
+
+  it("draws small particles and thin streaks bigger in the picture only, within each setting's range", () => {
+    for (const [id, boost] of Object.entries(tileBoost)) {
+      const t = type(id), plain = newLayer(t).content, big = boosted(plain, "add");
+      for (const [param, k] of Object.entries(boost)) {
+        const decl = t.params.find((p) => p.id === param)!;
+        expect(decl.type.kind, `${id}.${param} is a number`).toBe("number");
+        const max = (decl.type as { max: number }).max;
+        expect(big.params[param]).toBeCloseTo(Math.min((plain.params[param] as number) * k, max));
+        expect(big.params[param] as number).toBeGreaterThan(plain.params[param] as number);
+      }
+      expect(boosted(plain, "background")).toBe(plain);
+    }
+    expect(tileScene(starterProject(), type("snow"), 1, "add").layers[0].values.size).toBeCloseTo(2 * (newLayer(type("snow")).content.params.size as number));
   });
 });

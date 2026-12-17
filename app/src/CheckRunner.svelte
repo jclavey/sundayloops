@@ -148,8 +148,39 @@
         firstFrameTotal: sum(firstFrame), secondFrameTotal: sum(secondFrame), firstFrame, secondFrame });
       say(`kernels: ${layerTypes.length} one at a time ${sequential} ms, all at once ${parallel} ms; first frames ${sum(firstFrame)} ms, second ${sum(secondFrame)} ms`);
     }
+    // gallery: how much of each Add tile's picture its layer changes, on every built-in preset (dimmed as the tiles
+    // show it), to set the share below which a layer counts as barely showing (minVisibleShare in addGallery.ts).
+    if (tests.includes("gallery")) {
+      const { builtInPresets, projectFrom } = await import("./core/presets");
+      const g = await import("./editor/addGallery");
+      const { galleryRenderer } = await import("./render/gallery");
+      const { httpAssets } = await import("./files/assets");
+      const r = await galleryRenderer(), noAssets = httpAssets("none", []);
+      const shares: Record<string, Record<string, number>> = {}, alike: Record<string, string[]> = {};
+      for (const preset of builtInPresets) {
+        const p = projectFrom(preset), { base, graded } = g.designScenes(p);
+        const designs = await r.setDesign(base, graded, g.backdropScene(), noAssets, g.addZooms);
+        shares[preset.id] = {}; alike[preset.id] = [];
+        for (const s of g.gallerySections("add")) for (const t of s.types) {
+          const zoom = g.tileZoom(t, "add");
+          const px = await r.still(g.tileScene(p, t, 1, "add"), "design", noAssets, zoom);
+          shares[preset.id][t.id] = +(g.changedShare(designs.get(zoom)!.design, px) * 100).toFixed(3);
+          if (g.alikeLayer(p, t)) alike[preset.id].push(t.id);
+        }
+        say(`gallery: ${preset.id}`);
+      }
+      // Each type's least share over the presets where it would be drawn on the design (not alike).
+      const least: Record<string, number> = {};
+      for (const [pid, row] of Object.entries(shares)) for (const [tid, v] of Object.entries(row)) {
+        if (alike[pid].includes(tid)) continue;
+        least[tid] = Math.min(least[tid] ?? Infinity, v);
+      }
+      await save("gallery.json", { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(),
+        designLight: g.designLight, unit: "percent of the tile's pixels", least, alike, shares });
+      say(`gallery: least share per type (%): ${JSON.stringify(least)}`);
+    }
     // The WebGPU spike's checks, per scene (its own renderer and scenes).
-    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record", "kernels"].includes(t));
+    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record", "kernels", "gallery"].includes(t));
     if (spikeTests.length) {
       for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
         for (const t of spikeTests) await runOne(t, sc, q);
