@@ -55,6 +55,10 @@ export class AppState {
   previewHeight = $state(+stored("previewHeight", "540"));
   preview: Preview | undefined;
 
+  // Help › Debug: the preview's frame rate chip (off by default) and its figures.
+  showFrameRate = $state(stored("showFrameRate", "0") === "1");
+  showStats = $state(false);
+
   // Sample lyrics over the preview: never exported.
   showLyrics = $state(stored("showSampleLyrics", "0") === "1");
   lyricsFont = $state(stored("sampleLyricsFont", ""));
@@ -71,6 +75,7 @@ export class AppState {
       $effect(() => { localStorage.setItem("previewHeight", String(this.previewHeight)); });
       $effect(() => { localStorage.setItem("showSampleLyrics", this.showLyrics ? "1" : "0"); });
       $effect(() => { localStorage.setItem("sampleLyricsFont", this.lyricsFont); });
+      $effect(() => { localStorage.setItem("showFrameRate", this.showFrameRate ? "1" : "0"); });
     });
   }
 

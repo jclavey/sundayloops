@@ -10,6 +10,7 @@
   import LoopLength from "./LoopLength.svelte";
   import ReadabilityChip from "./ReadabilityChip.svelte";
   import StatsChip from "./StatsChip.svelte";
+  import StatsPanel from "./StatsPanel.svelte";
 
   let { app, stats }: { app: AppState; stats: PreviewStats | null } = $props();
   let scrubber: HTMLInputElement;
@@ -31,6 +32,7 @@
 </script>
 
 <div class="transport">
+  {#if app.showStats}<StatsPanel {app} {stats} />{/if}
   <div class="row">
     <button class="btn play" title={app.playing ? "Pause (Space)" : "Play (Space)"} onclick={() => app.togglePlay()}>
       <Icon name={app.playing ? "pause" : "play"} size={13} />
@@ -52,14 +54,14 @@
     </select>
   </div>
   <div class="row second">
-    <StatsChip {app} {stats} />
+    {#if app.showFrameRate}<StatsChip {app} {stats} />{/if}
     <span class="spacer"></span>
     <LoopLength {app} />
   </div>
 </div>
 
 <style>
-  .transport { display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: var(--panel); border-top: 1px solid #0006; }
+  .transport { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: var(--panel); border-top: 1px solid #0006; }
   .row { display: flex; align-items: center; gap: 12px; }
   .play { width: 34px; padding: 0; }
   .scrub { flex: 1; }

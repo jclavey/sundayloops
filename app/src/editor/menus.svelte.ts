@@ -80,11 +80,18 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
 
   // Help
   const isWindows = /Win/.test(navigator.platform);
+  // Help › Debug: the preview's figures, for finding out why it's slow (not everyone's concern, so out of the window).
+  const frameRate = await CheckMenuItem.new({ text: "Show Frame Rate", checked: app.showFrameRate,
+    action: () => { app.showFrameRate = !app.showFrameRate; } });
+  const figures = await item("Preview Figures…", () => (app.showStats = true));
+  const debug = await Submenu.new({ text: "Debug", items: [frameRate, figures] });
   const help = await Submenu.new({ text: "Help", items: [
     await item("Connect to Claude…", () => (app.showConnect = true)),
     await item("Check for Updates…", () => void app.updates.check(false)),
+    await sep(),
     // Windows: which GPU WebView2 uses (the Mac's WebKit picks the discrete one itself).
-    ...(isWindows ? [await sep(), await graphicsMenu()] : []),
+    ...(isWindows ? [await graphicsMenu()] : []),
+    debug,
   ] });
 
   /** Help › Graphics: the GPU setting (shipping.rs), from the next launch. */
@@ -133,6 +140,9 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
       void lock.setEnabled(on && !!l); void lock.setText(l?.isLocked ? "Unlock Layer" : "Lock Layer");
       void saveLayer.setEnabled(on && i > 0 && !!app.presets);
     });
+    // Help › Debug follows the window (the menu item toggles it too).
+    $effect(() => { const on = app.showFrameRate; void frameRate.setChecked(on); });
+    $effect(() => { void figures.setEnabled(doc.hasSession); });
     // Open Recent.
     $effect(() => {
       const list = [...doc.recent];
