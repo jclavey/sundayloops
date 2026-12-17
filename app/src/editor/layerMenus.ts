@@ -1,25 +1,8 @@
-// The layer menus' entries, shared by the Add button, the context menu and the native Layer menu.
+// The layer context menu's entries. (Adding is the Add gallery, AddGallery.svelte, and the native Layer menu.)
 
-import { canBeOverlay, categories, layerTypes } from "../core/declarations";
 import { canMove, indexOf } from "../core/project";
 import { separator, shortcut, type MenuEntry } from "../ui/menu";
 import type { AppState } from "./app.svelte";
-
-/** Layer types in a section per category, then the user's layer presets. */
-export function addEntries(app: AppState): MenuEntry[] {
-  const out: MenuEntry[] = [];
-  for (const c of categories) {
-    const types = layerTypes.filter((t) => canBeOverlay(t) && t.category === c.id);
-    if (!types.length) continue;
-    if (out.length) out.push(separator);
-    out.push({ heading: c.title }, ...types.map((t) => ({ label: t.name, action: () => app.editor.add(t.id) })));
-  }
-  const presets = app.userPresets.filter((p) => p.kind === "layer");
-  if (presets.length) {
-    out.push(separator, { heading: "Your layer presets" }, ...presets.map((p) => ({ label: p.name, action: () => void app.addLayerPreset(p) })));
-  }
-  return out;
-}
 
 /** Commands for one layer (the context menu), as LayerMenuItems. */
 export function layerEntries(app: AppState, id: string): MenuEntry[] {

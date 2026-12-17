@@ -116,6 +116,7 @@
   ],
   "layerTypes" : [
     {
+      "caption" : "One flat colour, or a tint over everything",
       "category" : "colour",
       "defaultBlend" : "softLight",
       "defaultOpacity" : 0.5,
@@ -149,6 +150,7 @@
       "summary" : "One flat colour. As an overlay it tints what's below through its blend mode (multiply or soft light, say)."
     },
     {
+      "caption" : "Two to four colours blending smoothly",
       "category" : "colour",
       "defaultBlend" : "normal",
       "defaultOpacity" : 1,
@@ -293,6 +295,7 @@
       "summary" : "Linear or radial gradient of 2 to 4 colours. A linear one can rotate; a radial one's centre can circle."
     },
     {
+      "caption" : "Soft pools of colour drifting slowly",
       "category" : "colour",
       "defaultBlend" : "normal",
       "defaultOpacity" : 1,
@@ -378,6 +381,7 @@
       "summary" : "Mesh gradient: soft pools of colour around points that drift slowly."
     },
     {
+      "caption" : "Your own picture filling the frame, gently moving",
       "category" : "images",
       "defaultBlend" : "normal",
       "defaultOpacity" : 1,
@@ -557,6 +561,7 @@
       "summary" : "A still image filling the frame, with an optional slow pan and zoom, blur, darken, and tint or duotone."
     },
     {
+      "caption" : "Colours flowing into each other like ink",
       "category" : "colour",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.59999999999999998,
@@ -686,6 +691,7 @@
       "summary" : "Morphing colour: domain-warped noise in a palette, drifting organically; or an image filling the frame, slowly distorted by the same flowing warp, like seen through moving water."
     },
     {
+      "caption" : "Soft, blurry discs of colour drifting",
       "category" : "colour",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.59999999999999998,
@@ -782,6 +788,7 @@
       "summary" : "Blurry blobs: soft discs of colour that drift and swell."
     },
     {
+      "caption" : "Thin lines of light trailing across",
       "category" : "light",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.80000000000000004,
@@ -879,6 +886,7 @@
       "summary" : "Light streaks: thin lines of light with fading tails, travelling in lanes."
     },
     {
+      "caption" : "Ribbons of light rippling like silk",
       "category" : "light",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.69999999999999996,
@@ -1018,6 +1026,7 @@
       "summary" : "Aurora or silk waves: ribbons of light rippling across the frame. Silk is a smooth ribbon with a sheen; aurora is a curtain with rays rising from a brighter lower edge."
     },
     {
+      "caption" : "Shafts of light fanning from a point",
       "category" : "light",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.80000000000000004,
@@ -1148,6 +1157,7 @@
       "summary" : "Light rays: shafts of light fanning out from a point, shimmering."
     },
     {
+      "caption" : "Low mist drifting sideways",
       "category" : "colour",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.69999999999999996,
@@ -1236,6 +1246,7 @@
       "summary" : "Soft fog: low-lying mist drifting sideways and slowly changing shape."
     },
     {
+      "caption" : "Soft flakes falling and swaying",
       "category" : "particles",
       "defaultBlend" : "normal",
       "defaultOpacity" : 0.90000000000000002,
@@ -1369,6 +1380,7 @@
       "summary" : "Snow: soft flakes falling on several depth planes, swaying as they go."
     },
     {
+      "caption" : "Glowing sparks rising and burning out",
       "category" : "particles",
       "defaultBlend" : "screen",
       "defaultOpacity" : 1,
@@ -1525,6 +1537,7 @@
       "summary" : "Embers: small glowing sparks that rise, flicker and burn out."
     },
     {
+      "caption" : "Tiny motes shimmering as they drift",
       "category" : "particles",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.80000000000000004,
@@ -1680,6 +1693,7 @@
       "summary" : "Dust: tiny motes drifting slowly and shimmering as they catch the light."
     },
     {
+      "caption" : "Big out-of-focus lights fading in and out",
       "category" : "light",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.69999999999999996,
@@ -1867,6 +1881,7 @@
       "summary" : "Bokeh: large out-of-focus discs of light that drift slowly and fade in and out."
     },
     {
+      "caption" : "Twinkling stars drifting in depth",
       "category" : "particles",
       "defaultBlend" : "screen",
       "defaultOpacity" : 1,
@@ -2001,6 +2016,7 @@
       "summary" : "Starfield: points of light on depth planes that twinkle and drift with parallax; the brightest can have a cross-shaped glint."
     },
     {
+      "caption" : "Your own image as falling or floating particles",
       "category" : "particles",
       "defaultBlend" : "normal",
       "defaultOpacity" : 1,
@@ -2204,6 +2220,7 @@
       "summary" : "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin."
     },
     {
+      "caption" : "A lens flare or a warm light leak",
       "category" : "light",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.90000000000000002,
@@ -2403,6 +2420,7 @@
       "summary" : "Lens flare or light leak. A flare is a bright source with a soft streak and ghost discs; a light leak is a few large warm glows coming in from the sides."
     },
     {
+      "caption" : "A logo or artwork placed over the design",
       "category" : "images",
       "defaultBlend" : "normal",
       "defaultOpacity" : 1,
@@ -2623,6 +2641,7 @@
       "summary" : "An image over the background, keeping its transparency: a logo, hand lettering, a sprig of holly, or full-frame artwork such as a border. Placed by position, size and rotation, or filling the frame; can gently bob, drift, pulse, rock, or breathe (fade softly down and back up, without moving: suits a glowing star or a logo)."
     },
     {
+      "caption" : "Soft candle-like lights, flickering gently",
       "category" : "light",
       "defaultBlend" : "screen",
       "defaultOpacity" : 1,
@@ -2844,6 +2863,7 @@
       "summary" : "Soft points of light: a bright core in a wider halo, like a candle's glow, the light behind a star or a lit window. One light, or several in a row or along a sagging curve (a row of candle halos), each flickering gently on its own."
     },
     {
+      "caption" : "Glowing neon outlines that turn and breathe",
       "category" : "graphic",
       "defaultBlend" : "screen",
       "defaultOpacity" : 1,
@@ -3099,6 +3119,7 @@
       "summary" : "Neon outlines: a circle, triangle, square, diamond, hexagon or cross drawn as a crisp glowing line, alone or as nested copies, optionally filled. They can turn, breathe, send a light around the outline or flow their colours around it. Suits a modern, graphic look."
     },
     {
+      "caption" : "Glowing circles rippling out from a point",
       "category" : "graphic",
       "defaultBlend" : "screen",
       "defaultOpacity" : 1,
@@ -3311,6 +3332,7 @@
       "summary" : "Concentric rings: crisp glowing circles around a point, solid or dashed, coloured from the centre outwards and fading out at their reach. They ripple outwards or inwards, or their dashes turn, alternate rings each way. Suits a modern, graphic look."
     },
     {
+      "caption" : "Glowing waves, contour lines or a grid floor",
       "category" : "graphic",
       "defaultBlend" : "screen",
       "defaultOpacity" : 1,
@@ -3600,6 +3622,7 @@
       "summary" : "Thin glowing lines: parallel waves, contour lines of a slowly changing landscape, or a grid (a floor stretching to a glowing horizon, or flat) with lights running along it. Suits a modern, graphic look."
     },
     {
+      "caption" : "Stage lights sweeping through haze",
       "category" : "graphic",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.8,
@@ -3792,6 +3815,7 @@
       "summary" : "Stage beams: hard-edged beams of light from moving heads below or above the frame, sweeping to and fro through haze, together, mirrored, one after another or crossing. Like the lighting rig in the room; different from light rays, which are soft shafts from one point."
     },
     {
+      "caption" : "Stained glass, triangles or prism shards",
       "category" : "graphic",
       "defaultBlend" : "normal",
       "defaultOpacity" : 1,
@@ -3963,6 +3987,7 @@
       "summary" : "Facets: the frame cut into flat-coloured cells, as stained glass, low-poly triangles or long prism shards, with optional dark leading between them. A soft light moves behind the glass, or the cells' colours shift through the palette."
     },
     {
+      "caption" : "A grid of dots swelling like print",
       "category" : "graphic",
       "defaultBlend" : "screen",
       "defaultOpacity" : 0.5,

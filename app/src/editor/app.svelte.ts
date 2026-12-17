@@ -176,7 +176,7 @@ export class AppState {
     await this.refreshUserStores();
   }
 
-  /** Adds one of the user's layer presets above the selected layer, with its images. */
+  /** Adds one of the user's layer presets at the top, with its images. */
   async addLayerPreset(p: Preset) {
     const layer = layerFrom(p);
     if (!layer || !this.doc) return;

@@ -27,13 +27,22 @@ const bloomSize = (width: number, height: number): [number, number] => [Math.cei
 /** GPU time per batch of comfort frames: short enough for the preview to keep its frame rate. */
 const comfortBatchMs = 6;
 let shared: Promise<GPUDevice> | null = null;
+/** Compiled kernels, by device, then working format and layer type: shared by every renderer on the device. */
+const kernelCaches = new WeakMap<GPUDevice, Map<string, Promise<Kernel>>>();
+
+/** IEEE half floats (rgba16float readback) to numbers. */
+function halfToFloat(h: number): number {
+  const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 0x1f, f = h & 0x3ff;
+  if (e === 0) return s * f * 2 ** -24;
+  if (e === 31) return f ? NaN : s * Infinity;
+  return s * (1 + f / 1024) * 2 ** (e - 15);
+}
 /** The GPU in use (vendor and architecture), for the checks' results. */
 export let gpuInfo = "";
 
 export class Renderer {
   readonly device: GPUDevice;
   readonly format: GPUTextureFormat;
-  private kernels = new Map<string, Promise<Kernel>>();
   private imageCache = new Map<string, Promise<GPUTexture | null>>();
   private placeholderTexture?: GPUTexture;
   private samplerState?: GPUSampler;
@@ -53,6 +62,8 @@ export class Renderer {
   private textures: GPUTexture[] = [];
   private bindGroups: GPUBindGroup[] = [];
   private size: [number, number] | null = null;
+  /** A picture the stack is drawn over, in place of nothing (see setBase). */
+  private base: GPUTexture | null = null;
   private bindDirty = true;
   private shapeKey = "";
   // Scenes are numbered as they arrive; a slow rebuild never replaces a newer scene.
@@ -78,8 +89,18 @@ export class Renderer {
     return new Renderer(await shared, format);
   }
 
+  private get kernels(): Map<string, Promise<Kernel>> {
+    let m = kernelCaches.get(this.device);
+    if (!m) { m = new Map(); kernelCaches.set(this.device, m); }
+    return m;
+  }
+
+  /** Compiles a layer type's kernel ahead of use (the Add gallery warms them); resolves when it's ready. */
+  async prepare(type: string, entry: string): Promise<void> { await this.kernel(type, entry); }
+
   private kernel(type: string, entry: string): Promise<Kernel> {
-    if (!this.kernels.has(type)) this.kernels.set(type, (async () => {
+    const key = `${this.format}/${type}`;
+    if (!this.kernels.has(key)) this.kernels.set(key, (async () => {
       const code = await loadWGSL(`layer-${type}.wgsl`, { WORKING_FORMAT: this.format });
       const module = this.device.createShaderModule({ code, label: type });
       const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === "error");
@@ -90,7 +111,7 @@ export class Renderer {
       const sampler = code.match(/@group\(0\)\s*@binding\((\d+)\)\s*var\s+imageSampler\s*:\s*sampler/);
       return { pipeline, layout: settingsLayout(code), images, samplerBinding: sampler ? +sampler[1] : null };
     })());
-    return this.kernels.get(type)!;
+    return this.kernels.get(key)!;
   }
 
   /** Makes `scene` current, with images from `assets`. */
@@ -212,7 +233,7 @@ export class Renderer {
     this.bindGroups = this.layers.map((_, i) => {
       const k = this.kernelFor[i], r = this.resources[i];
       return this.device.createBindGroup({ layout: k.pipeline.getBindGroupLayout(0), entries: [
-        { binding: 0, resource: this.textures[(i + 1) % 2].createView() },
+        { binding: 0, resource: (i === 0 && this.base ? this.base : this.textures[(i + 1) % 2]).createView() },
         { binding: 1, resource: this.textures[i % 2].createView() },
         { binding: 2, resource: { buffer: r.uniforms } },
         { binding: 3, resource: { buffer: r.settings } },
@@ -275,21 +296,61 @@ export class Renderer {
     this.resources = []; this.textures = []; this.layers = []; this.size = null; this.shapeKey = "";
   }
 
-  /** Renders the stack at `phase` and reads it back: RGBA, rows from the top (for the checks; needs an rgba32float renderer). */
-  async readPixels(phase: number, width: number, height: number): Promise<Float32Array> {
-    if (this.format !== "rgba32float") throw new Error("readPixels needs an rgba32float renderer");
+  /**
+   * Draws the stack over `tex` from now on, in place of drawing it from
+   * nothing: the first layer reads `tex` as what's below it and isn't treated
+   * as the background. `tex` is a picture of other layers (from `snapshot`) at
+   * the size this renderer draws, in its format; null goes back to normal.
+   * The Add gallery draws each layer type over the design this way, without
+   * drawing the design again for each.
+   */
+  setBase(tex: GPUTexture | null) {
+    if (tex === this.base) return;
+    this.base = tex;
+    this.bindDirty = true;
+  }
+
+  /** Renders the stack at `phase` into a new texture of its own, kept until the caller destroys it (a base for setBase). */
+  snapshot(phase: number, width: number, height: number): GPUTexture | null {
     const enc = this.device.createCommandEncoder();
     const tex = this.encode(phase, width, height, enc);
+    if (!tex) return null;
+    const copy = this.device.createTexture({ size: [width, height], format: this.format,
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC });
+    enc.copyTextureToTexture({ texture: tex }, { texture: copy }, [width, height]);
+    this.device.queue.submit([enc.finish()]);
+    return copy;
+  }
+
+  /**
+   * Renders the stack at `phase` and reads it back: RGBA floats, rows from the top (rgba32float or rgba16float
+   * renderers). `crop` reads only part of the frame (the Add gallery's closer pictures).
+   */
+  async readPixels(phase: number, frameWidth: number, frameHeight: number,
+    crop?: { x: number; y: number; width: number; height: number }): Promise<Float32Array> {
+    const { x, y, width, height } = crop ?? { x: 0, y: 0, width: frameWidth, height: frameHeight };
+    const half = this.format === "rgba16float";
+    if (!half && this.format !== "rgba32float") throw new Error("readPixels needs an rgba32float or rgba16float renderer");
+    const px = half ? 8 : 16;
+    const enc = this.device.createCommandEncoder();
+    const tex = this.encode(phase, frameWidth, frameHeight, enc);
     if (!tex) throw new Error("nothing to draw");
-    const rowBytes = Math.ceil((width * 16) / 256) * 256;
+    const rowBytes = Math.ceil((width * px) / 256) * 256;
     const buf = this.device.createBuffer({ size: rowBytes * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    enc.copyTextureToBuffer({ texture: tex }, { buffer: buf, bytesPerRow: rowBytes }, [width, height]);
+    enc.copyTextureToBuffer({ texture: tex, origin: [x, y] }, { buffer: buf, bytesPerRow: rowBytes }, [width, height]);
     this.device.queue.submit([enc.finish()]);
     await buf.mapAsync(GPUMapMode.READ);
-    const mapped = new Uint8Array(buf.getMappedRange());
+    const mapped = buf.getMappedRange();
     const out = new Float32Array(width * height * 4);
-    const bytes = new Uint8Array(out.buffer);
-    for (let y = 0; y < height; y++) bytes.set(mapped.subarray(y * rowBytes, y * rowBytes + width * 16), y * width * 16);
+    if (half) {
+      for (let y = 0; y < height; y++) {
+        const row = new Uint16Array(mapped, y * rowBytes, width * 4);
+        for (let i = 0; i < width * 4; i++) out[y * width * 4 + i] = halfToFloat(row[i]);
+      }
+    } else {
+      const bytes = new Uint8Array(out.buffer), m = new Uint8Array(mapped);
+      for (let y = 0; y < height; y++) bytes.set(m.subarray(y * rowBytes, y * rowBytes + width * 16), y * width * 16);
+    }
     buf.unmap();
     buf.destroy();
     return out;
@@ -313,7 +374,7 @@ export class Renderer {
     dv.setFloat32(0, width, true); dv.setFloat32(4, height, true);
     dv.setFloat32(8, phase, true); dv.setFloat32(12, this.duration, true);
     dv.setFloat32(16, l.opacity, true); dv.setUint32(20, l.blendMode, true);
-    dv.setUint32(24, l.seed, true); dv.setUint32(28, i === 0 ? 1 : 0, true);
+    dv.setUint32(24, l.seed, true); dv.setUint32(28, i === 0 && !this.base ? 1 : 0, true);
     return u;
   }
 

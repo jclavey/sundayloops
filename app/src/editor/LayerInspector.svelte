@@ -5,17 +5,20 @@
   // Groups named for the loop style ("Motion: wander") are headed just "Motion":
   // the style is for the assistant and the checks; the caption says what it means here.
   import { isVisible } from "../core/content";
-  import { blendModes, canBeBackground, groups, layerTypes, type BlendMode } from "../core/declarations";
+  import { Popover } from "bits-ui";
+  import { blendModes, groups, type BlendMode } from "../core/declarations";
   import type { Layer } from "../core/project";
   import { isAdjusted, speedChange } from "../core/solver";
   import Icon from "../ui/Icon.svelte";
   import Section from "../ui/Section.svelte";
   import Slider from "../ui/Slider.svelte";
+  import AddGallery from "./AddGallery.svelte";
   import type { AppState } from "./app.svelte";
   import ParamControl from "./ParamControl.svelte";
 
   let { app, layer }: { app: AppState; layer: Layer } = $props();
   const editor = $derived(app.editor);
+  let bgOpen = $state(false);
   const isBackground = $derived(editor.project.layers[0]?.id === layer.id);
   const locked = $derived(layer.isLocked);
   const type = $derived(layer.content.type);
@@ -39,9 +42,16 @@
   <Section title="Layer">
     {#if isBackground}
       <div class="labelled"><label for="bg-type">Type</label>
-        <select id="bg-type" disabled={locked} value={type.id} onchange={(e) => editor.setBackgroundType(e.currentTarget.value)}>
-          {#each layerTypes.filter(canBeBackground) as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
-        </select></div>
+        <Popover.Root bind:open={bgOpen}>
+          <Popover.Trigger id="bg-type" class="btn type-btn" disabled={locked} title="Change the background to another type, keeping its colours">
+            {type.name}<Icon name="chevron-down" size={12} />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content class="popover" side="left" align="start" sideOffset={10} collisionPadding={10}>
+              <AddGallery {app} mode="background" onpicked={() => (bgOpen = false)} />
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root></div>
     {:else}
       <Slider id="layer-opacity" label="Opacity" value={layer.opacity} min={0} max={1} disabled={locked} text={`${Math.round(layer.opacity * 100)}%`}
         input={(v) => editor.setLayer(layer.id, { opacity: v }, "Opacity")} change={() => editor.endEdit()} />
@@ -82,6 +92,7 @@
 </div>
 
 <style>
+  :global(.type-btn) { justify-content: space-between; width: 100%; box-sizing: border-box; }
   .inspector { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
   .name { font-size: 14px; font-weight: 600; background: none; border-color: transparent; padding: 0 4px; margin: 0 -4px -12px; }
   .name:hover:not(:disabled) { border-color: var(--line); }

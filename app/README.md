@@ -79,7 +79,7 @@ export) are allowed too, since only the user's own relay can reach the socket.
 ## Check mode
 
 Scripted runs for testing, set by environment variables: `SUNDAYLOOPS_RUN`
-(`parity`, `loop`, `bench`, …, or `editor`, `files`, `export`),
+(`parity`, `loop`, `bench`, `kernels` (how long each layer type's kernel takes to compile, cold), …, or `editor`, `files`, `export`),
 `SUNDAYLOOPS_SCENES`, `SUNDAYLOOPS_ARGS` (query-string form),
 `SUNDAYLOOPS_RESULTS` (default `results/`) and `SUNDAYLOOPS_QUIT`; on
 Windows, `SUNDAYLOOPS_GPU=high|low`. The renderer checks need Metal's

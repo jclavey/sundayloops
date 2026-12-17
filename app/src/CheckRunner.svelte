@@ -110,8 +110,46 @@
       }
       say(`mips: ${levels.length} levels saved`);
     }
+    // kernels: how long each layer type's kernel takes to compile, cold (the Add gallery's first opening):
+    // one at a time in rgba16float, then all at once in rgba32float (a separate cache).
+    if (tests.includes("kernels")) {
+      const { layerTypes } = await import("./core/declarations");
+      const one = await Renderer.create("rgba16float"), times: Record<string, number> = {};
+      const t0 = performance.now();
+      for (const t of layerTypes) { const s = performance.now(); await one.prepare(t.id, t.shader); times[t.id] = Math.round(performance.now() - s); }
+      const sequential = Math.round(performance.now() - t0);
+      const all = await Renderer.create("rgba32float"), t1 = performance.now();
+      await Promise.all(layerTypes.map((t) => all.prepare(t.id, t.shader)));
+      const parallel = Math.round(performance.now() - t1);
+      // Pipelines may finish compiling only when first used: time each type's first frame (384×216, over a solid
+      // background, which is compiled first) and its second, in a third cache (rgba16float again would be warm).
+      const { starterProject, newProject, newLayer } = await import("./core/project");
+      const { buildScene } = await import("./core/scene");
+      const { loopPlan } = await import("./core/solver");
+      const { httpAssets } = await import("./files/assets");
+      const noAssets = httpAssets("none", []);
+      const firstFrame: Record<string, number> = {}, secondFrame: Record<string, number> = {};
+      const fresh = await Renderer.create("rgba32float");
+      const solid = layerTypes.find((t) => t.id === "solid")!;
+      const frame = async (p: ReturnType<typeof starterProject>) => {
+        await fresh.setScene(buildScene(p, loopPlan(p)), noAssets);
+        const s = performance.now(); await fresh.readPixels(0, 384, 216); return Math.round(performance.now() - s);
+      };
+      for (const t of layerTypes) {
+        const layers = t.id === "solid" ? [newLayer(t)] : [newLayer(solid), newLayer(t, { followingPalette: true })];
+        const p = newProject("k", layers), s = performance.now();
+        await fresh.setScene(buildScene(p, loopPlan(p)), noAssets);
+        await fresh.readPixels(0, 384, 216);
+        firstFrame[t.id] = Math.round(performance.now() - s);
+        secondFrame[t.id] = await frame(p);
+      }
+      const sum = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
+      await save("kernels.json", { gpu: gpuInfo, shell: prefix, userAgent: ua, at: new Date().toISOString(), sequential, parallel, times,
+        firstFrameTotal: sum(firstFrame), secondFrameTotal: sum(secondFrame), firstFrame, secondFrame });
+      say(`kernels: ${layerTypes.length} one at a time ${sequential} ms, all at once ${parallel} ms; first frames ${sum(firstFrame)} ms, second ${sum(secondFrame)} ms`);
+    }
     // The WebGPU spike's checks, per scene (its own renderer and scenes).
-    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record"].includes(t));
+    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record", "kernels"].includes(t));
     if (spikeTests.length) {
       for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
         for (const t of spikeTests) await runOne(t, sc, q);

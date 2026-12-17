@@ -157,16 +157,17 @@ export class Editor {
       ...l, content: converted(l.content, type), name: l.name === l.content.type.name ? type.name : l.name })));
   }
 
-  add(typeId: string) {
+  /** Adds a layer of a type at its defaults, following the palette; `seed` makes it the one the Add gallery showed. */
+  add(typeId: string, seed = randomSeed()) {
     const type = findType(typeId);
     if (!type) return;
-    this.addLayer(newLayer(type, { followingPalette: true, seed: randomSeed() }), `Add ${type.name}`);
+    this.addLayer(newLayer(type, { followingPalette: true, seed }), `Add ${type.name}`);
   }
 
-  /** Adds a layer above the selected one, and selects it. */
+  /** Adds a layer at the top of the stack, and selects it. Always the top, so the Add gallery's pictures
+   *  (each type drawn over the whole design) show exactly what adding it does. */
   addLayer(layer: Layer, name: string) {
-    const above = this.layer ? this.selected : undefined;
-    this.perform(name, (p) => addLayer(p, layer, above));
+    this.perform(name, (p) => addLayer(p, layer));
     this.selected = layer.id;
   }
 

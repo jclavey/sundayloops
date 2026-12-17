@@ -5,12 +5,14 @@
   import { isAdjusted, speedChange } from "../core/solver";
   import ContextMenu from "../ui/ContextMenu.svelte";
   import Icon from "../ui/Icon.svelte";
-  import Menu from "../ui/Menu.svelte";
+  import { Popover } from "bits-ui";
   import type { Layer } from "../core/project";
   import type { AppState } from "./app.svelte";
-  import { addEntries, layerEntries } from "./layerMenus";
+  import AddGallery from "./AddGallery.svelte";
+  import { layerEntries } from "./layerMenus";
 
   let { app }: { app: AppState } = $props();
+  let addOpen = $state(false);
   const editor = $derived(app.editor);
   const layers = $derived(editor.project.layers);
   /** Top first. */
@@ -113,9 +115,16 @@
     {/each}
   </div>
   <div class="foot">
-    <Menu entries={() => addEntries(app)} class="btn small add" title="Add a layer above the selected one" side="top">
-      <Icon name="plus" size={13} /> Add
-    </Menu>
+    <Popover.Root bind:open={addOpen}>
+      <Popover.Trigger class="btn small add" title="Add a layer on top">
+        <Icon name="plus" size={13} /> Add
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content class="popover" side="top" align="start" sideOffset={6} collisionPadding={10}>
+          <AddGallery {app} mode="add" onpicked={() => (addOpen = false)} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
     <span class="spacer"></span>
     <button class="icon-btn" title="Duplicate layer" disabled={selectedIndex <= 0} onclick={() => editor.duplicate()}><Icon name="duplicate" /></button>
     <button class="icon-btn" title="Delete layer" disabled={selectedIndex <= 0} onclick={() => editor.remove()}><Icon name="trash" /></button>

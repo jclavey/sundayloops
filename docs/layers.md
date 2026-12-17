@@ -1,6 +1,6 @@
 # Layer guide
 
-A design is a stack of layers. The bottom one is the **background**, and each layer you add sits on top of the ones below it. Click **+ Add** under the layer list (or use Layer › Add) to add one. It goes above the selected layer, and its settings appear in the inspector on the right.
+A design is a stack of layers. The bottom one is the **background**, and each layer you add sits on top of the ones below it. Click **+ Add** under the layer list (or use Layer › Add) to add one: the gallery shows each layer type on your design, with a line on what it looks like, and the one under the pointer plays its motion. Type to search ("snow", "candle"). A new layer goes on top of the stack, and its settings appear in the inspector on the right; drag it in the list to move it down. To change the background's type, click its **Type** in the inspector for the same gallery of backgrounds.
 
 <p align="center"><img src="images/layer-build-up.gif" alt="Building a design one layer at a time and adjusting each: a dark mesh gradient background, then stars, light rays, a lens flare, a star picture, gold sparkles and falling glitter" width="800"></p>
 

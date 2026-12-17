@@ -51,6 +51,8 @@ export interface LayerType {
   id: string;
   name: string;
   summary: string;
+  /** A short plain line for people choosing a layer (the Add gallery); `summary` is the assistant's fuller description. */
+  caption: string;
   role: "background" | "overlay" | "either";
   category: string;
   shader: string;
