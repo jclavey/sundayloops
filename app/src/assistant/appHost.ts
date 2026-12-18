@@ -112,6 +112,8 @@ function appHost(app: AppState): Host {
 
     async importImage(src) { return doc().importImageFrom(src); },
 
+    replaceProblem: () => doc().replaceProblem(),
+
     async open(path, copyOf) {
       const e = await doc().openForAssistant(path, copyOf);
       if (e) throw new ToolError(e);

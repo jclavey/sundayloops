@@ -20,6 +20,7 @@ import { loopPlan } from "../src/core/solver";
 import type { ComfortResult } from "../src/checks/comfort";
 import { UserPalettes, UserPresets, type UserFiles } from "../src/files/userStore";
 import { relayTools } from "../src/assistant/specs";
+import { ToolError } from "../src/assistant/describe";
 import { AssistantServer } from "../src/assistant/server";
 import { AssistantTools, type Host, type ToolResult } from "../src/assistant/tools";
 
@@ -87,7 +88,15 @@ class FakeHost implements Host {
     this.open_!.images = [...this.open_!.images, name];
     return name;
   }
-  async open(path: string) {
+  /** As the app: the open project has unsaved changes if it isn't what its file holds (a copy just written by save_as is safe). */
+  replaceProblem(copyOf?: Project) {
+    const o = this.open_;
+    if (!o || (o.path !== null && this.files.get(o.path)?.project === o.project) || o.project === copyOf) return undefined;
+    return `The open project, ${o.path}, has unsaved changes. Save them with save, keep them in a copy with save_as, or ask the user, before opening another project.`;
+  }
+  async open(path: string, copyOf?: Project) {
+    const refused = this.replaceProblem(copyOf);
+    if (refused) throw new ToolError(refused);
     const f = this.files.get(path)!;
     this.open_ = { path, project: f.project, images: [...f.images] };
   }
@@ -570,6 +579,11 @@ describe("palettes, presets and randomise", () => {
     const yours = jsonOf(await call("list_presets")).yours.map((x: { id: string }) => x.id);
     expect(yours.sort()).toEqual(["user/layer/Soft lights", "user/project/My bokeh"]);
 
+    // A's export setting isn't saved: refused before anything is written, so no stray file with only the starting design.
+    r = await call("create_project", { path: "/work/C.sundayloop", preset: "user/project/My bokeh" });
+    expect(r.isError && textOf(r).includes("has unsaved changes. Save them with save")).toBe(true);
+    expect(host.files.has("/work/C.sundayloop")).toBe(false);
+    expect((await call("save")).isError).toBe(false);
     r = await call("create_project", { path: "/work/C.sundayloop", preset: "user/project/My bokeh" });
     expect(r.isError, textOf(r)).toBe(false);
     expect(host.project().layers.map((l) => l.content.params)).toEqual(p.layers.map((l) => l.content.params));
@@ -640,7 +654,10 @@ describe("the tools' end of the protocol", () => {
     expect(textOf(replies[0].result)).toContain("cancelled");
     expect(textOf(replies[1].result)).toContain("\"name\" : \"P\"");
 
+    // The relay asks for the app's tools, to catch up if the app is newer: exactly its built-in copy's when they're the same.
     server.receive(2, JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list" }));
+    expect(sent.at(-1)).toEqual([2, { jsonrpc: "2.0", id: 9, result: { tools: JSON.parse(relayTools()).tools } }]);
+    server.receive(2, JSON.stringify({ jsonrpc: "2.0", id: 10, method: "resources/list" }));
     server.receive(2, "not json");
     await server.idle();
     expect(sent.slice(-2).map(([, m]) => (m as { error: { code: number } }).error.code)).toEqual([-32601, -32700]);

@@ -2,8 +2,10 @@
 // passes on): one tools/call at a time, in the order they arrive, with
 // progress notifications and cancellation. Over the socket a cancelled call
 // still gets its reply, so the relay isn't left waiting; the relay drops it,
-// as MCP asks. Everything else (initialize, tools/list) the relay answers itself.
+// as MCP asks. Claude's initialize and tools/list the relay answers itself; it
+// asks for tools/list here too, to catch up with an app newer than it is.
 
+import { relayTools } from "./specs";
 import type { AssistantTools, ToolResult } from "./tools";
 
 export type Send = (conn: number, line: string) => Promise<void>;
@@ -29,6 +31,8 @@ export class AssistantServer {
     }
     if (msg.id === undefined) return;
     const id = msg.id;
+    // The app's tools exactly as in the relay's built-in copy, so an up-to-date relay sees no change.
+    if (msg.method === "tools/list") return this.reply(conn, { jsonrpc: "2.0", id, result: { tools: appTools() } });
     if (msg.method !== "tools/call") return this.reply(conn, error(id, -32601, `Method not found: ${msg.method}`));
     const name = params.name, args = params.arguments ?? {};
     if (typeof name !== "string") return this.reply(conn, error(id, -32602, "tools/call needs a tool name"));
@@ -67,6 +71,9 @@ export class AssistantServer {
     return this.send(conn, JSON.stringify(msg)).catch(() => { /* the relay has gone */ });
   }
 }
+
+let appToolList: unknown;
+const appTools = () => (appToolList ??= (JSON.parse(relayTools()) as { tools: unknown }).tools);
 
 const keyOf = (conn: number, id: unknown) => `${conn}:${JSON.stringify(id)}`;
 

@@ -316,18 +316,28 @@ export class Document {
    */
   async openForAssistant(path: string, copyOf?: Project): Promise<string | undefined> {
     if (this.hasSession && path === this.path) return undefined;
-    if (this.unsaved && copyOf !== undefined && this.editor.project === copyOf) this.editor.edited = false;
-    if (this.unsaved) {
-      return this.path === null
-        ? "The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project."
-        : `The open project, ${this.displayName}, has unsaved changes. Save them with save, keep them in a copy with save_as, or ask the user, before opening another project.`;
-    }
+    const refused = this.replaceProblem(copyOf);
+    if (refused) return refused;
+    // Unsaved, but safe in the copy being opened.
+    if (this.unsaved) this.editor.edited = false;
     this.error = null;
     await this.open(path);
     const e = this.error as Problem | null;    // set by open()
     this.error = null;
     // The assistant gets the plain sentence and the system's own text.
     return e ? [e.text, e.details].filter(Boolean).join("\n") : undefined;
+  }
+
+  /**
+   * Why the assistant can't replace the open project (it has unsaved changes,
+   * and there's no dialog to ask), or undefined if it can. `copyOf`: as for
+   * openForAssistant.
+   */
+  replaceProblem(copyOf?: Project): string | undefined {
+    if (!this.unsaved || (copyOf !== undefined && this.editor.project === copyOf)) return undefined;
+    return this.path === null
+      ? "The app has an untitled project with unsaved changes. Ask the user to save it (File › Save) or start a new one before opening another project."
+      : `The open project, ${this.displayName}, has unsaved changes. Save them with save, keep them in a copy with save_as, or ask the user, before opening another project.`;
   }
 
   /** Imports an image into the project's assets; returns its file name. */

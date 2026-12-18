@@ -72,6 +72,8 @@ export interface Host {
   /** Makes a checked change as one undo step named `action`; refused if the project changed since `before`. */
   commit(after: Project, before: Project, action: string): void;
   importImage(src: string): Promise<string>;
+  /** Why the open project can't be replaced now (it has unsaved changes), or undefined if it can. */
+  replaceProblem(): string | undefined;
   /** Opens a project file in the app. `copyOf`: the project as it was when save_as wrote this copy of it. */
   open(path: string, copyOf?: Project): Promise<void>;
   /** Saves the open project to its file (File › Save). */
@@ -258,6 +260,9 @@ export class AssistantTools {
   private async createProject(a: Args): Promise<ToolResult> {
     const path = a.required("path");
     await this.newFile(path, `${path} already exists; open it with open_project, or choose another name`);
+    // Before writing anything: refused afterwards, it would leave a file with only the starting design.
+    const busy = this.host.replaceProblem();
+    if (busy) throw new ToolError(busy);
     const name = a.string("name") ?? stem(path);
     let p: Project;
     let assetsFrom: string | null = null;

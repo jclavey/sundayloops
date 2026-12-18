@@ -8,6 +8,13 @@
 // built in (assistant-tools.json, generated from the app's tools), so starting
 // Claude doesn't open the app: only a tool call does. Paths in a call are made
 // absolute here, against Claude's working folder, which the app doesn't know.
+//
+// The built-in list is this relay's: a Claude session keeps its relay running
+// while the app is updated or rebuilt underneath it. So each time the relay
+// connects to the app it asks for the app's own list, and if that differs it
+// takes it and tells Claude (notifications/tools/list_changed): otherwise the
+// session would go on without tools the app has added (as `save` was, when
+// autosave went).
 
 use std::collections::HashSet;
 use std::io::{BufRead, Write};
@@ -20,6 +27,8 @@ use serde_json::{Value, json};
 use crate::socket::{self, Stream};
 
 const TOOLS: &str = include_str!("../assistant-tools.json");
+/// The id of the relay's own request for the app's tool list (Claude's ids are its own numbers).
+const TOOLS_REQUEST: &str = "sundayloops-relay:tools/list";
 /// Newest first. A client asking for one of these gets it; otherwise the newest.
 const PROTOCOL_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 /// How long to wait for the app to start listening after launching it.
@@ -34,13 +43,16 @@ struct Relay {
     launch: Box<dyn Fn() -> Result<(), String> + Send + Sync>,
     cwd: PathBuf,
     home: Option<PathBuf>,
-    tools: Value,
+    /// The server's name and instructions, from the built-in list (the tools themselves are in `State`).
+    about: Value,
     state: Arc<Mutex<State>>,
 }
 
 #[derive(Default)]
 struct State {
     link: Option<Arc<Stream>>,
+    /// The tools offered: the built-in list until the app gives its own.
+    tools: Value,
     /// Calls sent to the app and not yet answered, by id (as JSON text).
     pending: HashSet<String>,
     /// Calls the client cancelled: MCP says they get no reply.
@@ -65,9 +77,11 @@ pub fn run() -> i32 {
 
 impl Relay {
     fn new(out: Out, socket: PathBuf, launch: Box<dyn Fn() -> Result<(), String> + Send + Sync>) -> Relay {
-        let tools: Value = serde_json::from_str(TOOLS).expect("assistant-tools.json is JSON");
+        let mut about: Value = serde_json::from_str(TOOLS).expect("assistant-tools.json is JSON");
+        let tools = about["tools"].take();
         let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
-        Relay { out, socket, launch, cwd: std::env::current_dir().unwrap_or_default(), home, tools, state: Default::default() }
+        let state = Arc::new(Mutex::new(State { tools, ..Default::default() }));
+        Relay { out, socket, launch, cwd: std::env::current_dir().unwrap_or_default(), home, about, state }
     }
 
     fn send(&self, msg: &Value) { (self.out)(&msg.to_string()) }
@@ -106,18 +120,18 @@ impl Relay {
                 let version = PROTOCOL_VERSIONS.iter().find(|v| **v == asked).unwrap_or(&PROTOCOL_VERSIONS[0]);
                 Some(result(id, json!({
                     "protocolVersion": version,
-                    "capabilities": {"tools": {"listChanged": false}},
-                    "serverInfo": {"name": self.tools["name"], "version": env!("CARGO_PKG_VERSION")},
-                    "instructions": self.tools["instructions"],
+                    "capabilities": {"tools": {"listChanged": true}},
+                    "serverInfo": {"name": self.about["name"], "version": env!("CARGO_PKG_VERSION")},
+                    "instructions": self.about["instructions"],
                 })))
             }
             "ping" => Some(result(id, json!({}))),
-            "tools/list" => Some(result(id, json!({"tools": self.tools["tools"]}))),
+            "tools/list" => Some(result(id, json!({"tools": self.state.lock().unwrap().tools.clone()}))),
             "tools/call" => {
                 let Some(name) = params["name"].as_str() else {
                     return Some(error(id, -32602, "tools/call needs a tool name"));
                 };
-                let known = self.tools["tools"].as_array().is_some_and(|ts| ts.iter().any(|t| t["name"] == name));
+                let known = self.state.lock().unwrap().tools.as_array().is_some_and(|ts| ts.iter().any(|t| t["name"] == name));
                 if !known { return Some(error(id, -32602, &format!("Unknown tool: {name}"))); }
                 let mut msg = msg;
                 self.absolute_paths(&mut msg["params"]["arguments"]);
@@ -176,6 +190,8 @@ impl Relay {
         self.state.lock().unwrap().link = Some(link.clone());
         let (out, state, reader) = (self.out.clone(), self.state.clone(), link.clone());
         std::thread::spawn(move || relay_replies(reader, out, state));
+        // The app's own tools, which may be newer than this relay's (its reply is handled in relay_replies).
+        let _ = link.write_line(&json!({"jsonrpc": "2.0", "id": TOOLS_REQUEST, "method": "tools/list"}).to_string());
         Ok(link)
     }
 
@@ -200,6 +216,16 @@ fn relay_replies(link: Arc<Stream>, out: Out, state: Arc<Mutex<State>>) {
         let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
         if msg.get("method").is_some() { out(&line); continue; }
         let Some(id) = msg.get("id") else { continue };
+        if id == TOOLS_REQUEST {
+            // An app older than this relay doesn't answer it (an error): the built-in list stays.
+            let Some(tools) = msg["result"].get("tools").filter(|t| t.is_array()) else { continue };
+            let mut st = state.lock().unwrap();
+            if st.tools == *tools { continue; }
+            st.tools = tools.clone();
+            drop(st);
+            out(&json!({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}).to_string());
+            continue;
+        }
         let key = id.to_string();
         let mut st = state.lock().unwrap();
         st.pending.remove(&key);
@@ -393,6 +419,64 @@ mod tests {
         assert!(reply["result"]["content"][0]["text"].as_str().unwrap().contains("couldn't be opened: not installed"));
     }
 
+    /// A stand-in app that answers the relay's tools/list with `tools` (or an error, as an older app
+    /// does, for null), then answers each call with its tool's name, until `calls` have come.
+    fn app_with_tools(path: &Path, tools: Value, calls: usize) -> std::thread::JoinHandle<()> {
+        let listener = Listener::bind(path).unwrap();
+        std::thread::spawn(move || {
+            let s = Arc::new(listener.accept().unwrap());
+            for (i, line) in s.lines().enumerate() {
+                let m: Value = serde_json::from_str(&line).unwrap();
+                let reply = if m["method"] == "tools/list" {
+                    if tools.is_null() { error(m["id"].clone(), -32601, "Method not found: tools/list") } else { result(m["id"].clone(), json!({"tools": tools})) }
+                } else {
+                    result(m["id"].clone(), json!({"content": [{"type": "text", "text": m["params"]["name"]}], "isError": false}))
+                };
+                s.write_line(&reply.to_string()).unwrap();
+                if i == calls { break; }
+            }
+        })
+    }
+
+    fn built_in() -> Value { serde_json::from_str::<Value>(TOOLS).unwrap()["tools"].clone() }
+
+    #[test]
+    fn a_newer_apps_tools_replace_the_relays() {
+        let path = sock("newer");
+        let mut tools = built_in();
+        tools.as_array_mut().unwrap().push(json!({"name": "make_tea", "description": "Added after this relay was built", "inputSchema": {"type": "object"}}));
+        let app = app_with_tools(&path, tools.clone(), 2);
+        let (r, rx) = relay(path, Box::new(|| Err("running".into())));
+        r.handle(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#);
+        assert_eq!(next(&rx)["result"]["capabilities"]["tools"]["listChanged"], true);
+        r.handle(&call(2, "make_tea", json!({})));
+        assert_eq!(next(&rx)["error"]["code"], -32602, "not offered until the relay has the app's list");
+        r.handle(&call(3, "get_project", json!({})));
+        // The app's list comes in as the relay connects: Claude is told, before the call's reply.
+        assert_eq!(next(&rx)["method"], "notifications/tools/list_changed");
+        assert_eq!(next(&rx)["id"], 3);
+        r.handle(r#"{"jsonrpc":"2.0","id":4,"method":"tools/list"}"#);
+        assert_eq!(next(&rx)["result"]["tools"], tools);
+        r.handle(&call(5, "make_tea", json!({})));
+        assert_eq!(next(&rx)["result"]["content"][0]["text"], "make_tea");
+        app.join().unwrap();
+    }
+
+    #[test]
+    fn the_same_or_an_older_apps_tools_change_nothing() {
+        for (name, tools) in [("same", built_in()), ("older", Value::Null)] {
+            let path = sock(name);
+            let app = app_with_tools(&path, tools, 1);
+            let (r, rx) = relay(path, Box::new(|| Err("running".into())));
+            r.handle(&call(1, "get_project", json!({})));
+            assert_eq!(next(&rx)["id"], 1, "{name}: no notification, and the relay's own request isn't relayed");
+            app.join().unwrap();
+            r.handle(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
+            assert_eq!(next(&rx)["result"]["tools"], built_in(), "{name}");
+            assert!(rx.try_recv().is_err(), "{name}: nothing more");
+        }
+    }
+
     #[test]
     fn a_cancelled_call_gets_no_reply() {
         let path = sock("cancel");
@@ -400,6 +484,8 @@ mod tests {
         let app = std::thread::spawn(move || {
             let s = Arc::new(listener.accept().unwrap());
             let mut lines = s.lines();
+            let ask: Value = serde_json::from_str(&lines.next().unwrap()).unwrap();
+            assert_eq!(ask["method"], "tools/list", "on connecting, the relay asks for the app's tools");
             let call: Value = serde_json::from_str(&lines.next().unwrap()).unwrap();
             let cancel: Value = serde_json::from_str(&lines.next().unwrap()).unwrap();
             assert_eq!(cancel["method"], "notifications/cancelled", "the app hears of it, to stop the work");
