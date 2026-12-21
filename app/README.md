@@ -48,7 +48,7 @@ stills and filmstrips to see what it made, runs the checks and exports. The
 tools have the Swift app's names and wording. Changes that put a
 setting out of range, make the background too bright for lyrics or make it
 flash are refused with the reason; each change is one undo step
-("Undo Claude: Add Snow").
+("Undo MCP: Add Snow").
 
 Help › Connect to Claude… shows the command for this copy of the app. On the
 Mac, with the app in Applications:

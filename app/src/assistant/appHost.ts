@@ -1,6 +1,6 @@
 // The assistant's tools in the running app (AppModel+Assistant.swift): they
 // work on the project open in the window, each change one named undo step
-// ("Claude: Add Snow") shown at once in the preview, and their rendering runs
+// ("MCP: Add Snow") shown at once in the preview, and their rendering runs
 // on the app's GPU device with its own renderer, so it never disturbs the
 // preview's. Started once the window is ready (`startAssistant`), which opens
 // the socket the relay (`SundayLoops --mcp`) connects to.
@@ -104,7 +104,7 @@ function appHost(app: AppState): Host {
     commit(after, before, action) {
       if (editor.project !== before) throw changedMeanwhile;
       const had = new Set(before.layers.map((l) => l.id));
-      editor.replaceProject(after, `Claude: ${action}`);
+      editor.replaceProject(after, `MCP: ${action}`);
       // A layer it adds is selected.
       const added = after.layers.findLast((l) => !had.has(l.id));
       if (added) editor.selected = added.id;

@@ -77,7 +77,7 @@ class FakeHost implements Host {
   commit(after: Project, before: Project, action: string) {
     if (this.open_!.project !== before) throw new Error("changed meanwhile");
     this.open_!.project = after;
-    this.steps.push(`Claude: ${action}`);
+    this.steps.push(`MCP: ${action}`);
   }
   /** File › Save: the app doesn't write the file by itself. */
   async save() { this.files.set(this.open_!.path!, { project: this.open_!.project, images: this.open_!.images }); }
@@ -206,8 +206,8 @@ describe("assistant tools", () => {
     expect(project().layers.map((l) => l.content.type.id)).toEqual(["mesh", "embers"]);
     expect((await call("add_layer", { type: "snow", position: 1 })).isError).toBe(false);
     expect(project().layers[1].content.type.id).toBe("snow");
-    expect(host.steps).toEqual(["Claude: Add Snow", "Claude: Add Sparks", "Claude: Change Sparks", "Claude: Move Sparks",
-      "Claude: Change Background", "Claude: Remove Snow", "Claude: Add Snow"]);
+    expect(host.steps).toEqual(["MCP: Add Snow", "MCP: Add Sparks", "MCP: Change Sparks", "MCP: Move Sparks",
+      "MCP: Change Background", "MCP: Remove Snow", "MCP: Add Snow"]);
     expect((await call("update_layer", { layer: 1, settings: {} })).content[0]).toEqual({ type: "text", text: "Nothing changed: the project already had those values." });
   });
 
