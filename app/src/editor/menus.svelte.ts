@@ -3,7 +3,7 @@
 // ("Undo Density"); Cut, Copy, Paste and Select All are the system's, for
 // text fields. Names and enabled states follow the window's state.
 
-import { storeProblem } from "./errors";
+import { storeProblem, unrecognised } from "./errors";
 import type { CheckMenuItem as CheckMenuItemT, MenuItem as MenuItemT, Submenu as SubmenuT } from "@tauri-apps/api/menu";
 import { canBeOverlay, categories, layerTypes } from "../core/declarations";
 import { canMove } from "../core/project";
@@ -98,6 +98,9 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
   const figures = await item("Preview Figures…", () => (app.showStats = true));
   const debug = await Submenu.new({ text: "Debug", items: [frameRate, figures] });
   const help = await Submenu.new({ text: "Help", items: [
+    // The guides are on the website (sundayloops.app/guides), not in the app.
+    await item("SundayLoops Guides", () => void invoke("open_guides").catch((e) => (app.error = unrecognised("Opening the guides", e)))),
+    await sep(),
     await item("Connect to Claude…", () => (app.showConnect = true)),
     await item("Check for Updates…", () => void app.updates.check(false)),
     await sep(),

@@ -179,6 +179,21 @@ fn reveal_file(scope: tauri::State<'_, Scope>, path: String) -> Result<(), Strin
     r.map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// The guides on the website, in the default browser (Help › SundayLoops Guides).
+/// Only this address, never one from the page.
+const GUIDES: &str = "https://sundayloops.app/guides";
+
+#[tauri::command]
+fn open_guides() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(GUIDES).spawn();
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(GUIDES).spawn();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let r = std::process::Command::new("xdg-open").arg(GUIDES).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// Files dropped on the window: project files, project JSON and images are
 /// allowed (as if picked in a dialog), then handed to the page.
 fn dropped(window: &tauri::Window, paths: &[PathBuf]) {
@@ -253,7 +268,7 @@ pub fn run() {
             if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event { dropped(window, paths); }
         })
         .invoke_handler(tauri::generate_handler![
-            run_config, save_result, save_result_bytes, quit, examples_dir, sprite_library_dir, reveal_file,
+            run_config, save_result, save_result_bytes, quit, examples_dir, sprite_library_dir, reveal_file, open_guides,
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,

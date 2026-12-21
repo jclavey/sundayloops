@@ -1,6 +1,6 @@
 <p align="center"><img src="branding/derived/logo-wordmark-trimmed.png" alt="SundayLoops" width="600"></p>
 
-<p align="center"><b><a href="https://sundayloops.up.railway.app">Website</a></b> · <b><a href="https://www.youtube.com/@sundayloopsapp">YouTube</a></b> · <b><a href="https://www.instagram.com/sundayloopsapp/">Instagram</a></b></p>
+<p align="center"><b><a href="https://sundayloops.app">Website</a></b> · <b><a href="https://sundayloops.app/guides">Guides</a></b> · <b><a href="https://www.youtube.com/@sundayloopsapp">YouTube</a></b> · <b><a href="https://www.instagram.com/sundayloopsapp/">Instagram</a></b></p>
 
 SundayLoops is an app for the Mac and Windows for making short motion backgrounds that loop seamlessly, for playing behind song lyrics in presentation software such as ProPresenter. You build a design from layers, choose how it moves, and export an mp4 that loops with no visible join.
 
@@ -24,11 +24,9 @@ SundayLoops is an app for the Mac and Windows for making short motion background
 
 Christmas lighting, more image tools and particle regions; an export queue and batch variants; a gallery to open on; signed installers; later, an iPad version.
 
-## Guide
+## Guides
 
-<p align="center"><img src="docs/images/layer-build-up.gif" alt="Building a design in SundayLoops: adding layers one at a time and adjusting their settings" width="800"></p>
-
-A design is built up from layers: a background, then effects, light and particles on top. The [layer guide](docs/layers.md) describes each layer type and what its settings change.
+The [guides on the website](https://sundayloops.app/guides) show how to use SundayLoops: [getting started](https://sundayloops.app/guides/getting-started) (a preset, an export and the loop in ProPresenter), [the app's window](https://sundayloops.app/guides/the-app), [each layer type and its settings](https://sundayloops.app/guides/layers), palettes and the final adjustments, loop length and motion, lyrics, presets and Randomise, and export. In the app, **Help › SundayLoops Guides** opens them.
 
 ## Installing
 

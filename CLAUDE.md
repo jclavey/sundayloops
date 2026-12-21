@@ -25,7 +25,6 @@ app/
   src-tauri/      Rust (files, scope, window, socket, MCP relay)
   tests/          Vitest; tests/reference and tests/old are the Swift app's answers, frozen
   checks/         check-mode scenes (the Metal parity corpus and the reference corpus, not in git) and the Windows check kit
-docs/             user guide (layers.md)
 branding/         the README's wordmark (the brand's master copy is elsewhere: see CLAUDE.local.md)
 Examples/         older example projects (JSON, version 2), used by the Windows export checks
 ```
@@ -54,7 +53,7 @@ Examples/         older example projects (JSON, version 2), used by the Windows 
 3. **Images** are `texture_2d<f32>` bindings **named after the setting**, with `imageSampler`; `mipBlend` is for `sample_clamp_to_zero`. Particles: build on `particles.wgsl` (fill a `ParticleField`, supply `particle_coverage`; overload the shade as `layer-sprites.wgsl` does for own colours). **Positions:** settings `x` (0 to 1 from the left) and `y` (0 to 1 up from the bottom), turned into frame coordinates with `setting_pos` (`common.wgsl`); sizes in frame heights.
 4. **Test it:** `tests/shaders.test.ts` checks the declaration against the kernel. Its reference scenes (default, each choice and toggle, seed, fastest, reversed, still, at several loop lengths and frame rates) come from the declaration: record them with `app/scripts/record-references.sh`, look at the contact sheet in `app/results/`, and run `loops` and `checks` on `checks/references`. New types have no Metal reference, so Metal parity doesn't apply to them.
 
-Settings are stored by name and missing ones take their defaults, so adding a setting needs no format upgrade; renaming or removing one does. Randomise, the inspector and the assistant's tools work from the declaration. Built-in presets (`presets.json`) must pass limits, comfort and loop checks.
+Settings are stored by name and missing ones take their defaults, so adding a setting needs no format upgrade; renaming or removing one does. Randomise, the inspector and the assistant's tools work from the declaration. Built-in presets (`presets.json`) must pass limits, comfort and loop checks. The user guides are on the website (`sundayloops.app/guides`, in the `sundayloops-site` repository, not here): a new layer type or setting needs a line there too.
 
 **File versions for older apps:** an older app drops settings it doesn't know (so its next save loses them) and fails on layer types it doesn't know, but refuses a newer file version with a message to update. So a file is written as the lowest version that can read it (`fileVersion` in `src/core/file.ts`), and anything added after a release (layer type, setting, choice or grade setting) is marked `since` in the declarations: one more than the newest version that release reads (`currentVersion`). If that's above `currentVersion`, raise it and add `tests/versions/known-v<old>.json`, what the released app knows (as `known-v4.json` is for 2.0.0); a test checks every marker against those snapshots.
 
