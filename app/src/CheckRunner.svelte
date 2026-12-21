@@ -179,8 +179,14 @@
         designLight: g.designLight, unit: "percent of the tile's pixels", least, alike, shares });
       say(`gallery: least share per type (%): ${JSON.stringify(least)}`);
     }
+    // joins: how often the loop check's step ratios fail at ordinary frames (src/checks/joins.ts).
+    if (tests.includes("joins")) {
+      const { runJoins } = await import("./checks/joins");
+      const rows = await runJoins(q, say);
+      await save("joins.json", { gpu: gpuInfo, shell: prefix, at: new Date().toISOString(), log: log.filter((s) => s.startsWith("verdict:")), rows });
+    }
     // The WebGPU spike's checks, per scene (its own renderer and scenes).
-    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record", "kernels", "gallery"].includes(t));
+    const spikeTests = tests.filter((t) => !["match", "loops", "mips", "checks", "randomise", "record", "kernels", "gallery", "joins"].includes(t));
     if (spikeTests.length) {
       for (const sc of (cfg.scenes || "gradient-snow").split(",")) {
         for (const t of spikeTests) await runOne(t, sc, q);

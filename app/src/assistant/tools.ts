@@ -1066,11 +1066,13 @@ function splitProblems(c: ComfortResult): [string | undefined, string | undefine
 /** A loop check's result in words (AssistantTools.describe). */
 export function describe(r: LoopResult): string {
   if (!loopPasses(r)) return `FAILS: the end doesn't match the start (difference ${r.seamError.toExponential(2).replace(/e([+-])(\d)$/, "e$10$2")})`;
-  if (!continuityPasses(r)) return cformat("FAILS: the motion jumps at the join (step %.2f× the usual)", stepRatio(r));
+  // Measured again at a finer size: the usual one was too coarse for its fine detail (see loopCheck.ts).
+  const at = r.closer ? `, measured at ${r.closer.width}×${r.closer.height}, since its detail is too fine to judge smaller` : "";
+  if (!continuityPasses(r)) return cformat("FAILS: the motion jumps at the join (step %.2f× the usual", stepRatio(r)) + `${at})`;
   if (r.flicker) return "loops (the end matches the start; a flicker's steps at the join aren't judged, since its brightness turns)";
   if (isStillOverLoop(r)) return "loops (still)";
   if (isStill(r)) {
     return cformat("loops; moves very slowly (too little from frame to frame to measure, but the picture changes by %.2f%% of full brightness on average over a quarter or half of the loop)", r.loopChange * 100);
   }
-  return cformat("loops, smooth at the join (step %.2f× the usual)", stepRatio(r));
+  return cformat("loops, smooth at the join (step %.2f× the usual", stepRatio(r)) + `${at})`;
 }

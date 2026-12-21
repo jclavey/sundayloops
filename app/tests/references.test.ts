@@ -11,7 +11,8 @@ import { layerTypes } from "../src/core/declarations";
 import { decodeProject } from "../src/core/file";
 import type { Project } from "../src/core/project";
 import { referenceScenes, timed, timings } from "../src/checks/referenceScenes";
-import { continuityPasses, flickers, loopCheckPasses } from "../src/checks/loopCheck";
+import { continuityPasses, flickers, loopCheckPasses, stepRatio } from "../src/checks/loopCheck";
+import { describe as describeLoopResult } from "../src/assistant/tools";
 
 const repo = join(__dirname, "..", "..");
 const examples = readdirSync(join(repo, "Examples")).filter((f) => f.endsWith(".json"))
@@ -84,5 +85,27 @@ describe("flicker in the loop check", () => {
     expect(continuityPasses({ ...r, flicker: true })).toBe(true);
     // The loop itself is still judged.
     expect(loopCheckPasses({ ...r, flicker: true, seamError: 0.01 })).toBe(false);
+  });
+});
+
+describe("steps measured again closer", () => {
+  // The session's Stars with bloom (18 Dec): 0.49× at 192×108, 1.04× at 960×540.
+  const coarse = { seamError: 0, joinStep: 0.49e-3, typicalStep: 1e-3, twoFrameRatio: 1.47, loopChange: 1e-2 };
+  const fine = { width: 960, height: 540, joinStep: 1.04e-3, typicalStep: 1e-3, twoFrameRatio: 1.0 };
+
+  test("the closer steps are the ones judged", () => {
+    expect(continuityPasses(coarse)).toBe(false);
+    expect(continuityPasses({ ...coarse, closer: fine })).toBe(true);
+    expect(stepRatio({ ...coarse, closer: fine })).toBeCloseTo(1.04);
+    // A real jump still fails closer.
+    expect(continuityPasses({ ...coarse, closer: { ...fine, joinStep: 0.4e-3 } })).toBe(false);
+    expect(continuityPasses({ ...coarse, closer: { ...fine, twoFrameRatio: 2 } })).toBe(false);
+  });
+
+  test("the assistant says where it measured", () => {
+    expect(describeLoopResult({ ...coarse, closer: fine })).toBe("loops, smooth at the join (step 1.04× the usual, measured at 960×540, since its detail is too fine to judge smaller)");
+    expect(describeLoopResult({ ...coarse, closer: { ...fine, joinStep: 0.4e-3 } })).toBe(
+      "FAILS: the motion jumps at the join (step 0.40× the usual, measured at 960×540, since its detail is too fine to judge smaller)");
+    expect(describeLoopResult({ ...coarse, joinStep: 1e-3, twoFrameRatio: 1 })).toBe("loops, smooth at the join (step 1.00× the usual)");
   });
 });
