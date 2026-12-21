@@ -147,6 +147,7 @@ describe("Flip", () => {
 
   test("the kernels get it as 1 or 0", () => {
     const p = withFlip("picture", { flipHorizontal: true });
+    p.layers[1].content.params.image = "sheep-1a2b3c4d.png";
     const values = buildScene(p, loopPlan(p)).layers[1].values;
     expect(values.flipHorizontal).toBe(1);
     expect(values.flipVertical).toBe(0);

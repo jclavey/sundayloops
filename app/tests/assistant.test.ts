@@ -354,6 +354,9 @@ describe("assistant tools", () => {
     const name = textOf(r).split("\"")[1];
     expect(name).toMatch(/^sheep-[0-9a-f]{8}\.png$/);
     expect(host.open_!.images).toContain(name);
+    r = await call("add_layer", { type: "sprites" });
+    expect(textOf(await call("get_project", {}))).toContain("no image chosen for sprite, so this layer isn't drawn");
+    expect((await call("remove_layer", { layer: 1 })).isError).toBe(false);
     r = await call("add_layer", { type: "picture", settings: { image: name, flipHorizontal: true } });
     expect(r.isError, textOf(r)).toBe(false);
     expect(projectImages(project())).toEqual([name]);

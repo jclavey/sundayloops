@@ -26,6 +26,8 @@ export class Editor {
   assets = $state.raw<AssetSource>(httpAssets("projects/assets", ["star.png"]));
   /** The images in it, for the picker. */
   assetNames = $state<string[]>([]);
+  /** Whether assetNames is this project's yet (not while it's being read, so nothing shows as missing meanwhile). */
+  assetsListed = $state(false);
   fileName = $state("");
   /** Changed since it was opened or saved. */
   edited = $state(false);
@@ -42,6 +44,7 @@ export class Editor {
 
   load(p: Project, fileName: string, assets?: AssetSource) {
     if (assets) this.assets = assets;
+    this.assetsListed = false;
     void this.refreshAssets();
     this.edited = false;
     this.project = p;
@@ -56,7 +59,7 @@ export class Editor {
   /** Sends the scene again (a new renderer, after the GPU was reset). */
   resend() { this.sink(buildScene(this.project, this.plan), performance.now(), true); }
 
-  async refreshAssets() { this.assetNames = await this.assets.list(); }
+  async refreshAssets() { this.assetNames = await this.assets.list(); this.assetsListed = true; }
 
   /** Opens one of the example projects over HTTP (as a plain browser can). */
   async open(url: string) {

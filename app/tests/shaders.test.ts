@@ -81,7 +81,11 @@ describe.each(layerTypes.map((t) => [t.id, t] as const))("%s", (id, type) => {
   });
 
   test("the scene fills every member", () => {
-    const project = newProject("Check", [newLayer(type)]);
+    // With an image wherever one's needed: a layer without isn't drawn.
+    const l = newLayer(type);
+    const params = { ...l.content.params };
+    for (const p of type.params) if (p.type.kind === "image") params[p.id] = "sample.png";
+    const project = newProject("Check", [{ ...l, content: { ...l.content, params } }]);
     const [layer] = buildScene(project, loopPlan(project)).layers;
     expect(pack(settingsLayout(code), layer.values).problems).toEqual([]);
   });

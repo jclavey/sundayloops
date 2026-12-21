@@ -172,7 +172,11 @@ export class Renderer {
   /** Makes `scene` current, with images from `assets`. */
   async setScene(scene: Scene, assets: AssetSource): Promise<void> {
     const gen = ++this.requested;
-    const layers = scene.layers;
+    // A layer whose image won't load (its file is missing from the assets) isn't drawn, as buildScene
+    // leaves out one with no image chosen; the first layer drawn is then the background, as when hidden.
+    const loads = await Promise.all(scene.layers.map(async (l) =>
+      (await Promise.all(Object.values(l.values).filter((v) => typeof v === "string").map((v) => this.image(assets, v as string)))).every((t) => t !== null)));
+    const layers = scene.layers.filter((_, i) => loads[i]).map((l, i) => ({ ...l, isBackground: i === 0 ? 1 : 0 }));
     const shape = JSON.stringify(layers.map((l) => [l.type, Object.entries(l.values).filter(([, v]) => typeof v === "string")])) + assets.key;
     if (shape === this.shapeKey) {
       // Same stack: new settings only (and the grade pass, the first time it's needed).
@@ -225,7 +229,12 @@ export class Renderer {
   // Cached by folder and name: an imported image never changes.
   private image(assets: AssetSource, name: string): Promise<GPUTexture | null> {
     const key = `${assets.key}/${name}`;
-    if (!this.imageCache.has(key)) this.imageCache.set(key, this.loadImage(assets, name));
+    if (!this.imageCache.has(key)) {
+      // A missing file is tried again next time (it may be imported again under its name).
+      const t = this.loadImage(assets, name);
+      this.imageCache.set(key, t);
+      void t.then((x) => { if (x === null && this.imageCache.get(key) === t) this.imageCache.delete(key); });
+    }
     return this.imageCache.get(key)!;
   }
 
@@ -257,7 +266,8 @@ export class Renderer {
     return out;
   }
 
-  /** A layer with no image, or a missing file: dark grey, as on the Mac. */
+  /** Bound for an image setting that isn't drawn (one a choice hides): dark grey, as on the Mac. A layer whose shown
+   *  image is empty or missing isn't drawn at all. */
   private placeholder(): GPUTexture {
     if (!this.placeholderTexture) {
       this.placeholderTexture = this.device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });

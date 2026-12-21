@@ -8,6 +8,7 @@
   // other screen readers press it (design critique F6), not only by a pointer
   // going down, which is also what starts a drag.
   import { tick } from "svelte";
+  import { imageNeeded, shownImages } from "../core/content";
   import { canMove } from "../core/project";
   import { isAdjusted, speedChange } from "../core/solver";
   import ContextMenu from "../ui/ContextMenu.svelte";
@@ -135,6 +136,8 @@
 {#snippet row(l: Layer, k: number)}
   {@const isBg = l.id === layers[0].id}
   {@const adjusted = isAdjusted(editor.plan, l.id)}
+  {@const needsImage = imageNeeded(l.content) !== undefined}
+  {@const imageMissing = !needsImage && editor.assetsListed && shownImages(l.content).some((n) => !editor.assetNames.includes(n))}
   {@const selected = editor.selected === l.id}
   <ContextMenu entries={() => layerEntries(app, l.id)} onopen={() => (editor.selected = l.id)}>
     <!-- svelte-ignore a11y_click_events_have_key_events (Enter and Space are handled by the panel's keydown) -->
@@ -149,6 +152,11 @@
         <div class="name">{l.name}</div>
         <!-- The type, unless the name already says it ("Snow", not "Snow / Snow"). -->
         {#if l.name.trim() !== l.content.type.name}<div class="sub">{l.content.type.name}</div>{/if}
+        {#if needsImage}
+          <div class="sub warn" title="This layer isn't drawn until it has an image. Choose one in its settings, on the right.">Choose an image</div>
+        {:else if imageMissing}
+          <div class="sub warn" title="Its image isn't in this project's assets, so the layer isn't drawn. Choose another in its settings, on the right.">Image missing</div>
+        {/if}
         {#if adjusted}
           {@const pc = speedChange(editor.plan, l.id) * 100}
           <div class="sub adjusted">Speed {pc > 0 ? "+" : ""}{pc.toFixed(0)}% to fit the loop</div>
@@ -228,8 +236,8 @@
   .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .selected .sub { color: #c9d6e3; }
-  .adjusted { color: var(--warn); }
-  .selected .adjusted { color: var(--light-gold); }
+  .adjusted, .warn { color: var(--warn); }
+  .selected .adjusted, .selected .warn { color: var(--light-gold); }
   .design-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: var(--text-2); flex: none; }
   .selected .design-icon { color: #fff; }
   .eye.on { color: var(--blue); }

@@ -319,6 +319,8 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 - They're white, so they take a Picture's **One colour** or Sprites' **Tinted** colours exactly.
 - The hills are full-frame artwork: picked for a Picture, they set **Fit** to **Fill frame**.
 
+Until a Sprites, Picture or Image layer has its image, it isn't drawn, and its card in the layer list says **Choose an image** (or **Image missing**, if its image has gone from the project). An Image background without one is skipped as if hidden.
+
 ## Tips
 
 - Keep the background dark and calm, and let the layers on top bring the light. White lyrics need contrast.

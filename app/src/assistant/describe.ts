@@ -3,7 +3,7 @@
 // without changes here.
 
 import { parseHex, toHex } from "../core/color";
-import { colors, isLinked, isVisible } from "../core/content";
+import { colors, imageNeeded, isLinked, isVisible } from "../core/content";
 import { categories, type LayerType, type ParamSpec, type PalettePick, type Value } from "../core/declarations";
 import { cformat } from "../core/format";
 import { describeProblem, expected, gradeSettings, problems, settingProblem } from "../core/limits";
@@ -151,6 +151,8 @@ export function projectInfo(p: Project, file: string | null): Json {
       opacity: l.opacity, blendMode: l.blendMode, seed: l.seed, settings,
     };
     if (unused.length) o.unusedSettings = unused;
+    const needed = imageNeeded(l.content);
+    if (needed) o.notDrawn = `no image chosen for ${needed.id}, so this layer isn't drawn: import_image, then set ${needed.id}`;
     if (Object.keys(fromPalette).length) o.coloursFromPalette = fromPalette;
     const c = plan.cycles[l.id];
     if (c !== undefined) {

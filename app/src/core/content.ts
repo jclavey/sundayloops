@@ -121,6 +121,15 @@ export function image(c: LayerContent, id: string): string | undefined {
   return param(c.type, id)?.type.kind === "image" && typeof v === "string" && v !== "" ? v : undefined;
 }
 
+/** The image setting a layer needs and hasn't got: shown (given its choices) and empty. Such a layer isn't drawn
+ *  (buildScene leaves it out, as if hidden), and the layer list says to choose one. */
+export function imageNeeded(c: LayerContent): ParamSpec | undefined {
+  return c.type.params.find((p) => p.type.kind === "image" && isVisible(c, p) && !image(c, p.id));
+}
+
+/** The images a layer draws: its image settings that are shown and chosen. */
+export const shownImages = (c: LayerContent) => c.type.params.flatMap((p) => (p.type.kind === "image" && isVisible(c, p) ? (image(c, p.id) ?? []) : []));
+
 export const images = (c: LayerContent) => c.type.params.flatMap((p) => (p.type.kind === "image" ? (image(c, p.id) ?? []) : []));
 
 /** Shown, given the current values of the choices it depends on. */

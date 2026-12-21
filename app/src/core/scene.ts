@@ -4,7 +4,7 @@
 // can be tested against Swift without a GPU.
 
 import { oklab, parseHex, pickColors, srgbToLinear } from "./color";
-import { choice, image, number, signedCycles, toggle, colors as contentColors } from "./content";
+import { choice, image, imageNeeded, isVisible, number, signedCycles, toggle, colors as contentColors } from "./content";
 import { blendIndex } from "./declarations";
 import { renderContent, type Grade, type Project } from "./project";
 import type { LoopPlan } from "./solver";
@@ -66,7 +66,8 @@ export function sceneGrade(g: Grade, palette: readonly string[]): SceneGrade | n
 }
 
 export function buildScene(p: Project, plan: LoopPlan): Scene {
-  const layers = p.layers.filter((l) => l.isVisible).map((layer, index): SceneLayer => {
+  // A layer with no image chosen where it needs one isn't drawn, as if hidden (it was a grey stand-in).
+  const layers = p.layers.filter((l) => l.isVisible && !imageNeeded(l.content)).map((layer, index): SceneLayer => {
     const c = renderContent(p, layer);
     const values: Record<string, ShaderValue> = {};
     for (const spec of c.type.params) {
@@ -84,7 +85,8 @@ export function buildScene(p: Project, plan: LoopPlan): Scene {
           values[spec.id + "Count"] = cs.length;
           break;
         }
-        case "image": { const name = image(c, spec.id); if (name) values[spec.id] = name; break; }
+        // Only the images it shows: one a choice hides is never drawn (the renderer skips a layer whose image won't load).
+        case "image": { const name = image(c, spec.id); if (name && isVisible(c, spec)) values[spec.id] = name; break; }
       }
     }
     values.loopCycles = signedCycles(c, plan.cycles[layer.id] ?? 0);

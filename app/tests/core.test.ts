@@ -217,3 +217,29 @@ describe("undo", () => {
     expect(u.canRedo).toBe(false);
   });
 });
+
+describe("a layer without the image it needs isn't drawn", () => {
+  const layer = (typeId: string, params: Record<string, string> = {}) => {
+    const l = newLayer(findType(typeId)!);
+    return { ...l, content: { ...l.content, params: { ...l.content.params, ...params } } };
+  };
+  const drawn = (p: Project) => buildScene(p, loopPlan(p)).layers.map((l) => [l.type, l.isBackground]);
+
+  test("sprites, picture and an image background with none chosen are left out", () => {
+    const p = newProject("Empty", [layer("gradient"), layer("sprites"), layer("picture"), layer("snow")]);
+    expect(drawn(p)).toEqual([["gradient", 1], ["snow", 0]]);
+    const q = newProject("Chosen", [layer("gradient"), layer("sprites", { sprite: "a.png" }), layer("picture", { image: "b.png" })]);
+    expect(drawn(q)).toEqual([["gradient", 1], ["sprites", 0], ["picture", 0]]);
+  });
+
+  test("an image background without one is skipped as if hidden: the next layer is drawn as the background", () => {
+    expect(drawn(newProject("Bg", [layer("image"), layer("snow")]))).toEqual([["snow", 1]]);
+  });
+
+  test("only an image the layer shows counts: morphing colour from colours needs none", () => {
+    expect(drawn(newProject("Morph", [layer("gradient"), layer("morph")]))).toEqual([["gradient", 1], ["morph", 0]]);
+    expect(drawn(newProject("Morph", [layer("gradient"), layer("morph", { source: "image" })]))).toEqual([["gradient", 1]]);
+    const scene = buildScene(newProject("Morph", [layer("gradient"), layer("morph", { image: "old.png" })]), loopPlan(newProject("M", [])));
+    expect(scene.layers[1].values.image, "a hidden image isn't asked for").toBeUndefined();
+  });
+});
