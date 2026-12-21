@@ -12,6 +12,11 @@ import { ExportCancelled, exportProject, type ExportResult } from "./export";
 import type { RateControl } from "./rate";
 import { judge, verifyExport, type ExportReport, type Verdict } from "./verify";
 
+/** Keeps the computer from sleeping while held (awake.rs counts the holds). */
+function keepAwake(on: boolean) {
+  invoke("keep_awake", { on }).catch((e) => console.warn("keep_awake", e));
+}
+
 export interface ExportOptions {
   /** Fixed rate control, no second pass (calibration). */
   rate?: RateControl;
@@ -68,6 +73,7 @@ export class Exporter {
     const stopWatching = onGpuTrouble((t) => { if (t.kind === "lost") gpuLost = true; });
     const preview = this.preview();
     if (preview) preview.suspended = true;    // the GPU is the export's while it runs
+    keepAwake(true);                          // sleep stalls the GPU and the encoder part way
     try {
       const result = await exportProject(project, this.editor.assets, { rate: opts.rate,
         signal: abort.signal, onProgress: (p) => { if (this.running) this.running = { ...this.running, ...p }; } });
@@ -98,6 +104,7 @@ export class Exporter {
       this.running = null;
       this.abort = null;
       if (preview) preview.suspended = false;
+      keepAwake(false);
     }
   }
 }

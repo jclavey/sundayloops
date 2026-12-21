@@ -9,7 +9,7 @@ import {
   copyImagesProblem, drawProblem, exportProblem, failure, imageProblem, openProblem, passing, saveProblem, storeProblem,
   updateProblem, type Problem,
 } from "../src/editor/errors";
-import { EncoderFailedError, EncoderUnsupportedError } from "../src/export/export";
+import { EncoderFailedError, EncoderUnsupportedError, ExportStalledError, GpuLostError } from "../src/export/export";
 import { ImportError } from "../src/files/importImage";
 import { UserStoreError } from "../src/files/userStore";
 import { KernelError } from "../src/render/renderer";
@@ -137,6 +137,12 @@ describe("exporting", () => {
 
   it("the graphics card stopping comes first", () => {
     expect(exp(new Error("whatever the GPU said"), { gpuLost: true }).text).toBe("The export stopped because the graphics card stopped responding.");
+    expect(exp(new GpuLostError("lost")).text).toBe("The export stopped because the graphics card stopped responding.");
+  });
+
+  it("a stall (after sleep, say)", () => {
+    expect(exp(new ExportStalledError("The export stopped: nothing for 31 s")).text).toBe(
+      "The export stopped because the graphics card or video encoder stopped responding, which can happen when the computer sleeps.");
   });
 });
 

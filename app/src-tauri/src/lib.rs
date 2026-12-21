@@ -16,6 +16,7 @@
 #[cfg(target_os = "macos")]
 mod mac_quit;
 mod assistant;
+mod awake;
 mod failure;
 mod files;
 mod relay;
@@ -243,7 +244,8 @@ pub fn run() {
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
             files::user_folders, files::file_exists, files::trash_file, files::read_thumbnail,
             assistant::assistant_listen, assistant::assistant_send, assistant::allow_beside, assistant::assistant_path, assistant::assistant_setup, assistant::reveal_claude_config,
-            shipping::take_opened_files, shipping::update_check, shipping::update_install, shipping::gpu_setting, shipping::set_gpu_setting
+            shipping::take_opened_files, shipping::update_check, shipping::update_install, shipping::gpu_setting, shipping::set_gpu_setting,
+            awake::keep_awake
         ])
         .build(tauri::generate_context!())
         .expect("error while starting SundayLoops");

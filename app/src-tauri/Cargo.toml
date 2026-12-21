@@ -42,5 +42,5 @@ objc2 = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-single-instance = "2"
-# Already in the tree through Tauri: Winsock's AF_UNIX sockets for the assistant (socket.rs).
-windows-sys = { version = "0.61", features = ["Win32_Networking_WinSock"] }
+# Already in the tree through Tauri: Winsock's AF_UNIX sockets for the assistant (socket.rs), and staying awake during export (awake.rs).
+windows-sys = { version = "0.61", features = ["Win32_Networking_WinSock", "Win32_System_Power"] }

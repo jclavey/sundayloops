@@ -15,6 +15,9 @@ import { mp4 } from "../checks/mp4.js";
 import { isFullRangeSPS, videoRangeAvcC, videoRangeSample } from "./sps";
 import { Nv12Frames } from "./nv12";
 import { describeRate, firstRateControl, judgeRate, measureRate, type RateControl } from "./rate";
+import { settle, Watchdog } from "./watchdog";
+
+export { ExportCancelled, ExportStalledError, GpuLostError } from "./watchdog";
 
 export interface ExportProgress { frame: number; total: number; pass: number }
 
@@ -47,7 +50,6 @@ export interface ExportResult {
   bitrateYield: number | null;
 }
 
-export class ExportCancelled extends Error {}
 /** The hardware encoder can't make this size and frame rate. */
 export class EncoderUnsupportedError extends Error {
   constructor(readonly width: number, readonly height: number, readonly fps: number) {
@@ -56,6 +58,11 @@ export class EncoderUnsupportedError extends Error {
 }
 /** The encoder stopped part way, or gave fewer frames than it was given. */
 export class EncoderFailedError extends Error {}
+
+/** How long an export waits with nothing moving (no frame back from the GPU, nothing from the encoder) before it gives up. */
+export const stallSeconds = 30;
+/** Setting up the frames compiles kernels and loads images, which can take a while the first time. */
+const setupSeconds = 120;
 
 const baseConfig = (width: number, height: number, fps: number) => ({ codec: "avc1.64002A", width, height, framerate: fps,
   hardwareAcceleration: "prefer-hardware" as const, latencyMode: "quality" as const, avc: { format: "avc" as const } });
@@ -89,8 +96,10 @@ async function encodePass(frames: Nv12Frames, rc: RateControl, N: number, P: num
   const chunks: Encoded["chunks"] = [];
   let avcC: Uint8Array | null = null;
   let encodeError: string | null = null;
+  const dog = new Watchdog("The export", stallSeconds, signal, d);
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
+      dog.alive();
       if (meta?.decoderConfig?.description && !avcC) avcC = new Uint8Array(meta.decoderConfig.description as ArrayBuffer);
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
@@ -107,7 +116,8 @@ async function encodePass(frames: Nv12Frames, rc: RateControl, N: number, P: num
   const t0 = performance.now();
 
   const finish = async ({ s, staging, mapped }: { s: number; staging: GPUBuffer; mapped: Promise<void> }) => {
-    await mapped;
+    await dog.wait(mapped);
+    dog.alive();
     const frame = new VideoFrame(new Uint8Array(staging.getMappedRange()), { format: "NV12", codedWidth: W, codedHeight: H,
       timestamp: Math.round((s * 1e6) / fps), duration: Math.round(1e6 / fps), colorSpace });
     // Frame 0 is an IDR keyframe, then one every 2 s.
@@ -115,13 +125,13 @@ async function encodePass(frames: Nv12Frames, rc: RateControl, N: number, P: num
     encoder.encode(frame, rc.kind === "qp" ? ({ keyFrame, avc: { quantizer: rc.qp } } as VideoEncoderEncodeOptions) : { keyFrame });
     frame.close();
     staging.unmap();
-    while (encoder.encodeQueueSize > 8) await new Promise((res) => setTimeout(res, 1));
+    await dog.until(() => encoder.encodeQueueSize <= 8 || encodeError !== null);
   };
 
   try {
     for (let s = 0; s < total; s++) {
       if (encodeError) break;
-      if (signal?.aborted) throw new ExportCancelled();
+      dog.check();
       const src = s < P ? N - P + s : s - P;        // primer: the loop's last second first
       const staging = pool[s % pool.length];
       if (inFlight.length >= pool.length) await finish(inFlight.shift()!);
@@ -133,11 +143,11 @@ async function encodePass(frames: Nv12Frames, rc: RateControl, N: number, P: num
       if (s % 10 === 0) onStep(s);
     }
     while (inFlight.length) await finish(inFlight.shift()!);
-    if (signal?.aborted) throw new ExportCancelled();
-    await encoder.flush();
+    dog.check();
+    if (!encodeError) await dog.wait(encoder.flush());
   } finally {
     if (encoder.state !== "closed") encoder.close();
-    await d.queue.onSubmittedWorkDone();
+    await settle(d.queue.onSubmittedWorkDone(), 2000);
     pool.forEach((b) => b.destroy());
   }
   if (encodeError) throw new EncoderFailedError(`The video encoder failed: ${encodeError}`);
@@ -156,7 +166,7 @@ export async function exportProject(p: Project, assets: AssetSource,
   let rc = rate ?? firstRateControl(p.export, await qpSupported(W, H, fps));
 
   // The grain is the same for every pass on a platform, so one set of frames serves them all.
-  const frames = await Nv12Frames.create(p, plan, assets, W, H, rc.grain);
+  const frames = await new Watchdog("Setting up the export", setupSeconds, signal).wait(Nv12Frames.create(p, plan, assets, W, H, rc.grain));
   const passes: ExportPass[] = [];
   let kept: Encoded["chunks"] = [], avcC: Uint8Array | null = null, seconds = 0, measured = { average: 0, peak: 0 };
   try {
@@ -174,7 +184,7 @@ export async function exportProject(p: Project, assets: AssetSource,
       rc = judged.retry;
     }
   } finally {
-    await frames.device.queue.onSubmittedWorkDone();
+    await settle(frames.device.queue.onSubmittedWorkDone(), 2000);
     frames.release();
   }
 

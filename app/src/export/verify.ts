@@ -14,6 +14,7 @@ import type { AssetSource } from "../files/assets";
 import { readMp4 } from "./mp4read";
 import { isFullRangeSPS } from "./sps";
 import { Nv12Frames } from "./nv12";
+import { Watchdog } from "./watchdog";
 import { measureRate } from "./rate";
 import { banding, idealLuma, type Banding } from "./banding";
 import { Renderer } from "../render/renderer";
@@ -233,13 +234,15 @@ export async function verifyExport(file: Uint8Array, project: Project, opts: Ver
       opts.onProgress?.(index, n);
     } finally { f.close(); }
   };
-  // Reads frames as they come until `done`; gives up if the decoder sends nothing for a while.
+  // Reads frames as they come until `done`; gives up if the decoder sends nothing for a while,
+  // or a frame's reading (its copy, the fresh render to compare) never finishes.
   const stallSeconds = 20;
   let lastOutput = performance.now();
+  const reading = new Watchdog("Reading a frame of the check", stallSeconds, undefined, reference?.device);
   const drain = async (done: () => boolean) => {
     for (;;) {
       if (opts.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
-      if (waiting.length) { await take(); lastOutput = performance.now(); continue; }
+      if (waiting.length) { reading.alive(); await reading.wait(take()); lastOutput = performance.now(); continue; }
       if (done() || decodeError) return;
       if (performance.now() - lastOutput > stallSeconds * 1000) {
         decodeError = `the decoder stopped after ${index} frames (nothing for ${stallSeconds} s)`;

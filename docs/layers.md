@@ -316,3 +316,4 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
 - **Bloom** (under Whole design, in Final adjustments) adds a glow round the bright parts of the whole picture: lines, lights and sparks. It leaves dark areas alone, so the background stays clean.
 - **Lyrics** under the preview shows sample text over the design while you work (it's never exported), in your slides' font, with the text-safe dimming beside it.
 - **Randomise** (the dice button) offers variations of your design, and only ones that stay dark enough for lyrics and don't flash.
+- While an export runs, SundayLoops keeps the computer from going to sleep (the screen can still turn off). Closing a laptop's lid sends it to sleep anyway, so leave it open until a long export finishes. If the computer does sleep part way, the export stops with a message rather than carrying on with a broken file.

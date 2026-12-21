@@ -8,7 +8,7 @@
 
 import { NewerFileError, TransparentImageError } from "../core/errors";
 import { ProjectFileError } from "../core/file";
-import { EncoderFailedError, EncoderUnsupportedError } from "../export/export";
+import { EncoderFailedError, EncoderUnsupportedError, ExportStalledError, GpuLostError } from "../export/export";
 import { ImportError } from "../files/importImage";
 import { UserStoreError } from "../files/userStore";
 import { KernelError } from "../render/renderer";
@@ -127,7 +127,8 @@ export interface ExportFacts {
 }
 
 export function exportProblem(e: unknown, facts: ExportFacts): Problem {
-  if (facts.gpuLost) return problem("The export stopped because the graphics card stopped responding.", e);
+  if (facts.gpuLost || e instanceof GpuLostError) return problem("The export stopped because the graphics card stopped responding.", e);
+  if (e instanceof ExportStalledError) return problem("The export stopped because the graphics card or video encoder stopped responding, which can happen when the computer sleeps.", e);
   if (e instanceof EncoderUnsupportedError) return problem(`This computer's video encoder can't make ${e.width}×${e.height} at ${e.fps} fps.`, e);
   if (e instanceof EncoderFailedError) return problem("The video encoder stopped part way through, so the file wasn't finished.", e);
   switch (failure(e).kind) {
