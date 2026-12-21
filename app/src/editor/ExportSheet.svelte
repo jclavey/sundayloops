@@ -18,9 +18,11 @@
   let { app }: { app: AppState } = $props();
   const editor = $derived(app.editor);
   const ex = $derived(app.exporter);
-  const e = $derived(editor.project.export);
-  const plan = $derived(editor.plan);
   const busy = $derived(ex.busy);
+  // While the AI assistant exports, the sheet shows its export, whose settings can differ from the project's (a preview).
+  const theirs = $derived(busy && ex.job?.by === "assistant" ? ex.job : null);
+  const e = $derived(theirs ? theirs.settings : editor.project.export);
+  const plan = $derived(theirs ? { duration: theirs.duration, frameCount: Math.round(theirs.duration * theirs.settings.fps) } : editor.plan);
   const isWindows = /Windows/.test(navigator.userAgent);
   const qualities: { value: Quality; label: string }[] = [{ value: "standard", label: "Standard" }, { value: "high", label: "High" }, { value: "maximum", label: "Maximum" }];
 
@@ -101,6 +103,7 @@
 <Dialog bind:open={app.showExport} width="540px" locked={busy} label="Export">
   <div class="body">
     <h2>Export</h2>
+    {#if theirs}<p class="caption theirs">Exporting over MCP: {baseName(theirs.path)}, with these settings.</p>{/if}
     <div class="form">
       <label for="exp-res">Resolution</label>
       <select id="exp-res" disabled={busy} value={e.resolution} onchange={(ev) => set({ resolution: ev.currentTarget.value as Resolution }, "Export Size")}>
@@ -178,6 +181,7 @@
 
 <style>
   .body { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+  .theirs { margin: -10px 0 0; }
   .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
   .form label, .form .label { text-align: right; }
   .form select { justify-self: start; }

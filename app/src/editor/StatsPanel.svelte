@@ -24,7 +24,7 @@
       <tr><th>Skipped (GPU busy)</th><td>{stats.skipped}</td></tr>
       {#if stats.stalls}<tr><th>Stalls over 1 s</th><td>{stats.stalls}</td></tr>{/if}
     {:else}
-      <tr><th>Preview</th><td>{stats?.state === "exporting" ? "Stopped while exporting" : stats?.state === "paused" ? "Paused" : "Starting"}</td></tr>
+      <tr><th>Preview</th><td>{stats?.state === "held" ? (stats.heldFor ? `Stopped while ${stats.heldFor.toLowerCase()}` : "Stopped") : stats?.state === "paused" ? "Paused" : "Starting"}</td></tr>
     {/if}
     {#if stats?.openMs != null}<tr><th>Open → first frame</th><td>{stats.openMs.toFixed(0)} ms</td></tr>{/if}
     {#if stats?.changeMs != null}

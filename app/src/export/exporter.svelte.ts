@@ -3,7 +3,8 @@
 // their quirks. Used by the export sheet and by check mode.
 
 import { invoke } from "@tauri-apps/api/core";
-import type { Project } from "../core/project";
+import type { ExportSettings, Project } from "../core/project";
+import { loopPlan } from "../core/solver";
 import type { Editor } from "../editor/editor.svelte";
 import type { Preview } from "../render/preview";
 import { onGpuTrouble } from "../render/renderer";
@@ -26,7 +27,12 @@ export interface ExportOptions {
   bandingFrames?: number[];
   /** Export this rather than the open project (a variant of it). */
   project?: Project;
+  /** Who asked: the AI assistant's exports show in the export sheet as its own. */
+  by?: "you" | "assistant";
 }
+
+/** The export under way, or the last: what the sheet shows of it (an assistant's settings can differ from the editor's). */
+export interface ExportJob { path: string; settings: ExportSettings; duration: number; by: "you" | "assistant" }
 
 export interface Finished {
   path: string; result: ExportResult; report: ExportReport | null; verdict: Verdict | null; checkError: string; checkSeconds: number;
@@ -41,6 +47,8 @@ export class Exporter {
   error = $state<Problem | null>(null);
   /** The last export was cancelled. */
   cancelled = $state(false);
+  /** The export under way, or the last one. */
+  job = $state<ExportJob | null>(null);
   private abort: AbortController | null = null;
 
   constructor(private editor: Editor, private preview: () => Preview | undefined) {}
@@ -65,14 +73,14 @@ export class Exporter {
     const project = opts.project ?? this.editor.project;
     const abort = new AbortController();
     this.abort = abort;
+    this.job = { path, settings: project.export, duration: loopPlan(project).duration, by: opts.by ?? "you" };
     this.running = { stage: "export", pass: 1, frame: 0, total: 1, started: performance.now() };
     this.finished = null;
     this.error = null;
     this.cancelled = false;
     let gpuLost = false, bytes: number | undefined;
     const stopWatching = onGpuTrouble((t) => { if (t.kind === "lost") gpuLost = true; });
-    const preview = this.preview();
-    if (preview) preview.suspended = true;    // the GPU is the export's while it runs
+    const release = this.preview()?.hold("Exporting");    // the GPU is the export's while it runs
     keepAwake(true);                          // sleep stalls the GPU and the encoder part way
     try {
       const result = await exportProject(project, this.editor.assets, { rate: opts.rate,
@@ -103,7 +111,7 @@ export class Exporter {
       stopWatching();
       this.running = null;
       this.abort = null;
-      if (preview) preview.suspended = false;
+      release?.();
       keepAwake(false);
     }
   }

@@ -48,6 +48,8 @@ export class Document {
   error = $state<Problem | null>(null);
   /** For a problem's buttons: Check for Updates (opening a newer file). */
   checkForUpdates?: () => void;
+  /** Stops the preview while saving or opening (Preview.hold), so it doesn't stutter alongside. */
+  holdPreview: (reason: string) => () => void = () => () => {};
   private retries = 0;
   untitled = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -177,7 +179,8 @@ export class Document {
   async save(): Promise<boolean> {
     if (!this.hasSession) return false;
     if (this.path === null) return this.saveAs();
-    await this.write();
+    const release = this.holdPreview("Saving");
+    try { await this.write(); } finally { release(); }
     return !this.error;
   }
 
@@ -195,7 +198,8 @@ export class Document {
     const wasUntitled = this.path === null;
     // Naming the file names the project (used for export file names), without an undo step.
     this.editor.quietly((p) => ({ ...p, name: stem(path) }));
-    await this.write(path, from);
+    const release = this.holdPreview("Saving");
+    try { await this.write(path, from); } finally { release(); }
     if (this.error) return;
     this.path = path;
     this.editor.fileName = baseName(path);
@@ -284,6 +288,7 @@ export class Document {
     if (this.hasSession && path === this.path) return;
     if (!isProjectFile(path)) { this.error = openProblem(baseName(path), "[not-project] not a .sundayloop file"); return; }
     if (!(await this.confirmReplace())) return;
+    const release = this.holdPreview("Opening");
     try {
       const { json } = await invoke<{ json: string }>("read_project", { path });
       await this.show(decodeProject(json), path);
@@ -294,6 +299,8 @@ export class Document {
         checkForUpdates: this.checkForUpdates && { label: "Check for Updates", run: this.checkForUpdates },
         tryAgain: { label: "Try again", run: () => void this.open(path) } });
       await this.refreshRecent();
+    } finally {
+      release();
     }
   }
 

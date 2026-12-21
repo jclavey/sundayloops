@@ -111,6 +111,7 @@
           await app.startStores();
           const doc = new Document(editor, app.palettes!);
           doc.checkForUpdates = () => void app.updates.check(false);
+          doc.holdPreview = (reason) => app.preview?.hold(reason) ?? (() => {});
           app.doc = doc;
           await installMenus(app, { importImage: () => void useImage() });
           const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -209,7 +210,11 @@
   // Read the state first: an effect that reads nothing before the preview exists never runs again.
   $effect(() => { const h = app.previewHeight; if (app.preview) app.preview.height = h; });
   // The preview draws nothing while the start screen shows.
-  $effect(() => { const on = app.hasSession; if (app.preview && !app.exporter.busy) app.preview.suspended = !on; });
+  $effect(() => {
+    const on = app.hasSession, preview = app.preview;
+    if (!preview || on) return;
+    return preview.hold("");
+  });
   // A new loop length keeps the play position's phase.
   $effect(() => { const d = editor.plan.duration; app.preview?.setPlaying(app.playing, d); });
 

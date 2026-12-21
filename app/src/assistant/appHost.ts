@@ -113,6 +113,7 @@ function appHost(app: AppState): Host {
     async importImage(src) { return doc().importImageFrom(src); },
 
     replaceProblem: () => doc().replaceProblem(),
+    holdPreview: (reason) => app.preview?.hold(reason) ?? (() => {}),
 
     async open(path, copyOf) {
       const e = await doc().openForAssistant(path, copyOf);
@@ -135,10 +136,6 @@ function appHost(app: AppState): Host {
       let thumbnail: number[] | null = null;
       try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(p, pictureAssets)).arrayBuffer())]; } catch { /* saved without one */ }
       await invoke("save_project", { path, json, assetsFrom, used, thumbnail, onlyUsed: onlyUsed ?? false });
-      // Bare project JSON keeps its images in assets/ beside it.
-      if (/\.json$/i.test(path) && assetsFrom && used.length) {
-        await invoke("bring_images", { fromAssets: await invoke<string>("project_assets", { path: assetsFrom }), toProject: path, names: used });
-      }
     },
 
     async bringImages(fromProject, names) {
@@ -211,7 +208,9 @@ function appHost(app: AppState): Host {
         }
       }, 200);
       try {
-        const done = await exporter.run(path, { project: p });
+        // Shown in the export sheet, with its own settings, so the person sees it and can cancel it.
+        app.showExport = true;
+        const done = await exporter.run(path, { project: p, by: "assistant" });
         if (!done) throw new ToolError(exporter.cancelled ? "Export cancelled" : exporter.error ? [exporter.error.text, exporter.error.details].filter(Boolean).join("\n") : "Export failed");
         const v = done.verdict;
         return {

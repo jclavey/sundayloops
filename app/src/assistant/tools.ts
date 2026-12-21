@@ -74,6 +74,8 @@ export interface Host {
   importImage(src: string): Promise<string>;
   /** Why the open project can't be replaced now (it has unsaved changes), or undefined if it can. */
   replaceProblem(): string | undefined;
+  /** Stops the app's preview while a heavy tool runs (Preview.hold); returns the release. */
+  holdPreview?(reason: string): () => void;
   /** Opens a project file in the app. `copyOf`: the project as it was when save_as wrote this copy of it. */
   open(path: string, copyOf?: Project): Promise<void>;
   /** Saves the open project to its file (File › Save). */
@@ -186,6 +188,10 @@ class Args {
 
 type Change = { project: Project; summary: string; action: string };
 
+/** Tools that render many frames on the GPU, with what the preview says while it waits for them. */
+const heavyTools: Record<string, string> = { render_still: "Rendering stills", show_motion: "Measuring motion", check: "Checking",
+  randomise: "Randomising", save: "Saving", save_as: "Saving" };
+
 export class AssistantTools {
   /** Run the brightness and flash checks on every change. Tests turn this off where it isn't what they test. */
   checksComfort = true;
@@ -201,34 +207,13 @@ export class AssistantTools {
       const unknown = Object.keys(args).filter((k) => !props.includes(k)).sort();
       if (unknown.length) throw new ToolError(`${name} has no argument ${unknown.join(", ")}; its arguments are ${[...props].sort().join(", ")}`);
       const a = new Args(args);
-      switch (name) {
-        case "open_project": return await this.openProject(a);
-        case "create_project": return await this.createProject(a);
-        case "save": return await this.save();
-        case "save_as": return await this.saveAs(a);
-        case "get_project": return text(stringify(projectInfo(this.current(), this.host.filePath()), true));
-        case "list_layer_types": return this.listLayerTypes(a);
-        case "add_layer": return await this.addLayer(a);
-        case "update_layer": return await this.updateLayer(a);
-        case "remove_layer": return await this.removeLayer(a);
-        case "move_layer": return await this.moveLayer(a);
-        case "set_loop": return await this.setLoop(a);
-        case "set_export": return await this.setExport(a);
-        case "list_palettes": return await this.listPalettes();
-        case "save_palette": return await this.savePalette(a);
-        case "set_palette": return await this.setPalette(a);
-        case "set_grade": return await this.setGrade(a);
-        case "set_text_safe": return await this.setTextSafe(a);
-        case "randomise": return await this.randomise(a);
-        case "list_presets": return await this.listPresets();
-        case "save_preset": return await this.savePreset(a);
-        case "render_still": return await this.renderStill(a);
-        case "show_motion": return await this.showMotion(a);
-        case "check": return await this.check();
-        case "export": return await this.export(a, context);
-        case "import_image": return await this.importImage(a);
-        default: throw new ToolError(`Unknown tool ${name}`);
+      // The heavy ones render many frames on the GPU: the preview stops meanwhile, rather than stutter.
+      const heavy = heavyTools[name];
+      if (heavy && this.host.holdPreview) {
+        const release = this.host.holdPreview(heavy);
+        try { return await this.run(name, a, context); } finally { release(); }
       }
+      return await this.run(name, a, context);
     } catch (e) {
       const message = e instanceof ToolError ? e.message : e instanceof Error ? e.message : String(e);
       // Calls that follow may have been meant for the new project: say what they'd work on.
@@ -236,6 +221,37 @@ export class AssistantTools {
         return errorResult(`${message}\n${this.openNow()} ${this.host.hasProject() ? "The other tools still work on it." : ""}`.trimEnd());
       }
       return errorResult(message);
+    }
+  }
+
+  private async run(name: string, a: Args, context: ToolContext): Promise<ToolResult> {
+    switch (name) {
+      case "open_project": return await this.openProject(a);
+      case "create_project": return await this.createProject(a);
+      case "save": return await this.save();
+      case "save_as": return await this.saveAs(a);
+      case "get_project": return text(stringify(projectInfo(this.current(), this.host.filePath()), true));
+      case "list_layer_types": return this.listLayerTypes(a);
+      case "add_layer": return await this.addLayer(a);
+      case "update_layer": return await this.updateLayer(a);
+      case "remove_layer": return await this.removeLayer(a);
+      case "move_layer": return await this.moveLayer(a);
+      case "set_loop": return await this.setLoop(a);
+      case "set_export": return await this.setExport(a);
+      case "list_palettes": return await this.listPalettes();
+      case "save_palette": return await this.savePalette(a);
+      case "set_palette": return await this.setPalette(a);
+      case "set_grade": return await this.setGrade(a);
+      case "set_text_safe": return await this.setTextSafe(a);
+      case "randomise": return await this.randomise(a);
+      case "list_presets": return await this.listPresets();
+      case "save_preset": return await this.savePreset(a);
+      case "render_still": return await this.renderStill(a);
+      case "show_motion": return await this.showMotion(a);
+      case "check": return await this.check();
+      case "export": return await this.export(a, context);
+      case "import_image": return await this.importImage(a);
+      default: throw new ToolError(`Unknown tool ${name}`);
     }
   }
 

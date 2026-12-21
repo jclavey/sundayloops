@@ -630,6 +630,23 @@ describe("palettes, presets and randomise", () => {
   });
 });
 
+describe("the preview while the assistant works", () => {
+  test("the heavy tools hold the preview, and always let it go", async () => {
+    const { call, host } = await makeTools();
+    const held: string[] = [];
+    let holding = 0;
+    host.holdPreview = (reason: string) => { held.push(reason); holding++; return () => { holding--; }; };
+    await call("render_still", {});
+    await call("check", {});
+    await call("show_motion", {});
+    await call("add_layer", { type: "snow" });                 // an ordinary change: the preview shows it live
+    await call("get_project", {});
+    expect((await call("render_still", { phases: [2] })).isError).toBe(true);    // refused: still released
+    expect(held).toEqual(["Rendering stills", "Checking", "Measuring motion", "Rendering stills"]);
+    expect(holding).toBe(0);
+  });
+});
+
 describe("the tools' end of the protocol", () => {
   test("after a failed create, calls sent before it could be seen are ignored, and say so", async () => {
     const host = new FakeHost();

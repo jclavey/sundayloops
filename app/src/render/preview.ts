@@ -10,8 +10,10 @@ import { loadWGSL } from "./wgsl";
 import type { Renderer } from "./renderer";
 
 export interface PreviewStats {
-  /** What the preview is doing; the frame figures are for "playing" only. */
-  state: "playing" | "paused" | "exporting";
+  /** What the preview is doing; the frame figures are for "playing" only. "held": stopped while the app works (`heldFor` says at what). */
+  state: "playing" | "paused" | "held";
+  /** While held: what for ("Exporting", "Saving"), the latest hold's. */
+  heldFor?: string;
   fps: number;
   /** Frames more than 1.5× the median interval in the last half second. */
   late: number;
@@ -36,8 +38,11 @@ export class Preview {
   get height() { return this.h; }
   set height(v: number) { if (v !== this.h) { this.h = v; this.dirty = true; } }
   playing = true;
-  /** Draws nothing while set (an export has the GPU). */
-  suspended = false;
+  // Holds (see hold): while any is held the preview draws nothing and its phase stands still.
+  private holds: { reason: string }[] = [];
+  private heldPhase = 0;
+  /** True while something holds the preview. */
+  get suspended() { return this.holds.length > 0; }
   // While paused, frames are drawn only when something changed.
   private dirty = true;
   /** Called about twice a second. */
@@ -98,8 +103,31 @@ export class Preview {
   /** Plays the last second and the first second, repeatedly (Check seam). */
   private seam = false;
 
+  /**
+   * Stops the preview while the app does something heavy on the GPU or the
+   * disk (an export, saving, opening, the assistant's renders and checks), so
+   * it doesn't stutter alongside. Its phase, and so the play bar, stands still
+   * meanwhile and carries on from there after. Holds are counted: the preview
+   * runs again when every one is released. Returns the release (safe to call twice).
+   */
+  hold(reason: string): () => void {
+    const h = { reason };
+    if (!this.holds.length) this.heldPhase = this.phase(this.duration);
+    this.holds.push(h);
+    return () => {
+      const i = this.holds.indexOf(h);
+      if (i < 0) return;
+      this.holds.splice(i, 1);
+      if (this.holds.length) return;
+      // On from where it stood.
+      if (this.playing) this.start = performance.now() - (this.seam ? 0 : this.heldPhase * this.duration * 1000);
+      this.dirty = true;
+    };
+  }
+
   /** The loop's phase now, 0 to 1. A pure function of the clock: nothing accumulates. */
   phase(duration: number, now = performance.now()): number {
+    if (this.holds.length) return this.playing ? this.heldPhase : this.pausedPhase;
     if (!this.playing) return this.pausedPhase;
     const elapsed = (now - this.start) / 1000;
     if (this.seam) {
@@ -113,6 +141,7 @@ export class Preview {
   setPlaying(on: boolean, duration: number) {
     if (on === this.playing) return;
     if (!on) this.pausedPhase = this.phase(duration);
+    else if (this.holds.length) this.heldPhase = this.pausedPhase;   // starts from here when released
     else this.start = performance.now() - (this.seam ? 0 : this.pausedPhase * duration * 1000);
     this.playing = on;
     this.dirty = true;
@@ -151,7 +180,9 @@ export class Preview {
       this.last = 0; this.intervals = []; this.skipped = 0;
       if (now - this.lastStats > 500) {
         this.lastStats = now;
-        this.onStats({ state: this.suspended ? "exporting" : "paused", fps: 0, late: 0, skipped: 0, worstMs: 0, stalls: 0, ...this.changeFigures() });
+        const held = this.holds.at(-1)?.reason;
+        this.onStats({ state: held !== undefined ? "held" : "paused", ...(held ? { heldFor: held } : {}),
+          fps: 0, late: 0, skipped: 0, worstMs: 0, stalls: 0, ...this.changeFigures() });
       }
       if (this.suspended || !this.dirty) return;
     }

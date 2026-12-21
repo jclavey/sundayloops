@@ -12,7 +12,7 @@
 
 <button class={["chip tabular", shown != null && shown < 30 && "slow"]} title="The preview's figures" aria-expanded={app.showStats}
   onclick={() => (app.showStats = !app.showStats)}>
-  {!stats ? "Starting" : stats.state === "playing" ? `${shown} fps` : stats.state === "paused" ? "Paused" : "Exporting"}
+  {!stats ? "Starting" : stats.state === "playing" ? `${shown} fps` : stats.state === "paused" ? "Paused" : stats.heldFor || "Paused"}
 </button>
 
 <style>
