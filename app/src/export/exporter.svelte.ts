@@ -47,6 +47,14 @@ export class Exporter {
   error = $state<Problem | null>(null);
   /** The last export was cancelled. */
   cancelled = $state(false);
+
+  /** Forgets the last export's outcome (one the AI assistant reports itself), so the sheet starts afresh. */
+  forget() {
+    if (this.busy) return;
+    this.finished = null;
+    this.error = null;
+    this.cancelled = false;
+  }
   /** The export under way, or the last one. */
   job = $state<ExportJob | null>(null);
   private abort: AbortController | null = null;

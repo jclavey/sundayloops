@@ -207,9 +207,11 @@ function appHost(app: AppState): Host {
           ctx.progress(f, `Exporting: ${Math.round(f * 100)}%`);
         }
       }, 200);
+      // Shown in the export sheet while it runs, with its own settings, so the person sees the progress and can cancel it.
+      // The outcome is the tool's to report: the sheet closes after (unless the person had it open already).
+      const opened = !app.showExport;
+      app.showExport = true;
       try {
-        // Shown in the export sheet, with its own settings, so the person sees it and can cancel it.
-        app.showExport = true;
         const done = await exporter.run(path, { project: p, by: "assistant" });
         if (!done) throw new ToolError(exporter.cancelled ? "Export cancelled" : exporter.error ? [exporter.error.text, exporter.error.details].filter(Boolean).join("\n") : "Export failed");
         const v = done.verdict;
@@ -220,6 +222,8 @@ function appHost(app: AppState): Host {
         };
       } finally {
         clearInterval(watch);
+        exporter.forget();
+        if (opened) app.showExport = false;
       }
     },
 
