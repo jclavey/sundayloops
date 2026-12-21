@@ -5,6 +5,7 @@
 
 import type { Document } from "../files/document.svelte";
 import { updateProblem, type Problem } from "./errors";
+import { readNotes } from "./releaseNotes";
 
 export interface Update { version: string; notes: string | null }
 
@@ -18,6 +19,8 @@ export class Updates {
   /** Why a check asked for, or an install, failed: shown until dismissed. */
   problem = $state<Problem | null>(null);
   dismissed = $state(false);
+  /** The release notes window, opened from the banner's What's New. */
+  showNotes = $state(false);
 
   /** Checks for a newer release. At launch (`automatic`) a failure says nothing: the computer may be offline. */
   async check(automatic: boolean) {
@@ -50,6 +53,11 @@ export class Updates {
     } finally {
       this.installing = false;
     }
+  }
+
+  /** Whether the update on offer has notes worth a window (more than a title). */
+  get hasNotes(): boolean {
+    return !!this.available?.notes && readNotes(this.available.notes).length > 0;
   }
 
   /** The banner's text, if there's something to say. */

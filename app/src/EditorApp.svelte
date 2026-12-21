@@ -13,6 +13,7 @@
   import Inspector from "./editor/Inspector.svelte";
   import LayerList from "./editor/LayerList.svelte";
   import { installMenus } from "./editor/menus.svelte";
+  import UpdateNotes from "./editor/UpdateNotes.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
   import ConnectSheet from "./editor/ConnectSheet.svelte";
   import PresetGallery from "./editor/PresetGallery.svelte";
@@ -244,6 +245,7 @@
   {#if app.updates.problem}<Banner problem={app.updates.problem} dismiss={() => (app.updates.problem = null)} />{/if}
   {#if app.updates.text}
     <Banner text={app.updates.text} icon="info" info
+      more={app.updates.hasNotes && !app.updates.installing ? { label: "What’s New", run: () => (app.updates.showNotes = true) } : undefined}
       action={{ label: "Restart to Update", run: () => void app.updates.install(app.doc ?? null), disabled: app.updates.installing }}
       dismiss={app.updates.installing ? undefined : () => (app.updates.dismissed = true)} />
   {/if}
@@ -273,6 +275,7 @@
 <PresetGallery {app} />
 <ExportSheet {app} />
 <NamePrompt {app} />
+<UpdateNotes {app} />
 <ConnectSheet {app} />
 
 <style>
