@@ -208,7 +208,8 @@ export const tools: readonly ToolSpec[] = [
       overwrite: { type: "boolean", description: "Replace an existing file (default false)" },
       preview: { type: "boolean", description: "A small preview for the person to watch instead (540p, 30 fps, the whole loop), named like \"Name preview 20s.mp4\". The project's export settings are left as they are" },
     })),
-  spec("import_image", "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type.",
+  spec("import_image", "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type. \
+Silhouettes and other shapes meant to be recoloured should be white on a transparent background: a sprites layer's Tinted colouring multiplies, so white takes the tint exactly (black too, on normal blend) but black art stays black. A picture layer's One colour treatment recolours a shape of any colour.",
     schema({ path: { type: "string", description: "Path to the image" } }, ["path"])),
 ];
 

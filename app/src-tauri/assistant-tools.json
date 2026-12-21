@@ -732,7 +732,7 @@
       "name" : "export"
     },
     {
-      "description" : "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type.",
+      "description" : "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type. Silhouettes and other shapes meant to be recoloured should be white on a transparent background: a sprites layer's Tinted colouring multiplies, so white takes the tint exactly (black too, on normal blend) but black art stays black. A picture layer's One colour treatment recolours a shape of any colour.",
       "inputSchema" : {
         "additionalProperties" : false,
         "properties" : {
