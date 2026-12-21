@@ -230,8 +230,20 @@ export class AssistantTools {
         default: throw new ToolError(`Unknown tool ${name}`);
       }
     } catch (e) {
-      return errorResult(e instanceof ToolError ? e.message : e instanceof Error ? e.message : String(e));
+      const message = e instanceof ToolError ? e.message : e instanceof Error ? e.message : String(e);
+      // Calls that follow may have been meant for the new project: say what they'd work on.
+      if (name === "create_project" || name === "open_project") {
+        return errorResult(`${message}\n${this.openNow()} ${this.host.hasProject() ? "The other tools still work on it." : ""}`.trimEnd());
+      }
+      return errorResult(message);
     }
+  }
+
+  /** What's open now, as a sentence (after a create or open that failed). */
+  openNow(): string {
+    if (!this.host.hasProject()) return "The app is still on its start screen, with no project open.";
+    const file = this.host.filePath();
+    return file ? `The open project is still ${baseName(file)}.` : "The open project is still the untitled one.";
   }
 
   static readonly noProject = "No project is open in the app: it's showing its start screen. Use open_project or create_project, or ask the user to open one.";

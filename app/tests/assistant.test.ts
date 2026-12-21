@@ -626,6 +626,67 @@ describe("palettes, presets and randomise", () => {
 });
 
 describe("the tools' end of the protocol", () => {
+  test("after a failed create, calls sent before it could be seen are ignored, and say so", async () => {
+    const host = new FakeHost();
+    const t = new AssistantTools(host);
+    t.checksComfort = false;
+    await t.call("create_project", { path: "/work/Old.sundayloop" });
+    await t.call("add_layer", { type: "snow" });             // unsaved changes: the next create is refused
+    const layers = () => host.project().layers.length;
+    const before = layers();
+    let clock = 0;
+    const sent: { id: number; result: ToolResult }[] = [];
+    const server = new AssistantServer(t, async (_conn, line) => { sent.push(JSON.parse(line)); }, () => clock);
+    const call = (conn: number, id: number, name: string, args: unknown = {}) =>
+      server.receive(conn, JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }));
+    const reply = (id: number) => textOf(sent.find((m) => m.id === id)!.result);
+
+    // One turn: sent together, all arriving before the refusal goes back.
+    call(1, 1, "create_project", { path: "/work/New.sundayloop" });
+    call(1, 2, "add_layer", { type: "embers" });
+    call(1, 3, "list_layer_types", { types: ["snow"] });
+    call(1, 4, "set_grade", { vignette: 0.3 });
+    await server.idle();
+    expect(reply(1)).toContain("has unsaved changes");
+    expect(reply(1)).toContain("The open project is still Old.sundayloop. The other tools still work on it.");
+    expect(host.files.has("/work/New.sundayloop")).toBe(false);
+    expect(reply(2)).toBe("Ignored: add_layer wasn't run, because the create_project before it failed (The open project, /work/Old.sundayloop, "
+      + "has unsaved changes. Save them with save, keep them in a copy with save_as, or ask the user, before opening another project) and this call "
+      + "was sent before that could be seen. The open project is still Old.sundayloop. Nothing was changed. Deal with the create_project first, "
+      + "then send this call again if it's still wanted.");
+    expect(reply(3)).toContain("\"snow\"");                 // a listing still runs, and ends the turn's ignoring
+    expect(layers()).toBe(before);
+
+    // A client that sends the turn's calls one at a time, each as the last reply arrives.
+    call(1, 5, "create_project", { path: "/work/New.sundayloop" });
+    await server.idle();
+    clock += 20;
+    call(1, 6, "add_layer", { type: "embers" });
+    await server.idle();
+    clock += 20;
+    call(1, 7, "remove_layer", { layer: 1 });
+    await server.idle();
+    expect(reply(6)).toMatch(/^Ignored: add_layer/);
+    expect(reply(7)).toMatch(/^Ignored: remove_layer/);
+    expect(layers()).toBe(before);
+
+    // Claude's next turn, after reading the refusal: run as usual.
+    clock += 3000;
+    call(1, 8, "add_layer", { type: "embers" });
+    await server.idle();
+    expect(reply(8)).toMatch(/^Added/);
+    expect(layers()).toBe(before + 1);
+
+    // Another session isn't affected by this one's failure.
+    call(1, 9, "open_project", { path: "/work/Nowhere.sundayloop" });
+    call(2, 10, "get_project");
+    call(1, 11, "get_project");
+    await server.idle();
+    expect(reply(9)).toBe("No file at /work/Nowhere.sundayloop\nThe open project is still Old.sundayloop. The other tools still work on it.");
+    expect(reply(10)).toContain("\"name\" : \"Old\"");
+    expect(reply(11)).toMatch(/^Ignored: get_project wasn't run, because the open_project before it failed \(No file at \/work\/Nowhere.sundayloop\)/);
+  });
+
   test("calls run one at a time, with progress, and a cancelled call still gets a reply", async () => {
     const host = new FakeHost();
     const t = new AssistantTools(host);
