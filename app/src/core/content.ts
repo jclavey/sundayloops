@@ -184,6 +184,12 @@ export function decodeContent(raw: { type: string; settings?: Record<string, Val
   return makeContent(type, raw.settings ?? {});
 }
 
+/** A layer's settings as a project file stores them. A setting added after version 4 (`since`) isn't
+ *  written while it's at its default, as reading takes it as missing: so a file that doesn't use it saves as it was. */
 export function encodeContent(c: LayerContent): { type: string; settings: Record<string, Value> } {
-  return { type: c.type.id, settings: { ...c.params } };
+  const settings = { ...c.params };
+  for (const spec of c.type.params) {
+    if (spec.since !== undefined && JSON.stringify(settings[spec.id]) === JSON.stringify(spec.default)) delete settings[spec.id];
+  }
+  return { type: c.type.id, settings };
 }

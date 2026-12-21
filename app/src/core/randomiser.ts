@@ -58,7 +58,7 @@ function vary(layer: Layer, isBackground: boolean, strength: Strength, rng: Rng)
   const params: Record<string, Value> = { ...layer.content.params };
   for (const spec of type.params) {
     const v = params[spec.id], t = spec.type;
-    if (v === undefined) continue;
+    if (v === undefined || spec.randomise === false) continue;
     if (t.kind === "number" && typeof v === "number" && spec.id === speedID) {
       params[spec.id] = varySpeed(v, t.min, t.max, strength, rng);
     } else if (t.kind === "signedSpeed" && typeof v === "number") {

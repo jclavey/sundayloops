@@ -29,6 +29,7 @@ import { copyImagesProblem, imageProblem, openProblem, passing, saveProblem, typ
 import { thumbnailPNG } from "../render/thumbnails";
 import { folderAssets } from "./assets";
 import { importImage } from "./importImage";
+import { appCopyIO, copySprite, type LibrarySprite } from "./spriteLibrary";
 import type { UserPalettes } from "./userStore";
 
 const keepDelay = 1000;
@@ -349,6 +350,25 @@ export class Document {
       this.error = imageProblem(baseName(src), e);
       return undefined;
     }
+  }
+
+  /** Copies a sprite from the built-in library into the project's assets, as importImage does; returns its file name. */
+  async importLibrarySprite(sprite: LibrarySprite): Promise<string | undefined> {
+    try {
+      const name = await this.copyLibrarySprite(sprite);
+      this.error = null;
+      return name;
+    } catch (e) {
+      this.error = imageProblem(sprite.name, e);
+      return undefined;
+    }
+  }
+
+  /** As importLibrarySprite, throwing (for the assistant and the scripted checks). */
+  async copyLibrarySprite(sprite: LibrarySprite): Promise<string> {
+    const name = await copySprite(sprite, await appCopyIO(this.editor.assets.folder!, this.editor.assets));
+    await this.editor.refreshAssets();
+    return name;
   }
 
   /** Writes the untitled project if a change is waiting, and waits for any save under way. */

@@ -17,6 +17,8 @@ src/checks/    check mode's renderer checks (hash, parity with Metal, loop, spee
 src/assistant/ the AI assistant's tools, run in the app
 public/shaders WGSL: one kernel per layer type, the particle core, output
 public/projects example projects
+public/sprite-library the built-in sprite library (white PNGs, thumbnails, index.json; CC0), copied from
+               the maintainer's tools repository: don't edit it here
 src-tauri/     Rust: files (the .sundayloop zip), the file scope, dialogs, the window,
                the assistant's socket and its MCP relay (SundayLoops --mcp)
 tests/         Vitest: the core, the assistant, export, and each layer type against its kernel;

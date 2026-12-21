@@ -125,6 +125,19 @@ export class Editor {
     }), label);
   }
 
+  /** Several settings as one undo step (a library sprite and the fit it's drawn for). */
+  setSettings(layerId: string, values: Record<string, Value>, label: string) {
+    if (!this.editable(layerId)) return;
+    this.perform(label, (p) => updateLayer(p, layerId, (l) => {
+      let content = l.content;
+      for (const [id, v] of Object.entries(values)) {
+        const spec = param(content.type, id);
+        if (spec) content = withSetting(content, id, clamp(spec, v));
+      }
+      return { ...l, content };
+    }));
+  }
+
   linkColors(layerId: string, id: string, on: boolean) {
     if (!this.editable(layerId)) return;
     this.perform(on ? "Follow Palette" : "Own Colours",

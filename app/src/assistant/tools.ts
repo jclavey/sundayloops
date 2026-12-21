@@ -28,6 +28,7 @@ import { continuityPasses, isStill, isStillOverLoop, loopCheckPasses, loopPasses
 import { motionSummary, travels, type MotionResult } from "../checks/motion";
 import { solo } from "../checks/render";
 import { changedMeanwhile, compact, dimsText, gradeJSON, isLargelyAdjusted, projectInfo, ToolError, typeInfo, valueFrom } from "./describe";
+import { spriteMatches, type LibrarySprite } from "../files/spriteLibrary";
 import { stringify, textSafeAreas, tools as toolSpecs, varieties, qualities, type Json } from "./specs";
 
 export type Content = { type: "text"; text: string } | { type: "image"; mimeType: "image/png"; data: string };
@@ -72,6 +73,10 @@ export interface Host {
   /** Makes a checked change as one undo step named `action`; refused if the project changed since `before`. */
   commit(after: Project, before: Project, action: string): void;
   importImage(src: string): Promise<string>;
+  /** The built-in sprite library. */
+  librarySprites(): Promise<LibrarySprite[]>;
+  /** Copies a library sprite into the project's assets, as importImage does; returns its file name. */
+  importLibrarySprite(sprite: LibrarySprite): Promise<string>;
   /** Why the open project can't be replaced now (it has unsaved changes), or undefined if it can. */
   replaceProblem(): string | undefined;
   /** Stops the app's preview while a heavy tool runs (Preview.hold); returns the release. */
@@ -251,6 +256,7 @@ export class AssistantTools {
       case "check": return await this.check();
       case "export": return await this.export(a, context);
       case "import_image": return await this.importImage(a);
+      case "list_sprites": return await this.listSprites(a);
       default: throw new ToolError(`Unknown tool ${name}`);
     }
   }
@@ -360,8 +366,32 @@ export class AssistantTools {
     return text(intro + "\n" + stringify(types.map(typeInfo)));
   }
 
+  private async listSprites(a: Args): Promise<ToolResult> {
+    const query = a.string("query") ?? "", category = a.string("category");
+    const all = await this.host.librarySprites();
+    if (category !== undefined && !all.some((s) => s.category === category)) {
+      throw new ToolError(`No category "${category}". The categories are ${[...new Set(all.map((s) => s.category))].join(", ")}.`);
+    }
+    const found = all.filter((s) => (category === undefined || s.category === category) && spriteMatches(s, query))
+      .map((s) => ({ id: s.id, name: s.name, category: s.category, tags: s.tags, layers: s.layers, ...(s.fit ? { fit: s.fit } : {}) }));
+    if (!found.length) return text(`No sprites match. There are ${all.length}; list_sprites with no query lists them all.`);
+    return text(stringify(found as unknown as Json));
+  }
+
   private async importImage(a: Args): Promise<ToolResult> {
     this.current();
+    const spriteId = a.string("sprite");
+    if (spriteId !== undefined) {
+      if (a.has("path")) throw new ToolError("Give a path or a sprite, not both");
+      const all = await this.host.librarySprites();
+      const sprite = all.find((s) => s.id === spriteId);
+      if (!sprite) throw new ToolError(`No sprite "${spriteId}" in the library; list_sprites lists them`);
+      let name: string;
+      try { name = await this.host.importLibrarySprite(sprite); } catch (e) { throw new ToolError(`Can't copy ${sprite.name}: ${e instanceof Error ? e.message : e}`); }
+      const fill = sprite.fit === "fill" ? ` It's full-frame artwork: on a picture layer, also set "fit": "fill".` : "";
+      return text(`Copied ${sprite.name} into the project as "${name}". Use it as an image setting's value, for example update_layer with settings {"image": "${name}"} on a picture layer or {"sprite": "${name}"} on a sprites layer.${fill}`);
+    }
+    if (!a.has("path")) throw new ToolError("Give a path to an image, or a sprite id from list_sprites");
     const src = a.required("path");
     if (!(await this.host.pathInfo(src)).exists) throw new ToolError(`No file at ${src}`);
     let name: string;

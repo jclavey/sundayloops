@@ -3,6 +3,9 @@
   import type { ParamSpec } from "../core/declarations";
   import { colors as contentColors, image, isLinked } from "../core/content";
   import type { Layer } from "../core/project";
+  import { Popover } from "bits-ui";
+  import type { LibrarySprite } from "../files/spriteLibrary";
+  import SpritePicker from "./SpritePicker.svelte";
   import { displayName } from "../files/assets";
   import Icon from "../ui/Icon.svelte";
   import Menu from "../ui/Menu.svelte";
@@ -15,9 +18,13 @@
 
   // `bare`: the section's heading already names this setting ("Colours" under Colours, "Arrangement" under
   // Arrangement), so its label isn't repeated (a choice keeps it for screen readers).
-  let { editor, layer, spec, disabled = false, chooseImage, bare = false }: {
-    editor: Editor; layer: Layer; spec: ParamSpec; disabled?: boolean; chooseImage?: () => Promise<string | undefined>; bare?: boolean;
+  // `pickSprite`: the image can come from the built-in sprite library (Sprites and Picture), so Choose… opens
+  // the library's picker, with Import… in it, rather than the file dialog.
+  let { editor, layer, spec, disabled = false, chooseImage, pickSprite, bare = false }: {
+    editor: Editor; layer: Layer; spec: ParamSpec; disabled?: boolean; chooseImage?: () => Promise<string | undefined>;
+    pickSprite?: (s: LibrarySprite) => Promise<void>; bare?: boolean;
   } = $props();
+  let pickerOpen = $state(false);
 
   const value = $derived(layer.content.params[spec.id]);
   const set = (v: number | string | string[] | boolean) => editor.setSetting(layer.id, spec.id, v, spec.label);
@@ -82,7 +89,18 @@
       <Menu class="btn small" title="Use an image already in this project" {disabled} align="end"
         entries={() => others.map((a) => ({ label: displayName(a), action: () => once(a) }))}><Icon name="image" size={13} /></Menu>
     {/if}
-    {#if chooseImage}
+    {#if chooseImage && pickSprite}
+      <Popover.Root bind:open={pickerOpen}>
+        <Popover.Trigger class="btn small" {disabled} title="Choose from the sprite library, or import your own image">{name ? "Replace…" : "Choose…"}</Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content class="popover" side="left" align="start" sideOffset={10} collisionPadding={10}>
+            <SpritePicker current={name}
+              onpick={(s) => { pickerOpen = false; void pickSprite(s); }}
+              onimport={async () => { pickerOpen = false; const n = await chooseImage(); if (n) once(n); }} />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    {:else if chooseImage}
       <button class="btn small" {disabled} onclick={async () => { const n = await chooseImage(); if (n) once(n); }}>{name ? "Replace…" : "Choose…"}</button>
     {/if}
   </div>

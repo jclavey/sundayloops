@@ -1,0 +1,866 @@
+{
+  "about": "The SundayLoops sprite library: white silhouettes for Sprites and Picture layers. Copied here from the maintainer's tools repository; don't edit it here.",
+  "licence": "Free to use: in loops, videos, slides, print or anything else, changed or not, with no credit needed, just like loops made from the app's own layers. Formally, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).",
+  "sprites": [
+    {
+      "id": "star-bethlehem",
+      "file": "celestial/star-bethlehem.png",
+      "thumbnail": "celestial/star-bethlehem-thumbnail.png",
+      "category": "celestial",
+      "name": "Star of Bethlehem",
+      "tags": [
+        "christmas",
+        "epiphany",
+        "advent",
+        "star",
+        "bethlehem",
+        "night",
+        "light"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "star-compass",
+      "file": "celestial/star-compass.png",
+      "thumbnail": "celestial/star-compass-thumbnail.png",
+      "category": "celestial",
+      "name": "Eight-pointed star",
+      "tags": [
+        "christmas",
+        "epiphany",
+        "star",
+        "night",
+        "light",
+        "sparkle"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "cross",
+      "file": "easter/cross.png",
+      "thumbnail": "easter/cross-thumbnail.png",
+      "category": "easter",
+      "name": "Cross",
+      "tags": [
+        "easter",
+        "good friday",
+        "lent",
+        "cross",
+        "communion",
+        "any"
+      ],
+      "layers": [
+        "picture",
+        "sprites"
+      ]
+    },
+    {
+      "id": "cross-rough",
+      "file": "easter/cross-rough.png",
+      "thumbnail": "easter/cross-rough-thumbnail.png",
+      "category": "easter",
+      "name": "Wooden cross",
+      "tags": [
+        "easter",
+        "good friday",
+        "lent",
+        "cross",
+        "wooden"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "cross-rough-leaning",
+      "file": "easter/cross-rough-leaning.png",
+      "thumbnail": "easter/cross-rough-leaning-thumbnail.png",
+      "category": "easter",
+      "name": "Wooden cross, leaning",
+      "tags": [
+        "easter",
+        "good friday",
+        "lent",
+        "cross",
+        "wooden",
+        "calvary"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "donkey",
+      "file": "nativity/donkey.png",
+      "thumbnail": "nativity/donkey-thumbnail.png",
+      "category": "nativity",
+      "name": "Donkey",
+      "tags": [
+        "christmas",
+        "nativity",
+        "donkey",
+        "animal",
+        "palm sunday",
+        "journey"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "donkey-lying",
+      "file": "nativity/donkey-lying.png",
+      "thumbnail": "nativity/donkey-lying-thumbnail.png",
+      "category": "nativity",
+      "name": "Donkey lying down",
+      "tags": [
+        "christmas",
+        "nativity",
+        "donkey",
+        "animal",
+        "stable",
+        "resting"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "joseph",
+      "file": "nativity/joseph.png",
+      "thumbnail": "nativity/joseph-thumbnail.png",
+      "category": "nativity",
+      "name": "Joseph with staff",
+      "tags": [
+        "christmas",
+        "nativity",
+        "joseph",
+        "staff",
+        "standing"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "lamb",
+      "file": "nativity/lamb.png",
+      "thumbnail": "nativity/lamb-thumbnail.png",
+      "category": "nativity",
+      "name": "Lamb",
+      "tags": [
+        "christmas",
+        "nativity",
+        "easter",
+        "lamb",
+        "sheep",
+        "animal",
+        "lamb of god",
+        "spring"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "manger-with-baby",
+      "file": "nativity/manger-with-baby.png",
+      "thumbnail": "nativity/manger-with-baby-thumbnail.png",
+      "category": "nativity",
+      "name": "Manger with baby Jesus",
+      "tags": [
+        "christmas",
+        "nativity",
+        "manger",
+        "jesus",
+        "baby",
+        "crib",
+        "hay"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "mary-kneeling",
+      "file": "nativity/mary-kneeling.png",
+      "thumbnail": "nativity/mary-kneeling-thumbnail.png",
+      "category": "nativity",
+      "name": "Mary kneeling",
+      "tags": [
+        "christmas",
+        "nativity",
+        "mary",
+        "kneeling",
+        "prayer",
+        "worship"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "mary-praying",
+      "file": "nativity/mary-praying.png",
+      "thumbnail": "nativity/mary-praying-thumbnail.png",
+      "category": "nativity",
+      "name": "Mary praying",
+      "tags": [
+        "christmas",
+        "nativity",
+        "mary",
+        "prayer",
+        "standing",
+        "advent"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "sheep",
+      "file": "nativity/sheep.png",
+      "thumbnail": "nativity/sheep-thumbnail.png",
+      "category": "nativity",
+      "name": "Sheep",
+      "tags": [
+        "christmas",
+        "nativity",
+        "sheep",
+        "animal",
+        "flock",
+        "shepherd",
+        "psalm 23"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "sheep-lying",
+      "file": "nativity/sheep-lying.png",
+      "thumbnail": "nativity/sheep-lying-thumbnail.png",
+      "category": "nativity",
+      "name": "Sheep lying down",
+      "tags": [
+        "christmas",
+        "nativity",
+        "sheep",
+        "animal",
+        "flock",
+        "resting",
+        "psalm 23"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "shepherd-arms-raised",
+      "file": "nativity/shepherd-arms-raised.png",
+      "thumbnail": "nativity/shepherd-arms-raised-thumbnail.png",
+      "category": "nativity",
+      "name": "Shepherd with arms raised",
+      "tags": [
+        "christmas",
+        "nativity",
+        "shepherd",
+        "praise",
+        "worship",
+        "joy"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "shepherd-boy",
+      "file": "nativity/shepherd-boy.png",
+      "thumbnail": "nativity/shepherd-boy-thumbnail.png",
+      "category": "nativity",
+      "name": "Shepherd boy with crook",
+      "tags": [
+        "christmas",
+        "nativity",
+        "shepherd",
+        "boy",
+        "child",
+        "crook"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "shepherd-kneeling",
+      "file": "nativity/shepherd-kneeling.png",
+      "thumbnail": "nativity/shepherd-kneeling-thumbnail.png",
+      "category": "nativity",
+      "name": "Shepherd kneeling",
+      "tags": [
+        "christmas",
+        "nativity",
+        "shepherd",
+        "kneeling",
+        "prayer",
+        "worship"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "shepherd-pointing",
+      "file": "nativity/shepherd-pointing.png",
+      "thumbnail": "nativity/shepherd-pointing-thumbnail.png",
+      "category": "nativity",
+      "name": "Shepherd pointing",
+      "tags": [
+        "christmas",
+        "nativity",
+        "shepherd",
+        "pointing",
+        "star",
+        "crook"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "shepherd-shading-eyes",
+      "file": "nativity/shepherd-shading-eyes.png",
+      "thumbnail": "nativity/shepherd-shading-eyes-thumbnail.png",
+      "category": "nativity",
+      "name": "Shepherd shading his eyes",
+      "tags": [
+        "christmas",
+        "nativity",
+        "shepherd",
+        "looking",
+        "crook",
+        "journey"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "shepherd-with-crook",
+      "file": "nativity/shepherd-with-crook.png",
+      "thumbnail": "nativity/shepherd-with-crook-thumbnail.png",
+      "category": "nativity",
+      "name": "Shepherd with crook",
+      "tags": [
+        "christmas",
+        "nativity",
+        "shepherd",
+        "crook",
+        "standing"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "wise-man-camel",
+      "file": "nativity/wise-man-camel.png",
+      "thumbnail": "nativity/wise-man-camel-thumbnail.png",
+      "category": "nativity",
+      "name": "Wise man on a camel",
+      "tags": [
+        "christmas",
+        "nativity",
+        "epiphany",
+        "wise man",
+        "king",
+        "magi",
+        "camel",
+        "journey"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "wise-man-camel-gift",
+      "file": "nativity/wise-man-camel-gift.png",
+      "thumbnail": "nativity/wise-man-camel-gift-thumbnail.png",
+      "category": "nativity",
+      "name": "Wise man on a camel, with a gift",
+      "tags": [
+        "christmas",
+        "nativity",
+        "epiphany",
+        "wise man",
+        "king",
+        "magi",
+        "camel",
+        "gift"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "wise-man-camel-pointing",
+      "file": "nativity/wise-man-camel-pointing.png",
+      "thumbnail": "nativity/wise-man-camel-pointing-thumbnail.png",
+      "category": "nativity",
+      "name": "Wise man on a camel, pointing",
+      "tags": [
+        "christmas",
+        "nativity",
+        "epiphany",
+        "wise man",
+        "king",
+        "magi",
+        "camel",
+        "star",
+        "journey"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "wise-man-gift",
+      "file": "nativity/wise-man-gift.png",
+      "thumbnail": "nativity/wise-man-gift-thumbnail.png",
+      "category": "nativity",
+      "name": "Wise man carrying a gift",
+      "tags": [
+        "christmas",
+        "nativity",
+        "epiphany",
+        "wise man",
+        "king",
+        "magi",
+        "gift"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "wise-man-pointing",
+      "file": "nativity/wise-man-pointing.png",
+      "thumbnail": "nativity/wise-man-pointing-thumbnail.png",
+      "category": "nativity",
+      "name": "Wise man pointing to the star",
+      "tags": [
+        "christmas",
+        "nativity",
+        "epiphany",
+        "wise man",
+        "king",
+        "magi",
+        "star",
+        "crown"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "wise-man-staff",
+      "file": "nativity/wise-man-staff.png",
+      "thumbnail": "nativity/wise-man-staff-thumbnail.png",
+      "category": "nativity",
+      "name": "Wise man with staff, pointing",
+      "tags": [
+        "christmas",
+        "nativity",
+        "epiphany",
+        "wise man",
+        "king",
+        "magi",
+        "star",
+        "pointing"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "branch-olive",
+      "file": "nature/branch-olive.png",
+      "thumbnail": "nature/branch-olive-thumbnail.png",
+      "category": "nature",
+      "name": "Olive branch",
+      "tags": [
+        "peace",
+        "pentecost",
+        "olive",
+        "branch",
+        "dove",
+        "holy land",
+        "remembrance"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "leaf-holly",
+      "file": "nature/leaf-holly.png",
+      "thumbnail": "nature/leaf-holly-thumbnail.png",
+      "category": "nature",
+      "name": "Holly leaf",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "leaf",
+        "holly"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "leaf-maple",
+      "file": "nature/leaf-maple.png",
+      "thumbnail": "nature/leaf-maple-thumbnail.png",
+      "category": "nature",
+      "name": "Maple leaf",
+      "tags": [
+        "autumn",
+        "harvest",
+        "leaf",
+        "maple",
+        "falling leaves"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "leaf-oak",
+      "file": "nature/leaf-oak.png",
+      "thumbnail": "nature/leaf-oak-thumbnail.png",
+      "category": "nature",
+      "name": "Oak leaf",
+      "tags": [
+        "autumn",
+        "harvest",
+        "leaf",
+        "oak",
+        "falling leaves"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "leaf-pointed",
+      "file": "nature/leaf-pointed.png",
+      "thumbnail": "nature/leaf-pointed-thumbnail.png",
+      "category": "nature",
+      "name": "Leaf",
+      "tags": [
+        "autumn",
+        "harvest",
+        "leaf",
+        "falling leaves",
+        "nature"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "tree-cypress",
+      "file": "nature/tree-cypress.png",
+      "thumbnail": "nature/tree-cypress-thumbnail.png",
+      "category": "nature",
+      "name": "Cypress tree",
+      "tags": [
+        "tree",
+        "cypress",
+        "mediterranean",
+        "holy land",
+        "garden"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "tree-fir",
+      "file": "nature/tree-fir.png",
+      "thumbnail": "nature/tree-fir-thumbnail.png",
+      "category": "nature",
+      "name": "Fir tree",
+      "tags": [
+        "christmas",
+        "winter",
+        "tree",
+        "conifer",
+        "evergreen",
+        "christmas tree"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "tree-palm",
+      "file": "nature/tree-palm.png",
+      "thumbnail": "nature/tree-palm-thumbnail.png",
+      "category": "nature",
+      "name": "Palm tree",
+      "tags": [
+        "christmas",
+        "palm sunday",
+        "easter",
+        "tree",
+        "palm",
+        "holy land",
+        "desert"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "tree-pine-simple",
+      "file": "nature/tree-pine-simple.png",
+      "thumbnail": "nature/tree-pine-simple-thumbnail.png",
+      "category": "nature",
+      "name": "Pine tree, simple",
+      "tags": [
+        "christmas",
+        "winter",
+        "tree",
+        "conifer",
+        "evergreen",
+        "christmas tree"
+      ],
+      "layers": [
+        "picture",
+        "sprites"
+      ]
+    },
+    {
+      "id": "tree-spruce",
+      "file": "nature/tree-spruce.png",
+      "thumbnail": "nature/tree-spruce-thumbnail.png",
+      "category": "nature",
+      "name": "Spruce tree",
+      "tags": [
+        "christmas",
+        "winter",
+        "tree",
+        "conifer",
+        "evergreen",
+        "forest"
+      ],
+      "layers": [
+        "picture"
+      ]
+    },
+    {
+      "id": "frame-hills-far",
+      "file": "scenery/frame-hills-far.png",
+      "thumbnail": "scenery/frame-hills-far-thumbnail.png",
+      "category": "scenery",
+      "name": "Distant hills",
+      "tags": [
+        "landscape",
+        "hills",
+        "horizon",
+        "any",
+        "christmas",
+        "easter"
+      ],
+      "layers": [
+        "picture"
+      ],
+      "fit": "fill"
+    },
+    {
+      "id": "frame-hills-grass",
+      "file": "scenery/frame-hills-grass.png",
+      "thumbnail": "scenery/frame-hills-grass-thumbnail.png",
+      "category": "scenery",
+      "name": "Grassy hill",
+      "tags": [
+        "landscape",
+        "hill",
+        "grass",
+        "foreground",
+        "spring",
+        "summer",
+        "any"
+      ],
+      "layers": [
+        "picture"
+      ],
+      "fit": "fill"
+    },
+    {
+      "id": "frame-knoll",
+      "file": "scenery/frame-knoll.png",
+      "thumbnail": "scenery/frame-knoll-thumbnail.png",
+      "category": "scenery",
+      "name": "Hilltop",
+      "tags": [
+        "landscape",
+        "hill",
+        "knoll",
+        "calvary",
+        "easter",
+        "any"
+      ],
+      "layers": [
+        "picture"
+      ],
+      "fit": "fill"
+    },
+    {
+      "id": "frame-ridge-far",
+      "file": "scenery/frame-ridge-far.png",
+      "thumbnail": "scenery/frame-ridge-far-thumbnail.png",
+      "category": "scenery",
+      "name": "Distant ridge",
+      "tags": [
+        "landscape",
+        "hills",
+        "ridge",
+        "horizon",
+        "any"
+      ],
+      "layers": [
+        "picture"
+      ],
+      "fit": "fill"
+    },
+    {
+      "id": "snowflake-bold-bars",
+      "file": "winter/snowflake-bold-bars.png",
+      "thumbnail": "winter/snowflake-bold-bars-thumbnail.png",
+      "category": "winter",
+      "name": "Snowflake, bold",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "snow",
+        "snowflake",
+        "snowfall"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "snowflake-bold-branched",
+      "file": "winter/snowflake-bold-branched.png",
+      "thumbnail": "winter/snowflake-bold-branched-thumbnail.png",
+      "category": "winter",
+      "name": "Snowflake, bold and branched",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "snow",
+        "snowflake",
+        "snowfall"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "snowflake-bold-plate",
+      "file": "winter/snowflake-bold-plate.png",
+      "thumbnail": "winter/snowflake-bold-plate-thumbnail.png",
+      "category": "winter",
+      "name": "Snowflake, bold star",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "snow",
+        "snowflake",
+        "snowfall"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "snowflake-feather",
+      "file": "winter/snowflake-feather.png",
+      "thumbnail": "winter/snowflake-feather-thumbnail.png",
+      "category": "winter",
+      "name": "Snowflake, feathery",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "snow",
+        "snowflake",
+        "snowfall"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "snowflake-frost",
+      "file": "winter/snowflake-frost.png",
+      "thumbnail": "winter/snowflake-frost-thumbnail.png",
+      "category": "winter",
+      "name": "Snowflake, frosty",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "snow",
+        "snowflake",
+        "snowfall",
+        "frost"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    },
+    {
+      "id": "snowflake-lace",
+      "file": "winter/snowflake-lace.png",
+      "thumbnail": "winter/snowflake-lace-thumbnail.png",
+      "category": "winter",
+      "name": "Snowflake, lace",
+      "tags": [
+        "christmas",
+        "winter",
+        "advent",
+        "snow",
+        "snowflake",
+        "snowfall"
+      ],
+      "layers": [
+        "sprites",
+        "picture"
+      ]
+    }
+  ]
+}

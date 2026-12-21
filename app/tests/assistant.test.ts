@@ -19,6 +19,7 @@ import { variation } from "../src/core/randomiser";
 import { loopPlan } from "../src/core/solver";
 import type { ComfortResult } from "../src/checks/comfort";
 import { UserPalettes, UserPresets, type UserFiles } from "../src/files/userStore";
+import type { LibrarySprite } from "../src/files/spriteLibrary";
 import { relayTools } from "../src/assistant/specs";
 import { ToolError } from "../src/assistant/describe";
 import { AssistantServer } from "../src/assistant/server";
@@ -88,6 +89,11 @@ class FakeHost implements Host {
     this.open_!.images = [...this.open_!.images, name];
     return name;
   }
+  /** The app's own library index. */
+  async librarySprites() {
+    return (JSON.parse(readFileSync(join(__dirname, "../public/sprite-library/index.json"), "utf8")) as { sprites: LibrarySprite[] }).sprites;
+  }
+  async importLibrarySprite(s: LibrarySprite) { return this.importImage(`/library/${s.file.split("/").pop()}`); }
   /** As the app: the open project has unsaved changes if it isn't what its file holds (a copy just written by save_as is safe). */
   replaceProblem(copyOf?: Project) {
     const o = this.open_;
@@ -153,7 +159,7 @@ describe("the relay's built-in tool list", () => {
     const expected = relayTools();
     if (process.env.UPDATE_ASSISTANT_TOOLS) writeFileSync(file, expected);
     expect(readFileSync(file, "utf8"), "src-tauri/assistant-tools.json is stale").toBe(expected);
-    expect(JSON.parse(expected).tools).toHaveLength(25);
+    expect(JSON.parse(expected).tools).toHaveLength(26);
   });
 });
 
@@ -330,6 +336,29 @@ describe("assistant tools", () => {
     expect(r.isError, textOf(r)).toBe(false);
     expect(projectImages(project())).toEqual([name]);
     expect((await call("import_image", { path: "/work/missing.png" })).content[0]).toMatchObject({ text: "No file at /work/missing.png" });
+  });
+
+  test("the sprite library: listed, searched and copied in like an image, and flipped", async () => {
+    const { call, project, host } = await makeTools();
+    const all = JSON.parse(textOf(await call("list_sprites", {}))) as { id: string; fit?: string }[];
+    expect(all.length).toBe((await host.librarySprites()).length);
+    const sheep = JSON.parse(textOf(await call("list_sprites", { query: "sheep" }))) as { id: string }[];
+    expect(sheep.map((s) => s.id)).toContain("sheep");
+    expect(JSON.parse(textOf(await call("list_sprites", { category: "scenery" }))).every((s: { fit?: string }) => s.fit === "fill")).toBe(true);
+    expect(textOf(await call("list_sprites", { category: "dragons" }))).toContain("No category");
+    expect((await call("import_image", { sprite: "unicorn" })).isError).toBe(true);
+    expect((await call("import_image", { sprite: "sheep", path: "/work/a.png" })).isError).toBe(true);
+
+    let r = await call("import_image", { sprite: "sheep" });
+    expect(r.isError, textOf(r)).toBe(false);
+    const name = textOf(r).split("\"")[1];
+    expect(name).toMatch(/^sheep-[0-9a-f]{8}\.png$/);
+    expect(host.open_!.images).toContain(name);
+    r = await call("add_layer", { type: "picture", settings: { image: name, flipHorizontal: true } });
+    expect(r.isError, textOf(r)).toBe(false);
+    expect(projectImages(project())).toEqual([name]);
+    expect(JSON.parse(encodeProject(project())).version).toBe(6);
+    expect(textOf(await call("import_image", { sprite: "frame-knoll" }))).toContain(`"fit": "fill"`);
   });
 
   test("save_as copies the project with the images it uses, and opens it", async () => {

@@ -36,7 +36,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../public/projects/": "projects/"
+      "../public/projects/": "projects/",
+      "../public/sprite-library/": "sprite-library/"
     },
     "category": "Video",
     "copyright": "© 2026 Jonathan Clavey",

@@ -38,6 +38,8 @@ export interface ParamSpec {
   advanced?: boolean;
   /** The project file version it needs, if added after version 4 (see `fileVersion`). */
   since?: number;
+  /** false: Randomise leaves it alone (Flip: mirroring a logo's lettering or turning a figure upside down isn't a variation). */
+  randomise?: false;
 }
 
 export type MotionSpec =
@@ -65,6 +67,8 @@ export interface LayerType {
   params: ParamSpec[];
   /** The project file version it needs, if added after version 4 (see `fileVersion`). */
   since?: number;
+  /** false: Randomise leaves it alone (Flip: mirroring a logo's lettering or turning a figure upside down isn't a variation). */
+  randomise?: false;
 }
 
 export interface NamedPalette { id: string; name: string; group: string; colors: string[] }

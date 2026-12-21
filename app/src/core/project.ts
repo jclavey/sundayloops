@@ -8,7 +8,7 @@ import { findType, standardPalette, type BlendMode, type LayerType } from "./dec
 /** The newest project file version this app reads. It writes the lowest version
  *  that can read each project (`fileVersion` in file.ts), so a project that uses
  *  nothing new still opens in older apps. */
-export const currentVersion = 5;
+export const currentVersion = 6;
 
 export interface Layer {
   readonly id: string;          // a UUID, upper case as Swift writes it

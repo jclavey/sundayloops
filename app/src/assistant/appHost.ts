@@ -24,6 +24,7 @@ import { folderAssets, type AssetSource } from "../files/assets";
 import { keptRenderer, type Renderer } from "../render/renderer";
 import { thumbnailPNG, toBytes } from "../render/thumbnails";
 import { changedMeanwhile, ToolError } from "./describe";
+import { librarySprites } from "../files/spriteLibrary";
 import { AssistantServer } from "./server";
 import { AssistantTools, type Host, type Lyrics, type ToolContext } from "./tools";
 
@@ -111,6 +112,8 @@ function appHost(app: AppState): Host {
     },
 
     async importImage(src) { return doc().importImageFrom(src); },
+    librarySprites: () => librarySprites(),
+    async importLibrarySprite(sprite) { return doc().copyLibrarySprite(sprite); },
 
     replaceProblem: () => doc().replaceProblem(),
     holdPreview: (reason) => app.preview?.hold(reason) ?? (() => {}),

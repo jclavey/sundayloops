@@ -6,6 +6,8 @@ struct SpritesParams {
     coloring: u32,             // 0 own colours, 1 tinted
     colors: array<vec4f, 4>,   // Oklab
     colorsCount: u32,
+    flipHorizontal: u32,       // every sprite mirrored left to right, in its own frame
+    flipVertical: u32,         // and top to bottom
     density: f32,
     size: f32,                 // half the longest side, frame heights
     sizeVariety: f32,
@@ -43,7 +45,9 @@ fn particle_shade(q: Particle, lab: vec3f) -> vec4f {
     }
     let ca = cos_turns(a);
     let sa = sin_turns(a);
-    let local = vec2f(ca * q.d.x + sa * q.d.y, -sa * q.d.x + ca * q.d.y) / (2.0 * q.radius);   // -0.5..0.5
+    var local = vec2f(ca * q.d.x + sa * q.d.y, -sa * q.d.x + ca * q.d.y) / (2.0 * q.radius);   // -0.5..0.5
+    if (m.flipHorizontal != 0u) { local.x = -local.x; }
+    if (m.flipVertical != 0u) { local.y = -local.y; }
 
     let texSize = vec2f(textureDimensions(sprite, 0));
     let aspect = texSize.x / texSize.y;

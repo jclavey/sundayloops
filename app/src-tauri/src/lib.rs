@@ -93,6 +93,20 @@ fn examples(app: &tauri::AppHandle) -> PathBuf {
 #[tauri::command]
 fn examples_dir(app: tauri::AppHandle) -> String { examples(&app).to_string_lossy().into() }
 
+/// The built-in sprite library: the copy bundled as a resource (once in the Mac app, shared by both
+/// architectures, rather than in the page, which each architecture embeds), else public/sprite-library
+/// when run from the source (npm run tauri dev before its resources are copied).
+fn sprite_library(app: &tauri::AppHandle) -> PathBuf {
+    let bundled = files::plain(app.path().resource_dir().unwrap_or_default()).join("sprite-library");
+    match source_dir() {
+        Some(src) if !bundled.join("index.json").exists() => src.join("public/sprite-library"),
+        _ => bundled,
+    }
+}
+
+#[tauri::command]
+fn sprite_library_dir(app: tauri::AppHandle) -> String { sprite_library(&app).to_string_lossy().into() }
+
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
     #[cfg(target_os = "macos")]
@@ -176,6 +190,7 @@ fn make_scope(app: &tauri::AppHandle) -> Scope {
     let data = app.path().app_data_dir().ok().map(files::plain);
     let mut folders: Vec<PathBuf> = [data.clone(), app.path().app_cache_dir().ok().map(files::plain)].into_iter().flatten().collect();
     folders.push(examples(app));
+    folders.push(sprite_library(app));
     let scope = Scope::new(folders, data.as_deref().map(scope::store_path));
     if !var("SUNDAYLOOPS_RUN").is_empty() {
         for p in scope::check_mode_paths(&var("SUNDAYLOOPS_ARGS")) {
@@ -238,7 +253,7 @@ pub fn run() {
             if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event { dropped(window, paths); }
         })
         .invoke_handler(tauri::generate_handler![
-            run_config, save_result, save_result_bytes, quit, examples_dir, reveal_file,
+            run_config, save_result, save_result_bytes, quit, examples_dir, sprite_library_dir, reveal_file,
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,

@@ -284,9 +284,10 @@ Points of light that twinkle and drift with parallax.
 - **Twinkle**: how much they twinkle.
 
 ### Sprites
-Particles drawn from your own image, such as a star, a holly sprig or a flake of gold foil.
-- **Image**: the picture each particle uses. Use one with a transparent background. For a shape you want to colour (a snowflake, a star, a silhouette), draw it in white: black art stays black.
+Particles drawn from an image, such as a star, a holly sprig or a flake of gold foil.
+- **Image**: the picture each particle uses: one from the built-in sprite library (see **Choosing an image**, below), or your own with **Import…**. Use one with a transparent background. For a shape you want to colour (a snowflake, a star, a silhouette), draw it in white: black art stays black.
 - **Colour**: **Own colours** keeps the image as it is. **Tinted** multiplies the image by the layer's colours, so white takes them exactly and black stays black. A black shape barely shows on a dark design, and not at all on Screen, Add or Lighten. (A Picture's **One colour** recolours a shape of any colour.)
+- **Flip horizontally** / **Flip vertically**: mirrors every sprite left to right, or top to bottom. The library's figures all face right, so Flip horizontally makes them face left. For a flock facing both ways, duplicate the layer and flip one copy.
 - **Random turn**: every sprite upright (0), or each turned any way (1).
 - **Spin**: how many turns a minute each sprite makes, some one way and some the other.
 - **Shimmer**: how much they flicker.
@@ -295,11 +296,12 @@ Particles drawn from your own image, such as a star, a holly sprig or a flake of
 
 ### Picture
 An image over the design, keeping its transparency: a logo, hand lettering, a sprig of holly, or a full-frame border.
-- **Image**: the picture. It's copied into the project.
+- **Image**: the picture, from the built-in sprite library or your own with **Import…** (see **Choosing an image**, below). It's copied into the project.
 - **Fit**: **Placed** lets you position it yourself. **Fill frame** covers the whole frame, which suits 16:9 artwork such as a border.
 - **Across / Up** (placed): where its centre sits, from 0 to 1 across and up the frame.
 - **Size** (placed): its height, in frame heights.
 - **Rotation** (placed): turns it.
+- **Flip horizontally** / **Flip vertically**: mirrors it left to right, or top to bottom. The library's figures all face right, so Flip horizontally makes them face left.
 - **Colour**: **Original**, or **One colour** to paint the whole image one colour (white lettering in gold, say).
 - **Movement**:
   - **Bob** moves it gently up and down.
@@ -308,6 +310,14 @@ An image over the design, keeping its transparency: a logo, hand lettering, a sp
   - **Rock** tilts it either way.
 - **Amount**: how much it moves.
 - **Speed**: movement cycles per minute.
+
+### Choosing an image
+**Choose…** (or **Replace…**) on a Sprites or Picture layer opens the sprite library: white silhouettes of nativity figures and animals, stars, crosses, leaves, trees, snowflakes and full-frame hills. Search by name, subject or season ("shepherd", "lent", "christmas"), and click one to use it. **Import…**, beside the search, uses an image of your own instead.
+
+- The library's images are free to use in anything you make, with no credit needed.
+- Picking one copies it into your project, as Import… does, so the project opens on any computer. Picking the same one again reuses that copy.
+- They're white, so they take a Picture's **One colour** or Sprites' **Tinted** colours exactly.
+- The hills are full-frame artwork: picked for a Picture, they set **Fit** to **Fill frame**.
 
 ## Tips
 

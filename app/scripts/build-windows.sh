@@ -55,6 +55,7 @@ rm -rf "$out" "dist-windows/$name.zip"
 mkdir -p "$out/app"
 cp src-tauri/target/x86_64-pc-windows-msvc/release/SundayLoops.exe "$out/app/SundayLoops.exe"
 cp -R public/projects "$out/app/projects"     # the examples, where resource_dir() finds them
+cp -R public/sprite-library "$out/app/sprite-library"   # the sprite library, likewise
 cp ../Examples/dark-gradient.json "$out/app/projects/"   # the export checks' banding case
 cp checks/windows/Run-Checks.ps1 "$out/"
 mkdir -p "$out/scenes"

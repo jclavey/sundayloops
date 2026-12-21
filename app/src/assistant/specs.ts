@@ -206,9 +206,19 @@ export const tools: readonly ToolSpec[] = [
       overwrite: { type: "boolean", description: "Replace an existing file (default false)" },
       preview: { type: "boolean", description: "A small preview for the person to watch instead (540p, 30 fps, the whole loop), named like \"Name preview 20s.mp4\". The project's export settings are left as they are" },
     })),
-  spec("import_image", "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels. Returns the file name to use as an image setting's value, as in the image layer type. \
+  spec("list_sprites", "The built-in sprite library: white silhouettes on transparent backgrounds (nativity figures and animals, stars, crosses, leaves, trees, snowflakes, and full-frame hills), free to use in anything made with them. \
+Each has an id, name, category, tags (seasons and subjects), the layer types it suits (best first) and, for full-frame artwork, fit \"fill\" (for a picture layer with fit \"fill\"). \
+Copy one into the project with import_image sprite. Every figure faces right: set flipHorizontal on its layer to face it left. Being white, they take a picture layer's One colour or a sprites layer's Tinted colours exactly.",
+    schema({
+      query: { type: "string", description: "Only sprites whose name, tags or category have words starting with each word of this, such as \"sheep\" or \"christmas star\"" },
+      category: { type: "string", description: "Only this category, such as nativity, celestial, easter, nature, winter or scenery" },
+    })),
+  spec("import_image", "Copy an image (PNG, JPEG, WebP, SVG...) into the project's assets, scaled down if over 4096 pixels, or a sprite from the built-in library (list_sprites). Returns the file name to use as an image setting's value, as in the image layer type. \
 Silhouettes and other shapes meant to be recoloured should be white on a transparent background: a sprites layer's Tinted colouring multiplies, so white takes the tint exactly (black too, on normal blend) but black art stays black. A picture layer's One colour treatment recolours a shape of any colour.",
-    schema({ path: { type: "string", description: "Path to the image" } }, ["path"])),
+    schema({
+      path: { type: "string", description: "Path to the image" },
+      sprite: { type: "string", description: "Instead of path: a sprite id from list_sprites" },
+    })),
 ];
 
 /** JSON as Swift's JSONEncoder writes it with sorted keys (and, pretty, its " : " and two-space indent). */

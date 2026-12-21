@@ -10,6 +10,7 @@
   import { Popover } from "bits-ui";
   import { blendModes, groups, type BlendMode } from "../core/declarations";
   import type { Layer } from "../core/project";
+  import type { LibrarySprite } from "../files/spriteLibrary";
   import type { ParamSpec } from "../core/declarations";
   import { speedChange } from "../core/solver";
   import Icon from "../ui/Icon.svelte";
@@ -52,6 +53,18 @@
   let more = $state<Record<string, boolean>>({});
 
   async function chooseImage() { return app.doc?.importImage(); }
+  /** Layer types whose image can come from the built-in sprite library. */
+  const libraryTypes = ["sprites", "picture"];
+  /** A library sprite, copied into the project's assets; full-frame artwork also sets a Picture to Fill frame (one undo step). */
+  async function pickSprite(spec: ParamSpec, s: LibrarySprite) {
+    const name = await app.doc?.importLibrarySprite(s);
+    if (!name) return;
+    const values: Record<string, string> = { [spec.id]: name };
+    if (s.fit === "fill" && type.params.some((p) => p.id === "fit")) values.fit = "fill";
+    editor.setSettings(layer.id, values, "Image");
+  }
+  const spritePicker = (spec: ParamSpec) =>
+    app.doc && spec.type.kind === "image" && libraryTypes.includes(type.id) ? (s: LibrarySprite) => pickSprite(spec, s) : undefined;
 </script>
 
 <div class="inspector">
@@ -99,7 +112,7 @@
     {#if specs.length}
       <Section title={heading(g)} info={isMotion(g) ? motionInfo : undefined}>
         {#each basic as spec, i (spec.id)}
-          <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined}
+          <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} pickSprite={spritePicker(spec)}
             bare={isBare(spec, i, specs.length, g)} />
         {/each}
         {#if dragHint(g)}<p class="caption">{dragHint(g)}</p>{/if}
@@ -110,7 +123,7 @@
           </button>
           {#if more[g]}
             {#each extra as spec (spec.id)}
-              <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} />
+              <ParamControl {editor} {layer} {spec} disabled={locked} chooseImage={app.doc ? chooseImage : undefined} pickSprite={spritePicker(spec)} />
             {/each}
           {/if}
         {/if}

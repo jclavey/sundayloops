@@ -21,6 +21,7 @@ app/
   src/files/      the open project's file, images, the user's palettes and presets
   src/assistant/  the AI assistant's tools, run in the app
   public/shaders/ WGSL: layer-<id>.wgsl per type, common, particles, grade, output
+  public/sprite-library/ the built-in sprites (CC0): copied in by the tools repository's `sl sprites sync app`, never edited here
   src-tauri/      Rust (files, scope, window, socket, MCP relay)
   tests/          Vitest; tests/reference and tests/old are the Swift app's answers, frozen
   checks/         check-mode scenes (the Metal parity corpus and the reference corpus, not in git) and the Windows check kit

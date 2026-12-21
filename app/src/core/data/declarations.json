@@ -2077,6 +2077,28 @@
           }
         },
         {
+          "default" : false,
+          "group" : "Image",
+          "id" : "flipHorizontal",
+          "label" : "Flip horizontally",
+          "randomise" : false,
+          "since" : 6,
+          "type" : {
+            "kind" : "toggle"
+          }
+        },
+        {
+          "default" : false,
+          "group" : "Image",
+          "id" : "flipVertical",
+          "label" : "Flip vertically",
+          "randomise" : false,
+          "since" : 6,
+          "type" : {
+            "kind" : "toggle"
+          }
+        },
+        {
           "default" : "own",
           "group" : "Colours",
           "id" : "coloring",
@@ -2581,6 +2603,28 @@
             "values" : [
               "placed"
             ]
+          }
+        },
+        {
+          "default" : false,
+          "group" : "Image",
+          "id" : "flipHorizontal",
+          "label" : "Flip horizontally",
+          "randomise" : false,
+          "since" : 6,
+          "type" : {
+            "kind" : "toggle"
+          }
+        },
+        {
+          "default" : false,
+          "group" : "Image",
+          "id" : "flipVertical",
+          "label" : "Flip vertically",
+          "randomise" : false,
+          "since" : 6,
+          "type" : {
+            "kind" : "toggle"
           }
         },
         {

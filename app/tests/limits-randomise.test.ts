@@ -57,6 +57,9 @@ const swiftTypeCount = 18;
 const swiftPresetCount = 15;
 const since = layerTypes.slice(swiftTypeCount).map((t) => t.id);
 const withoutNewTypes = (m: string) => since.reduce((s, id) => s.replace(`, ${id}`, ""), m);
+/** Likewise the settings added to Swift's types since (Flip, version 6), in a list of a type's settings. */
+const newSettings = layerTypes.slice(0, swiftTypeCount).flatMap((t) => t.params.filter((p) => p.since !== undefined).map((p) => p.id));
+const withoutNewSettings = (m: string) => newSettings.reduce((s, id) => s.replace(`, ${id},`, ","), m);
 const plain = (ps: LimitProblem[]) => ps.map((p) => ({ ...p, message: withoutNewTypes(p.message) }));
 
 /** Projects equal, numbers to within 1e-12 relative (libm's exp and cbrt may differ from V8's in the last place). */
@@ -114,7 +117,8 @@ describe("limits", () => {
   test(`every setting's problems match Swift's (${checks.settings.length} cases)`, () => {
     const wrong: string[] = [];
     for (const c of checks.settings as { type: string; setting: string; value: Value; problem: string | null }[]) {
-      const got = problem(findType(c.type)!, c.setting, c.value) ?? null;
+      const found = problem(findType(c.type)!, c.setting, c.value);
+      const got = found === undefined ? null : withoutNewSettings(found);
       if (got !== c.problem) wrong.push(`${c.type}.${c.setting} = ${JSON.stringify(c.value)}: ${got} vs ${c.problem}`);
     }
     expect(wrong).toEqual([]);
