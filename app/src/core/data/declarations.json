@@ -2259,7 +2259,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_sprites",
-      "summary" : "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin."
+      "summary" : "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin. Tinted multiplies the image by the colours, so a shape to be coloured must be white (or light) on transparent: black art, such as a black silhouette or SVG, stays black and barely shows on a dark design, and not at all on screen, add or lighten."
     },
     {
       "caption" : "A lens flare or a warm light leak",

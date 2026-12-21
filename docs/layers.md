@@ -285,8 +285,8 @@ Points of light that twinkle and drift with parallax.
 
 ### Sprites
 Particles drawn from your own image, such as a star, a holly sprig or a flake of gold foil.
-- **Image**: the picture each particle uses. Use one with a transparent background.
-- **Colour**: **Own colours** keeps the image as it is. **Tinted** colours it with the layer's colours (a white image takes them exactly).
+- **Image**: the picture each particle uses. Use one with a transparent background. For a shape you want to colour (a snowflake, a star, a silhouette), draw it in white: black art stays black.
+- **Colour**: **Own colours** keeps the image as it is. **Tinted** multiplies the image by the layer's colours, so white takes them exactly and black stays black. A black shape barely shows on a dark design, and not at all on Screen, Add or Lighten. (A Picture's **One colour** recolours a shape of any colour.)
 - **Random turn**: every sprite upright (0), or each turned any way (1).
 - **Spin**: how many turns a minute each sprite makes, some one way and some the other.
 - **Shimmer**: how much they flicker.
