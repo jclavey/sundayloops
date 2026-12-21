@@ -257,13 +257,14 @@ export class AssistantTools {
 
   private async openProject(a: Args): Promise<ToolResult> {
     const path = a.required("path");
+    if (ext(path) !== extension) throw new ToolError(`${baseName(path)} isn't a SundayLoops project: projects are .${extension} files`);
     if (!(await this.host.pathInfo(path)).exists) throw new ToolError(`No file at ${path}`);
     await this.host.open(path);
     return text(`Opened ${baseName(path)}.\n` + stringify(projectInfo(this.host.project(), this.host.filePath()), true));
   }
 
   private async newFile(path: string, exists: string) {
-    if (![extension, "json"].includes(ext(path))) throw new ToolError(`The path should end .${extension} (a project file) or .json`);
+    if (ext(path) !== extension) throw new ToolError(`The path should end .${extension}: projects are .${extension} files`);
     const info = await this.host.pathInfo(path);
     if (info.exists) throw new ToolError(exists);
     if (!info.folderExists) throw new ToolError(`The folder ${folderOf(path)} doesn't exist`);
@@ -275,7 +276,7 @@ export class AssistantTools {
     // Before writing anything: refused afterwards, it would leave a file with only the starting design.
     const busy = this.host.replaceProblem();
     if (busy) throw new ToolError(busy);
-    const name = a.string("name") ?? stem(path);
+    const name = stem(path);
     let p: Project;
     let assetsFrom: string | null = null;
     const presetId = a.string("preset");
@@ -316,7 +317,7 @@ export class AssistantTools {
     const original = this.current();
     const path = a.required("path");
     await this.newFile(path, `${path} already exists; choose another name`);
-    const p = { ...original, name: a.string("name") ?? stem(path) };
+    const p = { ...original, name: stem(path) };
     // Only the images the copy uses, not ones kept for the original's undo.
     await this.host.writeProject(path, p, this.host.storePath(), true);
     const file = this.host.filePath();

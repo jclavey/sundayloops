@@ -3,12 +3,12 @@
   "name" : "sundayloops",
   "tools" : [
     {
-      "description" : "Open a SundayLoops project (.sundayloop file, or project .json) for the other tools to work on. Returns the project, as get_project.",
+      "description" : "Open a SundayLoops project (a .sundayloop file) for the other tools to work on. Returns the project, as get_project.",
       "inputSchema" : {
         "additionalProperties" : false,
         "properties" : {
           "path" : {
-            "description" : "Path to the .sundayloop or .json file",
+            "description" : "Path to the .sundayloop file",
             "type" : "string"
           }
         },
@@ -28,12 +28,8 @@
             "description" : "Layer type id for the background (see list_layer_types; default gradient)",
             "type" : "string"
           },
-          "name" : {
-            "description" : "Project name for a .json file (used in export file names; defaults to the file name). A .sundayloop project is always named after its file",
-            "type" : "string"
-          },
           "path" : {
-            "description" : "Where to save it, ending .sundayloop (or .json for a bare project file)",
+            "description" : "Where to save it, ending .sundayloop. The project is named after its file (the name export file names use)",
             "type" : "string"
           },
           "preset" : {
@@ -68,16 +64,12 @@
       "inputSchema" : {
         "additionalProperties" : false,
         "properties" : {
-          "name" : {
-            "description" : "The copy's project name for a .json file (used in export file names; defaults to the file name). A .sundayloop project is always named after its file",
-            "type" : "string"
-          },
           "open" : {
             "description" : "Go on working on the copy (default true); false leaves the original open",
             "type" : "boolean"
           },
           "path" : {
-            "description" : "Where to save the copy, ending .sundayloop (or .json for a bare project file)",
+            "description" : "Where to save the copy, ending .sundayloop. The copy is named after its file",
             "type" : "string"
           }
         },

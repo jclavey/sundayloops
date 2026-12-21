@@ -282,29 +282,18 @@ export class Document {
 
   async open(path: string) {
     if (this.hasSession && path === this.path) return;
-    const isJSON = /\.json$/i.test(path);
-    if (!isJSON && !isProjectFile(path)) { this.error = openProblem(baseName(path), "[not-project] not a .sundayloop or .json file"); return; }
+    if (!isProjectFile(path)) { this.error = openProblem(baseName(path), "[not-project] not a .sundayloop file"); return; }
     if (!(await this.confirmReplace())) return;
     try {
-      const { json, assets } = await invoke<{ json: string; assets: string }>("read_project", { path });
-      const p = decodeProject(json);
-      if (isJSON) {
-        // Imported: its images come into the untitled project, which is saved as a project file when the user saves.
-        await invoke("bring_images", { fromAssets: assets, toProject: this.untitled, names: projectImages(p) });
-        await this.show(p, null);
-        this.editor.edited = true;
-        await this.write();
-        await this.updateTitle();
-      } else {
-        await this.show(p, path);
-        this.noteRecent(path);
-      }
+      const { json } = await invoke<{ json: string }>("read_project", { path });
+      await this.show(decodeProject(json), path);
+      this.noteRecent(path);
       this.error = null;
     } catch (e) {
       this.error = openProblem(baseName(path), e, {
         checkForUpdates: this.checkForUpdates && { label: "Check for Updates", run: this.checkForUpdates },
         tryAgain: { label: "Try again", run: () => void this.open(path) } });
-      if (!isJSON) await this.refreshRecent();
+      await this.refreshRecent();
     }
   }
 

@@ -351,9 +351,11 @@ describe("assistant tools", () => {
     expect(textOf(r)).toContain("already exists");
     r = await call("save_as", { path: "/nowhere/X.sundayloop" });
     expect(textOf(r)).toContain("doesn't exist");
-    r = await call("save_as", { path: "/work/Other.sundayloop", name: "Christmas", open: false });
+    r = await call("save_as", { path: "/work/Other.sundayloop", open: false });
     expect(textOf(r)).toContain("The original is still open");
-    expect(host.files.get("/work/Other.sundayloop")!.project.name).toBe("Christmas");
+    expect(host.files.get("/work/Other.sundayloop")!.project.name).toBe("Other");
+    r = await call("save_as", { path: "/work/Other.json" });
+    expect(textOf(r)).toContain("should end .sundayloop: projects are .sundayloop files");
     expect(host.filePath()).toBe("/work/Copy.sundayloop");
   });
 
@@ -570,6 +572,9 @@ describe("palettes, presets and randomise", () => {
     expect(textOf(r)).toContain("already exists; open it with open_project");
     r = await call("create_project", { path: "/work/A.txt" });
     expect(textOf(r)).toContain("should end .sundayloop");
+    r = await call("create_project", { path: "/work/A.json" });
+    expect(textOf(r)).toContain("should end .sundayloop: projects are .sundayloop files");
+    expect(textOf(await call("open_project", { path: "/work/A.json" }))).toContain("A.json isn't a SundayLoops project: projects are .sundayloop files");
 
     expect((await call("save_preset", { name: "Soft lights", layer: "Bokeh" })).isError).toBe(false);
     expect(textOf(await call("save_preset", { name: "Soft lights", layer: "Bokeh" }))).toContain("replace");

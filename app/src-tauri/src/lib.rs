@@ -124,7 +124,7 @@ fn in_folder<R: tauri::Runtime>(d: tauri_plugin_dialog::FileDialogBuilder<R>, di
 #[tauri::command]
 async fn pick_project(window: tauri::Window, scope: tauri::State<'_, Scope>, directory: Option<String>) -> Result<Option<String>, ()> {
     let path = in_folder(window.dialog().file().set_parent(&window), directory)
-        .add_filter("SundayLoops project", &["sundayloop", "json"]).blocking_pick_file();
+        .add_filter("SundayLoops project", &["sundayloop"]).blocking_pick_file();
     Ok(picked(&scope, path, None))
 }
 

@@ -30,8 +30,8 @@ use tauri_plugin_updater::UpdaterExt;
 
 use crate::scope::Scope;
 
-/// Files the page can take: projects, project JSON and images.
-pub const KINDS: &[&str] = &["sundayloop", "json", "png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"];
+/// Files the page can take: projects and images.
+pub const KINDS: &[&str] = &["sundayloop", "png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"];
 
 /// The paths that are files of a kind the page takes, allowed into the scope.
 pub fn allow_files(scope: &Scope, paths: &[PathBuf]) -> Vec<String> {
