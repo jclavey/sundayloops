@@ -26,7 +26,7 @@ import { projectFrom, type Preset } from "../core/presets";
 import { projectImages, starterProject, startingProject, type Project } from "../core/project";
 import type { Editor } from "../editor/editor.svelte";
 import { copyImagesProblem, imageProblem, openProblem, passing, saveProblem, type Problem } from "../editor/errors";
-import { thumbnailPNG } from "../render/thumbnails";
+import { fileThumbnailSize, thumbnailPNG } from "../render/thumbnails";
 import { folderAssets } from "./assets";
 import { importImage } from "./importImage";
 import { appCopyIO, copySprite, type LibrarySprite } from "./spriteLibrary";
@@ -156,7 +156,7 @@ export class Document {
     const used = projectImages(project);
     this.saving = this.saving.then(async () => {
       let thumbnail: number[] | null = null;
-      try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(project, assets)).arrayBuffer())]; } catch { /* saved without one */ }
+      try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(project, assets, fileThumbnailSize)).arrayBuffer())]; } catch { /* saved without one */ }
       await invoke<void>("save_project", { path: to, json, assetsFrom, used, thumbnail });
       this.error = null;
       this.retries = 0;

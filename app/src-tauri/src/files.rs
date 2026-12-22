@@ -3,7 +3,7 @@
 //     Name.sundayloop      one file: a zip, entries stored, in this order
 //       project.json
 //       assets/<name>      imported images, referred to by file name
-//       thumbnail.png      320 × 180, the design at phase 0 (for the start screen and the preset gallery)
+//       thumbnail.png      640 × 360 (320 × 180 up to 0.1.1), the design at phase 0 (for the start screen, the preset gallery and Quick Look)
 //
 // While a project is open its images are unpacked into a working folder in
 // the cache (Open/<name>-<hash of path>/assets), where the renderer reads

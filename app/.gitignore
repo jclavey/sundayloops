@@ -38,3 +38,6 @@ checks/scenes/blend-*/
 checks/scenes/grade-*/
 # The reference corpus: recorded by scripts/record-references.sh on the Mac (src/checks/record.ts).
 checks/references/
+
+# The Quick Look extension (scripts/build-quicklook.sh)
+quicklook/build/

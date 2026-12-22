@@ -22,7 +22,7 @@ import { forgetThumbs } from "../editor/thumbs";
 import { summary } from "../export/verify";
 import { folderAssets, type AssetSource } from "../files/assets";
 import { keptRenderer, type Renderer } from "../render/renderer";
-import { thumbnailPNG, toBytes } from "../render/thumbnails";
+import { fileThumbnailSize, thumbnailPNG, toBytes } from "../render/thumbnails";
 import { changedMeanwhile, ToolError } from "./describe";
 import { librarySprites } from "../files/spriteLibrary";
 import { AssistantServer } from "./server";
@@ -137,7 +137,7 @@ function appHost(app: AppState): Host {
       }));
       const pictureAssets = assetsFrom && assetsFrom !== doc().path && assetsFrom !== doc().untitled ? await assetsOf(assetsFrom) : assets();
       let thumbnail: number[] | null = null;
-      try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(p, pictureAssets)).arrayBuffer())]; } catch { /* saved without one */ }
+      try { thumbnail = [...new Uint8Array(await (await thumbnailPNG(p, pictureAssets, fileThumbnailSize)).arrayBuffer())]; } catch { /* saved without one */ }
       await invoke("save_project", { path, json, assetsFrom, used, thumbnail, onlyUsed: onlyUsed ?? false });
     },
 

@@ -11,6 +11,9 @@ import type { AssetSource } from "../files/assets";
 import { keptRenderer, type Renderer } from "./renderer";
 
 export const thumbnailSize = { width: 320, height: 180 };
+/** The picture saved in a project file: larger, since Finder and Explorer
+ *  (through the Quick Look extension, `quicklook/`) show it at up to 512 px. */
+export const fileThumbnailSize = { width: 640, height: 360 };
 
 const renderer = keptRenderer("rgba32float");
 let queue: Promise<unknown> = Promise.resolve();
