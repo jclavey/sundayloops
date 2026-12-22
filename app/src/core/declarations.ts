@@ -14,10 +14,14 @@ export type Value = number | string | string[] | boolean;
 export type ParamKind =
   | { kind: "number"; min: number; max: number; format: string }
   | { kind: "signedSpeed"; min: number; max: number; format: string; directions: [string, string] }
-  | { kind: "choice"; choices: { id: string; label: string; since?: number }[] }
+  | { kind: "choice"; choices: Choice[] }
   | { kind: "colors"; min: number; max: number }
   | { kind: "toggle" }
   | { kind: "image" };
+
+/** A choice's value. `motion` (with `motionNote`) makes the layer move that way while it's chosen, in place
+ *  of the type's own (Sprites' Movement: Drift); every motion of a type uses the same speed setting. */
+export interface Choice { id: string; label: string; since?: number; motion?: MotionSpec; motionNote?: string }
 
 export type PalettePick =
   | { pick: "all" }
@@ -30,7 +34,11 @@ export interface ParamSpec {
   id: string;
   label: string;
   type: ParamKind;
+  /** What a file without the setting means (and a new layer starts with, unless `start` says otherwise). */
   default: Value;
+  /** The value a layer added in the app (or by the assistant) starts with, where it differs from `default`:
+   *  Sprites' Movement is Drift for new layers, while files without it stay Travel, as they were made. */
+  start?: Value;
   group: string;
   visibleWhen?: { param: string; values: string[] };
   palette?: PalettePick;

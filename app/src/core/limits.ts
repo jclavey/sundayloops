@@ -10,7 +10,7 @@
 // Every problem says what's wrong and what's allowed, so whoever asked can
 // correct the request. The messages are Swift's, word for word.
 
-import { number, scaledMotion } from "./content";
+import { layerMotion, number, scaledMotion } from "./content";
 import data from "./data/declarations.json";
 import { canBeBackground, canBeOverlay, layerTypes, param, type LayerType, type ParamSpec, type Value } from "./declarations";
 import { cformat, swiftDouble } from "./format";
@@ -159,7 +159,7 @@ function speedProblems(p: Project): LimitProblem[] {
   const plan = loopPlan(p);
   const out: LimitProblem[] = [];
   p.layers.forEach((layer, i) => {
-    const m = layer.content.type.motion;
+    const m = layerMotion(layer.content);
     if (m.style !== "continuous") return;
     const spec = param(layer.content.type, m.speed);
     const ratio = plan.speedRatios[layer.id];

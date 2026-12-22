@@ -178,6 +178,23 @@ describe("assistant tools", () => {
     expect([speed.min, speed.max]).toEqual([0.02, 0.5]);
   });
 
+  test("sprites: add_layer starts them drifting, and list_layer_types says what Movement does", async () => {
+    const { call, project } = await makeTools();
+    expect((await call("add_layer", { type: "sprites" })).isError).toBe(false);
+    expect(project().layers[1].content.params.movement).toBe("drift");
+    expect((await call("add_layer", { type: "sprites", settings: { movement: "travel" } })).isError).toBe(false);
+    expect(project().layers[2].content.params.movement).toBe("travel");
+
+    const [info] = jsonOf(await call("list_layer_types", { types: ["sprites"] }));
+    const movement = info.settings.find((s: { id: string }) => s.id === "movement");
+    expect([movement.default, movement.newLayers]).toEqual(["travel", "drift"]);
+    expect(movement.choices[0]).toMatchObject({ id: "drift", motion: { style: "lifetimes", speedSetting: "speed" } });
+    expect(movement.choices[0].motion.note).toContain("slow sprites");
+    expect(info.motion.style).toBe("continuous");
+    expect(info.motion.dependsOn).toContain("movement");
+    expect(info.summary).toContain("Drift");
+  });
+
   test("no project open: the start screen", async () => {
     const t = new AssistantTools(new FakeHost());
     const r = await t.call("get_project", {});

@@ -4,7 +4,7 @@
 
 import { parseHex, toHex } from "../core/color";
 import { colors, imageNeeded, isLinked, isVisible } from "../core/content";
-import { categories, type LayerType, type ParamSpec, type PalettePick, type Value } from "../core/declarations";
+import { categories, type LayerType, type MotionSpec, type ParamSpec, type PalettePick, type Value } from "../core/declarations";
 import { cformat } from "../core/format";
 import { describeProblem, expected, gradeSettings, problems, settingProblem } from "../core/limits";
 import { estimatedBytes, resolutionLabel, type Grade, type Project } from "../core/project";
@@ -66,13 +66,24 @@ function paramInfo(spec: ParamSpec): Json {
       Object.assign(o, { type: "speed", min: t.min, max: t.max,
         note: `0 is still; otherwise from min to max, positive ${t.directions[0].toLowerCase()}, negative ${t.directions[1].toLowerCase()}` });
       break;
-    case "choice": Object.assign(o, { type: "choice", choices: t.choices.map((c) => ({ id: c.id, label: c.label })) }); break;
+    case "choice":
+      Object.assign(o, { type: "choice", choices: t.choices.map((c) => {
+        const x: Record<string, Json> = { id: c.id, label: c.label };
+        if (c.motion) x.motion = motionJSON(c.motion, c.motionNote);
+        return x;
+      }) });
+      break;
     case "colors":
       Object.assign(o, { type: "colours", minColours: t.min, maxColours: t.max,
         note: `hex colours, or "palette" to follow the project palette (taking ${pickText(spec.palette)})` });
       break;
     case "toggle": o.type = "toggle"; break;
     case "image": Object.assign(o, { type: "image", note: "a file name in the project's assets, from import_image; empty for none" }); break;
+  }
+  if (spec.start !== undefined) {
+    o.newLayers = spec.start as Json;
+    const n = `add_layer starts it at ${JSON.stringify(spec.start)}; a layer saved without it is ${JSON.stringify(spec.default)}`;
+    o.note = typeof o.note === "string" ? `${o.note}. ${n}` : n;
   }
   const u = unit(spec);
   if (u) o.unit = u;
@@ -83,7 +94,13 @@ function paramInfo(spec: ParamSpec): Json {
 const roleText = { background: "background", overlay: "overlay", either: "background or overlay" } as const;
 
 function motionInfo(t: LayerType): Json {
-  const m = t.motion;
+  const o = motionJSON(t.motion, t.motionNote) as Record<string, Json>;
+  const by = t.params.find((p) => p.type.kind === "choice" && p.type.choices.some((c) => c.motion));
+  if (by) o.dependsOn = `the ${by.id} setting: this is its motion at ${JSON.stringify(by.default)}; its other choices list theirs`;
+  return o;
+}
+
+function motionJSON(m: MotionSpec, note: string | undefined): Json {
   const o: Record<string, Json> = {};
   switch (m.style) {
     case "none": o.style = "still"; break;
@@ -100,7 +117,7 @@ function motionInfo(t: LayerType): Json {
       Object.assign(o, { style: "lifetimes", speedSetting: m.speed, howItLoops: "particles live a whole number of lifetimes per loop; fits any loop length at any speed" });
       break;
   }
-  if (t.motionNote) o.note = t.motionNote;
+  if (note) o.note = note;
   return o;
 }
 

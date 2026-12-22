@@ -4,7 +4,7 @@
 // can be tested against Swift without a GPU.
 
 import { oklab, parseHex, pickColors, srgbToLinear } from "./color";
-import { choice, image, imageNeeded, isVisible, number, signedCycles, toggle, colors as contentColors } from "./content";
+import { choice, image, imageNeeded, isVisible, layerMotion, number, signedCycles, toggle, colors as contentColors } from "./content";
 import { blendIndex } from "./declarations";
 import { renderContent, type Grade, type Project } from "./project";
 import type { LoopPlan } from "./solver";
@@ -90,9 +90,8 @@ export function buildScene(p: Project, plan: LoopPlan): Scene {
       }
     }
     values.loopCycles = signedCycles(c, plan.cycles[layer.id] ?? 0);
-    if (c.type.motion.style === "wander") {
-      values.wanderRadius = (number(c, c.type.motion.speed) * plan.duration) / (2 * Math.PI);
-    }
+    const m = layerMotion(c);
+    if (m.style === "wander") values.wanderRadius = (number(c, m.speed) * plan.duration) / (2 * Math.PI);
     return {
       type: c.type.id, shader: c.type.shader, name: layer.name, opacity: Math.min(Math.max(layer.opacity, 0), 1),
       blendMode: blendIndex(layer.blendMode), seed: layer.seed, isBackground: index === 0 ? 1 : 0, values,

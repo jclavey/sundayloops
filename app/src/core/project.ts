@@ -2,7 +2,7 @@
 // Grade.swift, LayerStack.swift). Plain immutable data: edits return a new
 // project, so undo can keep snapshots.
 
-import { link, linkedContent, makeContent, resolved, scaledMotion, images as contentImages, type LayerContent } from "./content";
+import { link, linkedContent, makeContent, newContent, resolved, scaledMotion, images as contentImages, type LayerContent } from "./content";
 import { findType, standardPalette, type BlendMode, type LayerType } from "./declarations";
 
 /** The newest project file version this app reads. It writes the lowest version
@@ -85,12 +85,13 @@ export interface Project {
 
 export const newId = () => crypto.randomUUID().toUpperCase();
 
-/** A new layer of `type` with the type's default opacity and blend mode. */
+/** A new layer of `type` with the type's default opacity and blend mode, and its settings' starting values
+ *  (`startingValues`: new Sprites drift). Files are read with `decodeContent`, never this. */
 export function newLayer(type: LayerType, opts: { name?: string; seed?: number; followingPalette?: boolean } = {}): Layer {
   return {
     id: newId(), name: opts.name ?? type.name, isVisible: true, opacity: type.defaultOpacity,
     blendMode: type.defaultBlend, seed: opts.seed ?? 1, isLocked: false,
-    content: opts.followingPalette ? linkedContent(type) : makeContent(type),
+    content: opts.followingPalette ? linkedContent(type) : newContent(type),
   };
 }
 

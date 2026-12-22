@@ -57,9 +57,10 @@ const swiftTypeCount = 18;
 const swiftPresetCount = 15;
 const since = layerTypes.slice(swiftTypeCount).map((t) => t.id);
 const withoutNewTypes = (m: string) => since.reduce((s, id) => s.replace(`, ${id}`, ""), m);
-/** Likewise the settings added to Swift's types since (Flip, version 6), in a list of a type's settings. */
-const newSettings = layerTypes.slice(0, swiftTypeCount).flatMap((t) => t.params.filter((p) => p.since !== undefined).map((p) => p.id));
-const withoutNewSettings = (m: string) => newSettings.reduce((s, id) => s.replace(`, ${id},`, ","), m);
+/** Likewise the settings added to Swift's types since (Flip, Movement; version 6), in a list of a type's settings:
+ *  by type, as an id can be new to one type and old in another (Sprites' movement, Picture's). */
+const newSettings = new Map(layerTypes.slice(0, swiftTypeCount).map((t) => [t.id, t.params.filter((p) => p.since !== undefined).map((p) => p.id)]));
+const withoutNewSettings = (typeId: string, m: string) => (newSettings.get(typeId) ?? []).reduce((s, id) => s.replace(`, ${id},`, ","), m);
 const plain = (ps: LimitProblem[]) => ps.map((p) => ({ ...p, message: withoutNewTypes(p.message) }));
 
 /** Projects equal, numbers to within 1e-12 relative (libm's exp and cbrt may differ from V8's in the last place). */
@@ -118,7 +119,7 @@ describe("limits", () => {
     const wrong: string[] = [];
     for (const c of checks.settings as { type: string; setting: string; value: Value; problem: string | null }[]) {
       const found = problem(findType(c.type)!, c.setting, c.value);
-      const got = found === undefined ? null : withoutNewSettings(found);
+      const got = found === undefined ? null : withoutNewSettings(c.type, found);
       if (got !== c.problem) wrong.push(`${c.type}.${c.setting} = ${JSON.stringify(c.value)}: ${got} vs ${c.problem}`);
     }
     expect(wrong).toEqual([]);

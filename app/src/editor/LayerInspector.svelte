@@ -6,7 +6,7 @@
   // loop style ("Motion: wander") are headed just "Motion": the style is for the
   // assistant and the checks; the caption says what it means here. Settings
   // declared `advanced` go under the section's "More…", closed each time.
-  import { isVisible } from "../core/content";
+  import { isVisible, layerMotion, motionNote, speedParam } from "../core/content";
   import { Popover } from "bits-ui";
   import { blendModes, groups, type BlendMode } from "../core/declarations";
   import type { Layer } from "../core/project";
@@ -27,7 +27,10 @@
   const isBackground = $derived(editor.project.layers[0]?.id === layer.id);
   const locked = $derived(layer.isLocked);
   const type = $derived(layer.content.type);
-  const speedId = $derived(type.motion.style === "none" ? undefined : type.motion.speed);
+  const speedId = $derived(speedParam(type));
+  /** How it moves as set: Sprites drift or travel by their Movement. */
+  const layerMove = $derived(layerMotion(layer.content));
+  const note = $derived(motionNote(layer.content));
   const still = $derived(speedId !== undefined && layer.content.params[speedId] === 0);
 
   const blendHint = $derived(blendModes.find((b) => b.id === layer.blendMode)?.hint ?? "");
@@ -37,10 +40,10 @@
   const sections = $derived([...groups(type).filter(isMotion), ...groups(type).filter((g) => !isMotion(g))]);
   /** What the motion does, in the Motion heading's ⓘ (it was a caption, too long over the settings). */
   const motionInfo = $derived.by(() => {
-    if (!speedId || still) return type.motionNote || undefined;
-    if (type.motion.style !== "continuous") return type.motionNote || undefined;
+    const m = layerMove;
+    if (!speedId || still || m.style !== "continuous") return note || undefined;
     const n = editor.plan.cycles[layer.id] ?? 0, pc = speedChange(editor.plan, layer.id) * 100;
-    return `${n} ${n === 1 ? type.motion.noun : `${type.motion.noun}s`} per loop (speed ${pc >= 0 ? "+" : ""}${pc.toFixed(1)}% to fit). ${type.motionNote ?? ""}`.trim();
+    return `${n} ${n === 1 ? m.noun : `${m.noun}s`} per loop (speed ${pc >= 0 ? "+" : ""}${pc.toFixed(1)}% to fit). ${note ?? ""}`.trim();
   });
   /** Whether a setting's label would repeat its section's heading ("Arrangement" under Arrangement, "Colour" under Colours; critique F15):
    *  colours or an image alone in its section, or a choice leading it. */

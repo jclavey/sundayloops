@@ -4,7 +4,7 @@
 
 import { normaliseHex, pickColors } from "./color";
 import { NewerFileError } from "./errors";
-import { findType, param, type LayerType, type ParamSpec, type Value } from "./declarations";
+import { findType, param, type LayerType, type MotionSpec, type ParamSpec, type Value } from "./declarations";
 
 export interface LayerContent {
   readonly type: LayerType;
@@ -13,6 +13,12 @@ export interface LayerContent {
 
 export function defaults(type: LayerType): Record<string, Value> {
   return Object.fromEntries(type.params.map((p) => [p.id, p.default]));
+}
+
+/** The settings a layer added in the app or by the assistant starts with: the defaults, but a setting's `start`
+ *  where it has one (new Sprites drift). Never for a file: a setting missing there means its default. */
+export function startingValues(type: LayerType): Record<string, Value> {
+  return Object.fromEntries(type.params.map((p) => [p.id, p.start ?? p.default]));
 }
 
 const isColorList = (v: Value): v is string[] => Array.isArray(v);
@@ -71,9 +77,12 @@ export function makeContent(type: LayerType, settings: Record<string, Value> = {
   return { type, params };
 }
 
-/** A layer of `type` with its defaults and its colours following the palette. */
+/** A new layer of `type` with its starting values (see `startingValues`). */
+export const newContent = (type: LayerType): LayerContent => ({ type, params: startingValues(type) });
+
+/** A new layer of `type` with its starting values and its colours following the palette. */
 export function linkedContent(type: LayerType): LayerContent {
-  const params = defaults(type);
+  const params = startingValues(type);
   for (const p of type.params) if (p.type.kind === "colors") params[p.id] = "palette";
   return { type, params };
 }
@@ -140,8 +149,36 @@ export function isVisible(c: LayerContent, spec: ParamSpec): boolean {
 
 export type LayerMotion = { kind: "still" } | { kind: "cyclic"; period: number } | { kind: "wander" } | { kind: "lifetimes" };
 
+/** The chosen value of each choice setting that sets the motion (Sprites' Movement), if any. */
+function motionChoice(c: LayerContent) {
+  for (const spec of c.type.params) {
+    if (spec.type.kind !== "choice") continue;
+    const chosen = spec.type.choices.find((x) => x.id === choice(c, spec.id));
+    if (chosen?.motion) return chosen;
+  }
+  return undefined;
+}
+
+/** How a layer moves and loops, given its settings: the type's motion, or a chosen value's (Sprites on Drift
+ *  have lifetimes, on Travel the type's continuous motion). Everything that asks how a layer loops asks this. */
+export function layerMotion(c: LayerContent): MotionSpec {
+  return motionChoice(c)?.motion ?? c.type.motion;
+}
+
+/** What the layer's motion does, in a sentence or two, for the inspector and the assistant. */
+export function motionNote(c: LayerContent): string {
+  return motionChoice(c)?.motionNote ?? c.type.motionNote;
+}
+
+/** Every motion a type can have: its own, then any its choices give. */
+export function typeMotions(t: LayerType): MotionSpec[] {
+  const out = [t.motion];
+  for (const spec of t.params) if (spec.type.kind === "choice") for (const x of spec.type.choices) if (x.motion) out.push(x.motion);
+  return out;
+}
+
 export function motion(c: LayerContent): LayerMotion {
-  const m = c.type.motion;
+  const m = layerMotion(c);
   switch (m.style) {
     case "none": return { kind: "still" };
     case "continuous": { const v = number(c, m.speed); return v === 0 ? { kind: "still" } : { kind: "cyclic", period: m.perCycle / Math.abs(v) }; }
@@ -150,6 +187,7 @@ export function motion(c: LayerContent): LayerMotion {
   }
 }
 
+/** The speed setting. Every motion a type can have uses the same one (a test checks), so the type decides it. */
 export function speedParam(t: LayerType): string | undefined {
   return t.motion.style === "none" ? undefined : t.motion.speed;
 }
@@ -165,15 +203,17 @@ export function scaledMotion(c: LayerContent, intensity: number): LayerContent {
 
 /** Whole cycles per loop as the shader uses them: signed like the speed. */
 export function signedCycles(c: LayerContent, cycles: number): number {
-  if (c.type.motion.style !== "continuous") return 0;
-  const v = number(c, c.type.motion.speed);
+  const m = layerMotion(c);
+  if (m.style !== "continuous") return 0;
+  const v = number(c, m.speed);
   return v === 0 ? 0 : v > 0 ? cycles : -cycles;
 }
 
 /** The same layer as another type, keeping settings both have with the same
- *  id and shape, within the new type's limits (changing the background's type). */
+ *  id and shape, within the new type's limits (changing the background's type).
+ *  The rest start as a new layer's would. */
 export function converted(c: LayerContent, to: LayerType): LayerContent {
-  const params = defaults(to);
+  const params = startingValues(to);
   // The same kind exactly (same range or choices), or the same shape: numbers, speeds or colours.
   const sameShape = (a: ParamSpec, b: ParamSpec) => a.type.kind === b.type.kind && ["number", "signedSpeed", "colors"].includes(a.type.kind);
   for (const spec of to.params) {

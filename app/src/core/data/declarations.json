@@ -2064,7 +2064,7 @@
         "speed" : "speed",
         "style" : "continuous"
       },
-      "motionNote" : "Sprites travel and wrap round, each fading in and out over its lifetime, so the travel doesn't visibly repeat.",
+      "motionNote" : "Suits fast or crowded sprites. Slow ones can make the loop long: choose Drift for those.",
       "name" : "Sprites",
       "params" : [
         {
@@ -2254,9 +2254,36 @@
           }
         },
         {
+          "default" : "travel",
+          "group" : "Motion",
+          "id" : "movement",
+          "label" : "Movement",
+          "randomise" : false,
+          "since" : 6,
+          "start" : "drift",
+          "type" : {
+            "choices" : [
+              {
+                "id" : "drift",
+                "label" : "Drift",
+                "motion" : {
+                  "speed" : "speed",
+                  "style" : "lifetimes"
+                },
+                "motionNote" : "Suits slow sprites, and keeps the loop short."
+              },
+              {
+                "id" : "travel",
+                "label" : "Travel"
+              }
+            ],
+            "kind" : "choice"
+          }
+        },
+        {
           "advanced" : true,
           "default" : 10,
-          "group" : "Motion: continuous",
+          "group" : "Motion",
           "id" : "lifetime",
           "label" : "Lifetime",
           "type" : {
@@ -2268,7 +2295,7 @@
         },
         {
           "default" : 0.050000000000000003,
-          "group" : "Motion: continuous",
+          "group" : "Motion",
           "id" : "speed",
           "label" : "Speed",
           "type" : {
@@ -2281,7 +2308,7 @@
       ],
       "role" : "overlay",
       "shader" : "layer_sprites",
-      "summary" : "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin. Tinted multiplies the image by the colours, so a shape to be coloured must be white (or light) on transparent: black art, such as a black silhouette or SVG, stays black and barely shows on a dark design, and not at all on screen, add or lighten."
+      "summary" : "Particles drawn from an image (a star, a holly sprig, gold foil), keeping its own colours or tinted, on depth planes; they fall or drift, or float in place, fading in and out, and can turn and slowly spin. Movement: Drift (what new layers start with) has each sprite drift a short way while it fades in and out, then appear somewhere new, so it fits any loop length and never lengthens the loop; Travel moves the whole field across the frame together and wraps it round, which suits fast or crowded sprites, but the loop has to fit the journey, so slow Travel sprites can force a long loop or a speed change. Tinted multiplies the image by the colours, so a shape to be coloured must be white (or light) on transparent: black art, such as a black silhouette or SVG, stays black and barely shows on a dark design, and not at all on screen, add or lighten."
     },
     {
       "caption" : "A lens flare or a warm light leak",

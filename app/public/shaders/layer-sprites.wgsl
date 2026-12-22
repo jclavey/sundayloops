@@ -1,7 +1,7 @@
 //#include "layer.wgsl"
 //#include "particles.wgsl"
 
-// Settings: LoopCore/LayerTypes/Sprites.swift
+// Settings: declarations.json (sprites); first ported from LoopCore/LayerTypes/Sprites.swift
 struct SpritesParams {
     coloring: u32,             // 0 own colours, 1 tinted
     colors: array<vec4f, 4>,   // Oklab
@@ -18,7 +18,9 @@ struct SpritesParams {
     sway: f32,
     twinkle: f32,              // shimmer
     lifetime: f32,             // seconds
-    loopCycles: f32,           // whole frame heights per loop, signed
+    movement: u32,             // 0 drift (lifetimes: each drifts through its own spot), 1 travel (the field slides)
+    speed: f32,                // frame heights per second; drift only (travel moves by loopCycles)
+    loopCycles: f32,           // whole frame heights per loop, signed; 0 on drift
 }
 @group(0) @binding(3) var<uniform> m: SpritesParams;
 // Images are named after their setting; the renderer loads and mipmaps them,
@@ -73,11 +75,15 @@ fn layer_sprites(@builtin(global_invocation_id) id: vec3u) {
     f.depth = m.depth;
     f.planes = 3u;
     f.angle = m.angle;
-    f.loopCycles = m.loopCycles;
-    f.cycle = 1.0;
+    // Travel: the whole field slides a whole number of frame heights per loop.
+    // Drift: each sprite drifts a short way over its life, fades, and comes
+    // back somewhere new, as dust and bokeh do, so any loop length fits.
+    let drift = m.movement == 0u;
+    f.loopCycles = select(m.loopCycles, 0.0, drift);
+    f.cycle = select(1.0, 0.0, drift);
     f.life = max(m.lifetime, 0.1);
     f.fade = 0.2;
-    f.drift = 0.0;
+    f.drift = select(0.0, m.speed, drift);
     f.sway = m.sway;
     f.swayRate = 0.15;
     f.twinkle = m.twinkle;

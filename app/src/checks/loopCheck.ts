@@ -19,7 +19,8 @@
 //   figures at 192×108 are kept as they were (Swift's answers compare them).
 
 import { cformat } from "../core/format";
-import { motion } from "../core/content";
+import { layerMotion, motion } from "../core/content";
+import type { MotionSpec } from "../core/declarations";
 import { renderContent, type Project } from "../core/project";
 import type { LoopPlan } from "../core/solver";
 import type { AssetSource } from "../files/assets";
@@ -70,7 +71,8 @@ export const continuityPasses = (r: LoopResult) =>
 
 /** A visible layer with flicker motion that moves (as it renders). */
 export const flickers = (p: Project) => p.layers.some((l) => l.isVisible && l.opacity > 0
-  && l.content.type.motion.style === "continuous" && l.content.type.motion.flicker === true && motion(renderContent(p, l)).kind !== "still");
+  && isFlicker(layerMotion(l.content)) && motion(renderContent(p, l)).kind !== "still");
+const isFlicker = (m: MotionSpec) => m.style === "continuous" && m.flicker === true;
 export const loopCheckPasses = (r: LoopResult) => loopPasses(r) && continuityPasses(r);
 
 export function describeLoop(r: LoopResult): string {

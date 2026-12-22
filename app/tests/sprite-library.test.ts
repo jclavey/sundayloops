@@ -122,13 +122,14 @@ describe("copying a sprite into the project", () => {
 });
 
 describe("Flip", () => {
-  const withFlip = (typeId: string, settings: Record<string, boolean>): Project => {
+  const withFlip = (typeId: string, settings: Record<string, boolean | string>): Project => {
     const l = newLayer(findType(typeId)!);
     return newProject("Flip", [newLayer(findType("gradient")!), { ...l, content: { ...l.content, params: { ...l.content.params, ...settings } } }]);
   };
 
   test.each(["picture", "sprites"])("%s: off by default and not written then, so older files save as they were", (typeId) => {
-    const p = withFlip(typeId, {});
+    // As an older file has it: new Sprites drift, which is itself version 6 (see the Movement tests).
+    const p = withFlip(typeId, typeId === "sprites" ? { movement: "travel" } : {});
     expect(p.layers[1].content.params.flipHorizontal).toBe(false);
     expect(p.layers[1].content.params.flipVertical).toBe(false);
     const json = encodeProject(p);

@@ -139,6 +139,15 @@ export const comboScenes: [string, string, Record<string, Value>, number][] = [
   ["facets-triangles-shift", "facets", { pattern: "triangles", movement: "shift", leading: 0.006, angle: 15 }, 4],
   ["facets-shards-light", "facets", { pattern: "shards", angle: 30, size: 0.08, lightSize: 1.2 }, 6],
   ["halftone-ripple-off-centre", "halftone", { pattern: "ripple", x: 0.2, y: 0.3, spacing: 0.015, angle: 0, contrast: 1 }, 3],
+  // Sprites on Drift (22 December 2026), beyond type-sprites-movement-drift: the top speed and still, with spin and
+  // sway, spread over all five timings by their names (fastest-spin 20 s, short-lives and still 60 s, spin-sway 17.3 s,
+  // tinted-twinkle 10 s, slow-crowded 12.5 s).
+  ["sprites-drift-fastest-spin", "sprites", { movement: "drift", speed: 0.3, lifetime: 30, spin: 6, sway: 0.08 }, 3],
+  ["sprites-drift-short-lives", "sprites", { movement: "drift", speed: 0.3, lifetime: 3, spin: 10, turn: 1 }, 5],
+  ["sprites-drift-still", "sprites", { movement: "drift", speed: 0, spin: 2, sway: 0.04 }, 7],
+  ["sprites-drift-spin-sway", "sprites", { movement: "drift", speed: 0, spin: 10, sway: 0.08, lifetime: 30 }, 9],
+  ["sprites-drift-tinted-twinkle", "sprites", { movement: "drift", speed: 0.3, coloring: "tint", twinkle: 0.6, angle: 90 }, 11],
+  ["sprites-drift-slow-crowded", "sprites", { movement: "drift", speed: 0.01, density: 200, size: 0.015, lifetime: 20 }, 13],
 ];
 
 /** Bloom, from milestone 5 on (FutureEffects.md): over the sample with neon outlines on top; the first is without bloom, to compare. */
