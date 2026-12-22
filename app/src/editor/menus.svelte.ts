@@ -98,8 +98,9 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
   const figures = await item("Preview Figures…", () => (app.showStats = true));
   const debug = await Submenu.new({ text: "Debug", items: [frameRate, figures] });
   const help = await Submenu.new({ text: "Help", items: [
-    // The guides are on the website (sundayloops.app/guides), not in the app.
-    await item("SundayLoops Guides", () => void invoke("open_guides").catch((e) => (app.error = unrecognised("Opening the guides", e)))),
+    // Pages on the website, in the browser: the guides aren't in the app.
+    await item("SundayLoops Guides", () => website("guides", "the guides")),
+    await item("Support SundayLoops", () => website("donate", "the donations page")),
     await sep(),
     await item("Connect to Claude…", () => (app.showConnect = true)),
     await item("Check for Updates…", () => void app.updates.check(false)),
@@ -108,6 +109,10 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     ...(isWindows ? [await graphicsMenu()] : []),
     debug,
   ] });
+
+  function website(page: "guides" | "donate", name: string) {
+    void invoke("open_website", { page }).catch((e) => (app.error = unrecognised(`Opening ${name}`, e)));
+  }
 
   /** Help › Graphics: the GPU setting (shipping.rs), from the next launch. */
   async function graphicsMenu() {
