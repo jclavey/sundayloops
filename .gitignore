@@ -10,3 +10,6 @@ retired/
 # root, where Claude Code reads it)
 notes/
 CLAUDE.local.md
+
+# The sundayloops-effect skill's optional third-party references (fetch-techniques.sh)
+.claude/skills/sundayloops-effect/techniques/

@@ -1,5 +1,5 @@
 // A layer's positions: settings x and y (0 to 1 from the left, 0 to 1 up from
-// the bottom of the frame), and Glow's end, x2 and y2 (CLAUDE.md, "Positions").
+// the bottom of the frame), and Glow's end, x2 and y2 (the sundayloops-effect skill, "Positions").
 // The preview drags them (PositionOverlay.svelte).
 
 import { isVisible } from "../core/content";

@@ -1,8 +1,9 @@
 // Layer type declarations, read from `data/declarations.json`: the source of
 // every layer type's settings, motion, shader name and defaults, and of the
 // blend modes, categories, grade settings and limits. Edit the JSON to add or
-// change a type (see CLAUDE.md). It was first written from the Swift app's
-// declarations, retired in milestone S phase 7.
+// change a type (see the sundayloops-effect skill in .claude/skills/). It was
+// first written from the Swift app's declarations, retired in milestone S
+// phase 7.
 
 import data from "./data/declarations.json";
 
