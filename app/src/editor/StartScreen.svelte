@@ -10,10 +10,13 @@
   import type { AppState } from "./app.svelte";
   import PresetGrid from "./PresetGrid.svelte";
   import { projectFileThumb } from "./thumbs";
+  import { isIPad } from "../shell/platform";
 
   let { app }: { app: AppState } = $props();
   const doc = $derived(app.doc!);
   $effect(() => { void doc.refreshRecent(); });
+  // The iPad lists its projects folder (all of it, newest first), where every project lives.
+  const ipad = isIPad();
 </script>
 
 <div class="start">
@@ -31,12 +34,12 @@
         <PresetGrid {app} />
       </div>
     {:else}
-      <h3>Recent</h3>
+      <h3>{ipad ? "Projects" : "Recent"}</h3>
       <div class="list">
         {#each doc.recent as path (path)}
           <button class="row" title={path} onclick={() => void doc.open(path)}>
             <span class="pic"><Thumb src={projectFileThumb(path)} alt={baseName(path)} /></span>
-            <span class="text"><span class="title">{stem(path)}</span><span class="caption">{folderName(path)}</span></span>
+            <span class="text"><span class="title">{stem(path)}</span>{#if !ipad}<span class="caption">{folderName(path)}</span>{/if}</span>
           </button>
         {/each}
       </div>

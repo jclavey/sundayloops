@@ -114,6 +114,9 @@
           const doc = new Document(editor, app.palettes!);
           doc.checkForUpdates = () => void app.updates.check(false);
           doc.holdPreview = (reason) => app.preview?.hold(reason) ?? (() => {});
+          doc.askName = (title, detail, value) => new Promise((resolve) => {
+            app.prompt = { title, detail, value, done: (name) => resolve(name), cancelled: () => resolve(null) };
+          });
           app.doc = doc;
           // The iPad has no menu bar (Tauri's menus don't exist on iOS).
           if (!isIPad()) await installMenus(app, { importImage: () => void useImage() });

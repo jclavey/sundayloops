@@ -42,7 +42,7 @@ export class AppState {
   /** Why AI assistant control is off, if it is (another copy of the app is listening). */
   assistantError = $state("");
   /** A name to ask for (Save Palette…, Save as Preset…), shown by NamePrompt. */
-  prompt = $state<{ title: string; detail: string; value: string; done: (name: string) => void } | null>(null);
+  prompt = $state<{ title: string; detail: string; value: string; done: (name: string) => void; cancelled?: () => void } | null>(null);
   /** A warning shown above the window (the slower GPU), not dismissable. */
   gpuWarning = $state("");
   /** Updates: a newer release, and the result of a check. */

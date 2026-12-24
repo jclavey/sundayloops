@@ -323,6 +323,12 @@ pub fn builder() -> tauri::Builder<tauri::Wry> {
 /// Explorer: allowed into the scope and handed to the page (shipping.rs).
 pub fn open_files(app: &tauri::AppHandle, paths: &[PathBuf]) { shipping::opened(app, paths); }
 
+/// Lets the page use a folder and everything in it (the iPad app's projects folder).
+/// Call once the app has started (setup has made the scope): false before then.
+pub fn allow_folder(app: &tauri::AppHandle, folder: &Path) -> bool {
+    match app.try_state::<Scope>() { Some(scope) => { scope.allow_folder(folder); true } None => false }
+}
+
 /// The app's events, for `App::run`.
 pub fn on_event(_app: &tauri::AppHandle, _event: tauri::RunEvent) {
     // Files opened from Finder (double-clicked, or dropped on the Dock icon), at launch or later.
