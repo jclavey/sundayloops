@@ -3,6 +3,7 @@ import "./app.css";
 import EditorApp from "./EditorApp.svelte";
 import CheckRunner from "./CheckRunner.svelte";
 import { installAppFeel } from "./shell/appfeel";
+import { platform } from "./shell/platform";
 
 // SUNDAYLOOPS_RUN chooses: the step 1 checks ("parity,loop,…"), the editor's
 // scripted drags ("editor"), or (unset, or in a plain browser) the editor.
@@ -33,7 +34,7 @@ async function start() {
   const { invoke } = await import("@tauri-apps/api/core");
   const config = await invoke<{ run: string; args: string; quit: boolean }>("run_config");
   if (config.run && config.run !== "editor" && config.run !== "files" && config.run !== "export") return mount(CheckRunner, { target });
-  const os = /Windows/.test(navigator.userAgent) ? "windows" : "mac";
+  const os = platform();
   const heights = (new URLSearchParams(config.args).get("heights") ?? "540,1080").split(",").map(Number);
   const autoTests = config.run === "editor" ? heights.flatMap((height) => ["drag", "drag-colour", "restack"].map((test) => ({ test, height }))) : [];
   return mount(EditorApp, { target, props: {

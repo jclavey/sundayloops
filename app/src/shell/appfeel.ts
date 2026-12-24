@@ -16,6 +16,8 @@
 //   fields (layer names, search, typed values): set on the page, which fields
 //   inherit, and on each field as it takes focus, for those that don't.
 
+import { isIPad } from "./platform";
+
 const isEditable = (t: EventTarget | null): t is HTMLElement => {
   if (!(t instanceof HTMLElement)) return false;
   if (t.isContentEditable || t instanceof HTMLTextAreaElement) return true;
@@ -85,7 +87,8 @@ function plainTyping(el: HTMLElement) {
 }
 
 async function editMenu(target: HTMLElement) {
-  if (!("__TAURI_INTERNALS__" in window)) return;
+  // The iPad: Tauri's menus don't exist on iOS (the system's own edit menu is for the touch work).
+  if (!("__TAURI_INTERNALS__" in window) || isIPad()) return;
   target.focus();
   const { Menu, PredefinedMenuItem } = await import("@tauri-apps/api/menu");
   const menu = await Menu.new({ items: [

@@ -82,7 +82,9 @@ export) are allowed too, since only the user's own relay can reach the socket.
 
 Scripted runs for testing, set by environment variables: `SUNDAYLOOPS_RUN`
 (`parity`, `loop`, `bench`, `kernels` (how long each layer type's kernel takes to compile, cold), `gallery` (how much of each Add tile its layer changes, on every built-in preset), `joins` (how often the loop check's step ratios fail at ordinary frames, where there's no join, for each layer of some projects: `src/checks/joins.ts`), …, or `editor`, `files`, `export`),
-`SUNDAYLOOPS_SCENES`, `SUNDAYLOOPS_ARGS` (query-string form),
+`SUNDAYLOOPS_SCENES`, `SUNDAYLOOPS_ARGS` (query-string form, where
+`{documents}` and `{resources}` stand for the app's documents and resources
+folders, whose paths aren't known from outside on a device),
 `SUNDAYLOOPS_RESULTS` (default `results/`) and `SUNDAYLOOPS_QUIT`; on
 Windows, `SUNDAYLOOPS_GPU=high|low`. The renderer checks need Metal's
 reference frames in `checks/scenes` (not in git; frozen since the Swift app
