@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::{Emitter, Manager};
+#[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::scope::Scope;
@@ -68,8 +69,10 @@ pub fn opened(app: &tauri::AppHandle, paths: &[PathBuf]) {
     }
     drop(kept);
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.unminimize();
-        let _ = w.set_focus();
+        #[cfg(desktop)]
+        { let _ = w.unminimize(); let _ = w.set_focus(); }
+        #[cfg(mobile)]
+        let _ = w;
     }
 }
 
@@ -99,6 +102,7 @@ pub fn file_args<I: IntoIterator<Item = String>>(args: I, cwd: &Path) -> Vec<Pat
 /// An updater error, tagged for the page (failure.rs): no connection, a
 /// download that didn't check out, or an app that can't replace itself where
 /// it is (a disk image, or a folder this account can't change).
+#[cfg(desktop)]
 fn update_err(e: tauri_plugin_updater::Error) -> String {
     use tauri_plugin_updater::Error as E;
     let kind = match &e {
@@ -113,10 +117,17 @@ fn update_err(e: tauri_plugin_updater::Error) -> String {
 }
 
 #[derive(serde::Serialize)]
+#[cfg_attr(mobile, allow(dead_code))]
 pub struct UpdateInfo { version: String, notes: Option<String> }
 
 /// A newer release, if there is one. `automatic` checks (at launch) are skipped
-/// for a build run where it was made (a developer's build).
+/// for a build run where it was made (a developer's build). Mobile apps are
+/// updated by their store, so there's never one there.
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn update_check(_app: tauri::AppHandle, _automatic: bool) -> Result<Option<UpdateInfo>, String> { Ok(None) }
+
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle, automatic: bool) -> Result<Option<UpdateInfo>, String> {
     if automatic && crate::source_dir().is_some() { return Ok(None); }
@@ -126,6 +137,11 @@ pub async fn update_check(app: tauri::AppHandle, automatic: bool) -> Result<Opti
 
 /// Downloads and installs the newer release, then restarts into it. The page
 /// has already offered to save. On Windows the installer closes the app itself.
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn update_install(_app: tauri::AppHandle) -> Result<(), String> { Err("Updates come from the App Store.".into()) }
+
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
     let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?

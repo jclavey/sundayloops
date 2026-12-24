@@ -13,6 +13,7 @@
   import Inspector from "./editor/Inspector.svelte";
   import LayerList from "./editor/LayerList.svelte";
   import { installMenus } from "./editor/menus.svelte";
+  import { isIPad } from "./shell/platform";
   import UpdateNotes from "./editor/UpdateNotes.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
   import ConnectSheet from "./editor/ConnectSheet.svelte";
@@ -114,7 +115,8 @@
           doc.checkForUpdates = () => void app.updates.check(false);
           doc.holdPreview = (reason) => app.preview?.hold(reason) ?? (() => {});
           app.doc = doc;
-          await installMenus(app, { importImage: () => void useImage() });
+          // The iPad has no menu bar (Tauri's menus don't exist on iOS).
+          if (!isIPad()) await installMenus(app, { importImage: () => void useImage() });
           const { getCurrentWindow } = await import("@tauri-apps/api/window");
           const { listen } = await import("@tauri-apps/api/event");
           const { invoke } = await import("@tauri-apps/api/core");
@@ -131,8 +133,11 @@
           const opened = await invoke<string[]>("take_opened_files");
           if (opened.length) await dropped(opened);
           // AI assistant control: the relay (SundayLoops --mcp) connects once this listens.
-          const { startAssistant } = await import("./assistant/appHost");
-          app.assistantError = (await startAssistant(app)) ?? "";
+          // Not on the iPad, where Claude Code doesn't run.
+          if (!isIPad()) {
+            const { startAssistant } = await import("./assistant/appHost");
+            app.assistantError = (await startAssistant(app)) ?? "";
+          }
           if (fileCheck) {
             const { checkFiles } = await import("./files/filecheck");
             await save("files.json", await checkFiles(doc, editor, fileCheck));

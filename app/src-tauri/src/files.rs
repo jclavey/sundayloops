@@ -314,8 +314,12 @@ pub fn file_exists(scope: State<Scope>, path: String) -> Result<bool, String> {
 }
 
 /// Moves a file to the Trash (the Recycle Bin on Windows), so it can be put back; or deletes it.
+/// On mobile, which has no Trash to move it to, it's always deleted.
 #[tauri::command]
 pub fn trash_file(scope: State<Scope>, path: String, permanently: bool) -> Result<(), String> {
     scope.check(&path)?;
-    if permanently { fs::remove_file(&path).map_err(err) } else { trash::delete(&path).map_err(err) }
+    #[cfg(desktop)]
+    { if permanently { fs::remove_file(&path).map_err(err) } else { trash::delete(&path).map_err(err) } }
+    #[cfg(mobile)]
+    { let _ = permanently; fs::remove_file(&path).map_err(err) }
 }

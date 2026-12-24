@@ -4,6 +4,7 @@
   // be compared with the same checks in Safari and Chrome.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
+  import { platform } from "./shell/platform";
   // @ts-ignore: still the WebGPU spike's JavaScript.
   import * as T from "./checks/tests.js";
   import { runCorpus } from "./checks/corpus";
@@ -17,8 +18,7 @@
   const say = (s: string) => { log.push(s); console.log(s); };
 
   const ua = navigator.userAgent;
-  const os = /Windows/.test(ua) ? "windows" : /iPad|iPhone/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ipad" : "mac";
-  const prefix = `tauri-${os}`;
+  const prefix = `tauri-${platform()}`;
 
   async function save(name: string, data: unknown) {
     await invoke("save_result", { name: `${prefix}-${name}`, contents: typeof data === "string" ? data : JSON.stringify(data, null, 1) });

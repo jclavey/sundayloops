@@ -12,6 +12,11 @@
 // the integrated one, and SUNDAYLOOPS_GPU=system leaves it to Windows (or the
 // GPU setting does: shipping.rs, which also has files opened from Finder or
 // Explorer and updates).
+//
+// The desktop app starts with `run()`. The iPad app (the sundayloops-ipad
+// repository) uses this crate as a library: it starts from `builder()`, adds
+// its own plugins, and builds with its own configuration, ending with
+// `on_event` as `run()` does.
 
 #[cfg(target_os = "macos")]
 mod mac_quit;
@@ -38,9 +43,24 @@ struct RunConfig { run: String, scenes: String, args: String, quit: bool }
 
 fn var(k: &str) -> String { std::env::var(k).unwrap_or_default() }
 
+/// SUNDAYLOOPS_ARGS, where `{documents}` and `{resources}` stand for the app's
+/// documents and resources folders: on a device their paths aren't known from outside.
+fn check_args(app: &tauri::AppHandle) -> String {
+    let documents = app.path().document_dir().ok().map(files::plain);
+    let resources = app.path().resource_dir().ok().map(files::plain);
+    with_folders(&var("SUNDAYLOOPS_ARGS"), documents.as_deref(), resources.as_deref())
+}
+
+fn with_folders(args: &str, documents: Option<&Path>, resources: Option<&Path>) -> String {
+    let mut a = args.to_string();
+    if let Some(d) = documents { a = a.replace("{documents}", &d.to_string_lossy()); }
+    if let Some(r) = resources { a = a.replace("{resources}", &r.to_string_lossy()); }
+    a
+}
+
 #[tauri::command]
-fn run_config() -> RunConfig {
-    RunConfig { run: var("SUNDAYLOOPS_RUN"), scenes: var("SUNDAYLOOPS_SCENES"), args: var("SUNDAYLOOPS_ARGS"), quit: !var("SUNDAYLOOPS_QUIT").is_empty() }
+fn run_config(app: tauri::AppHandle) -> RunConfig {
+    RunConfig { run: var("SUNDAYLOOPS_RUN"), scenes: var("SUNDAYLOOPS_SCENES"), args: check_args(&app), quit: !var("SUNDAYLOOPS_QUIT").is_empty() }
 }
 
 /// The source folder this was built from, if it's on this computer (a build run where it was made).
@@ -126,6 +146,14 @@ fn picked(scope: &Scope, path: Option<tauri_plugin_dialog::FilePath>, extension:
     scope.allow_picked(&p).map(|p| p.to_string_lossy().into())
 }
 
+/// A file dialog, in front of the window on the desktop (mobile has no window to attach it to).
+fn file_dialog<R: tauri::Runtime>(window: &tauri::Window<R>) -> tauri_plugin_dialog::FileDialogBuilder<R> {
+    let d = window.dialog().file();
+    #[cfg(desktop)]
+    let d = d.set_parent(window);
+    d
+}
+
 /// A dialog starting in `directory`, if it's given and still there.
 fn in_folder<R: tauri::Runtime>(d: tauri_plugin_dialog::FileDialogBuilder<R>, directory: Option<String>) -> tauri_plugin_dialog::FileDialogBuilder<R> {
     match directory.map(PathBuf::from) {
@@ -137,7 +165,7 @@ fn in_folder<R: tauri::Runtime>(d: tauri_plugin_dialog::FileDialogBuilder<R>, di
 /// Open: a project file, or project JSON.
 #[tauri::command]
 async fn pick_project(window: tauri::Window, scope: tauri::State<'_, Scope>, directory: Option<String>) -> Result<Option<String>, ()> {
-    let path = in_folder(window.dialog().file().set_parent(&window), directory)
+    let path = in_folder(file_dialog(&window), directory)
         .add_filter("SundayLoops project", &["sundayloop"]).blocking_pick_file();
     Ok(picked(&scope, path, None))
 }
@@ -145,7 +173,7 @@ async fn pick_project(window: tauri::Window, scope: tauri::State<'_, Scope>, dir
 /// Save As: a project file (the extension is added if missing).
 #[tauri::command(rename_all = "camelCase")]
 async fn pick_project_destination(window: tauri::Window, scope: tauri::State<'_, Scope>, file_name: String, directory: Option<String>) -> Result<Option<String>, ()> {
-    let path = in_folder(window.dialog().file().set_parent(&window), directory).set_file_name(file_name)
+    let path = in_folder(file_dialog(&window), directory).set_file_name(file_name)
         .add_filter("SundayLoops project", &["sundayloop"]).blocking_save_file();
     Ok(picked(&scope, path, Some("sundayloop")))
 }
@@ -153,7 +181,7 @@ async fn pick_project_destination(window: tauri::Window, scope: tauri::State<'_,
 /// An image to import.
 #[tauri::command]
 async fn pick_image(window: tauri::Window, scope: tauri::State<'_, Scope>) -> Result<Option<String>, ()> {
-    let path = window.dialog().file().set_parent(&window)
+    let path = file_dialog(&window)
         .add_filter("Images", &["png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"]).blocking_pick_file();
     Ok(picked(&scope, path, None))
 }
@@ -161,7 +189,7 @@ async fn pick_image(window: tauri::Window, scope: tauri::State<'_, Scope>) -> Re
 /// Where to export a movie (the extension is added if missing).
 #[tauri::command(rename_all = "camelCase")]
 async fn pick_movie_destination(window: tauri::Window, scope: tauri::State<'_, Scope>, file_name: String, directory: Option<String>) -> Result<Option<String>, ()> {
-    let path = in_folder(window.dialog().file().set_parent(&window), directory).set_file_name(file_name)
+    let path = in_folder(file_dialog(&window), directory).set_file_name(file_name)
         .add_filter("MPEG-4 video", &["mp4"]).blocking_save_file();
     Ok(picked(&scope, path, Some("mp4")))
 }
@@ -213,7 +241,7 @@ fn make_scope(app: &tauri::AppHandle) -> Scope {
     folders.push(sprite_library(app));
     let scope = Scope::new(folders, data.as_deref().map(scope::store_path));
     if !var("SUNDAYLOOPS_RUN").is_empty() {
-        for p in scope::check_mode_paths(&var("SUNDAYLOOPS_ARGS")) {
+        for p in scope::check_mode_paths(&check_args(app)) {
             scope.allow_folder(&p);
             scope.add_file(Path::new(&p));
         }
@@ -221,8 +249,14 @@ fn make_scope(app: &tauri::AppHandle) -> Scope {
     scope
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// The desktop app.
+#[cfg(desktop)]
 pub fn run() {
+    builder().build(tauri::generate_context!()).expect("error while starting SundayLoops").run(on_event);
+}
+
+/// Everything but the configuration: plugins, setup and commands.
+pub fn builder() -> tauri::Builder<tauri::Wry> {
     let checking = !var("SUNDAYLOOPS_RUN").is_empty();
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default();
@@ -234,9 +268,10 @@ pub fn run() {
             shipping::opened(app, &shipping::file_args(argv.into_iter().skip(1), Path::new(&cwd)));
         }));
     }
-    let app = builder
+    #[cfg(desktop)]
+    { builder = builder.plugin(tauri_plugin_updater::Builder::new().build()); }
+    builder
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             #[cfg(target_os = "macos")]
             mac_quit::install(app.handle().clone());
@@ -282,14 +317,28 @@ pub fn run() {
             shipping::take_opened_files, shipping::update_check, shipping::update_install, shipping::gpu_setting, shipping::set_gpu_setting,
             awake::keep_awake
         ])
-        .build(tauri::generate_context!())
-        .expect("error while starting SundayLoops");
-    app.run(|_app, _event| {
-        // Files opened from Finder (double-clicked, or dropped on the Dock icon), at launch or later.
-        #[cfg(target_os = "macos")]
-        if let tauri::RunEvent::Opened { urls } = _event {
-            let paths: Vec<PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
-            shipping::opened(_app, &paths);
-        }
-    });
+}
+
+/// The app's events, for `App::run`.
+pub fn on_event(_app: &tauri::AppHandle, _event: tauri::RunEvent) {
+    // Files opened from Finder (double-clicked, or dropped on the Dock icon), at launch or later.
+    #[cfg(target_os = "macos")]
+    if let tauri::RunEvent::Opened { urls } = _event {
+        let paths: Vec<PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
+        shipping::opened(_app, &paths);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn check_args_fill_in_the_app_folders() {
+        let (docs, res) = (Path::new("/var/app/Documents"), Path::new("/var/app/SundayLoops.app"));
+        assert_eq!(with_folders("dir={documents}/scenes&sprites={resources}/sprite-library", Some(docs), Some(res)),
+            "dir=/var/app/Documents/scenes&sprites=/var/app/SundayLoops.app/sprite-library");
+        assert_eq!(with_folders("dir=/Users/me/scenes", Some(docs), Some(res)), "dir=/Users/me/scenes");
+        assert_eq!(with_folders("dir={documents}", None, None), "dir={documents}");
+    }
 }
