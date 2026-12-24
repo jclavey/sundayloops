@@ -7,10 +7,12 @@
   let value = $state("");
   let open = $state(false);
   $effect(() => { if (app.prompt) { value = app.prompt.value; open = true; } });
-  $effect(() => { if (!open) app.prompt = null; });
+  // Closed without saving: Cancel, Escape or a click outside.
+  $effect(() => { if (!open && app.prompt) { const p = app.prompt; app.prompt = null; p.cancelled?.(); } });
 
   function save() {
     const name = value.trim(), p = app.prompt;
+    app.prompt = null;
     open = false;
     if (name && p) p.done(name);
   }

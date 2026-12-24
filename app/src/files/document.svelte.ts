@@ -25,7 +25,9 @@ import { decodeProject, encodeProject } from "../core/file";
 import { projectFrom, type Preset } from "../core/presets";
 import { projectImages, starterProject, startingProject, type Project } from "../core/project";
 import type { Editor } from "../editor/editor.svelte";
-import { copyImagesProblem, imageProblem, openProblem, passing, saveProblem, type Problem } from "../editor/errors";
+import { copyImagesProblem, imageProblem, openProblem, passing, saveProblem, unrecognised, type Problem } from "../editor/errors";
+import { isIPad } from "../shell/platform";
+import { exportFile, importProject, listProjects, projectPathFor, shareFile } from "./projectsFolder";
 import { fileThumbnailSize, thumbnailPNG } from "../render/thumbnails";
 import { folderAssets } from "./assets";
 import { importImage } from "./importImage";
@@ -51,6 +53,8 @@ export class Document {
   checkForUpdates?: () => void;
   /** Stops the preview while saving or opening (Preview.hold), so it doesn't stutter alongside. */
   holdPreview: (reason: string) => () => void = () => () => {};
+  /** Asks for a name (the iPad's Save As, which saves into the projects folder); null if cancelled. */
+  askName: (title: string, detail: string, value: string) => Promise<string | null> = async () => null;
   private retries = 0;
   untitled = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,11 +86,17 @@ export class Document {
     if (last) { if (!recent.length) recent = [last]; localStorage.removeItem(keys.last); }
     this.recent = recent;
     await this.refreshRecent();
+    if (isIPad()) localStorage.removeItem(keys.recent);
     await this.updateTitle();
   }
 
-  /** Drops recent projects that have been moved or deleted. */
+  /**
+   * Drops recent projects that have been moved or deleted. On the iPad, the
+   * recent projects are the projects folder, newest first: read afresh, as the
+   * app's folders move when it's updated, so their paths can't be kept.
+   */
   async refreshRecent() {
+    if (isIPad()) { this.recent = (await listProjects().catch(() => [])).map((p) => p.path); return; }
     const exists = (p: string) => invoke<boolean>("file_exists", { path: p }).catch(() => false);
     const kept: string[] = [];
     for (const p of this.recent) if (await exists(p)) kept.push(p);
@@ -98,7 +108,10 @@ export class Document {
     localStorage.setItem(keys.recent, JSON.stringify(this.recent));
   }
 
-  private noteRecent(path: string) { this.setRecent([path, ...this.recent.filter((p) => p !== path)]); }
+  private noteRecent(path: string) {
+    if (isIPad()) { void this.refreshRecent(); return; }
+    this.setRecent([path, ...this.recent.filter((p) => p !== path)]);
+  }
 
   clearRecent() { this.setRecent([]); }
 
@@ -188,10 +201,19 @@ export class Document {
   async saveAs(): Promise<boolean> {
     if (!this.hasSession) return false;
     // The dialog is the app's (it adds the extension, and asks before replacing a file).
-    const path = await invoke<string | null>("pick_project_destination", { fileName: `${this.editor.project.name || "Untitled"}.${extension}` });
+    // On the iPad, a project is saved in the projects folder, under a name.
+    const path = isIPad() ? await this.pathInProjects()
+      : await invoke<string | null>("pick_project_destination", { fileName: `${this.editor.project.name || "Untitled"}.${extension}` });
     if (!path) return false;
     await this.saveTo(path);
     return !this.error;
+  }
+
+  /** The iPad: a name for the project, as a free path in the projects folder. */
+  private async pathInProjects(): Promise<string | null> {
+    const name = await this.askName(this.path === null ? "Save Project" : "Save a Copy",
+      "Projects are kept in SundayLoops on this iPad. To put a copy somewhere else, use Export.", this.editor.project.name || "Untitled");
+    return name ? projectPathFor(name) : null;
   }
 
   private async saveTo(path: string) {
@@ -281,8 +303,35 @@ export class Document {
   }
 
   async openDialog() {
-    const path = await invoke<string | null>("pick_project");
-    if (path) await this.open(path);
+    let path = await invoke<string | null>("pick_project");
+    if (!path) return;
+    // The iPad: the picker gives a copy, which goes into the projects folder and is worked on there.
+    if (isIPad()) {
+      try { path = await importProject(path); } catch (e) { this.error = openProblem(baseName(path), e); return; }
+    }
+    await this.open(path);
+  }
+
+  // MARK: Export and Share (the iPad): a copy of the saved project, put somewhere else
+
+  /** Saves the project first: an untitled one is named and saved into the projects folder. False if cancelled. */
+  private async saved(): Promise<string | null> {
+    if (this.path === null || this.unsaved) { if (!(await this.save())) return null; }
+    return this.path;
+  }
+
+  /** Export: the system's Save to Files picker, for a copy of the project. */
+  async exportProject() {
+    const path = await this.saved();
+    if (!path) return;
+    try { await exportFile(path); } catch (e) { this.error = unrecognised(`Exporting ${baseName(path)}`, e); }
+  }
+
+  /** Share: the share sheet (AirDrop, Mail, cloud apps), pointing at the button that asked. */
+  async shareProject(from?: DOMRect) {
+    const path = await this.saved();
+    if (!path) return;
+    try { await shareFile(path, from); } catch (e) { this.error = unrecognised(`Sharing ${baseName(path)}`, e); }
   }
 
   async open(path: string) {
