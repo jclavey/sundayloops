@@ -319,6 +319,10 @@ pub fn builder() -> tauri::Builder<tauri::Wry> {
         ])
 }
 
+/// Files opened from outside the app (another app or the system), as for Finder or
+/// Explorer: allowed into the scope and handed to the page (shipping.rs).
+pub fn open_files(app: &tauri::AppHandle, paths: &[PathBuf]) { shipping::opened(app, paths); }
+
 /// The app's events, for `App::run`.
 pub fn on_event(_app: &tauri::AppHandle, _event: tauri::RunEvent) {
     // Files opened from Finder (double-clicked, or dropped on the Dock icon), at launch or later.
