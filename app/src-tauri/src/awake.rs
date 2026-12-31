@@ -5,11 +5,40 @@
 //!
 //! Mac: an IOKit "PreventUserIdleSystemSleep" assertion. Windows: a thread that
 //! holds `ES_SYSTEM_REQUIRED` (the state belongs to the thread that set it, and
-//! Tauri's commands run on whichever thread is free).
+//! Tauri's commands run on whichever thread is free). An app built on this crate
+//! can hold another way instead (`hold_with`): the iPad app keeps its screen on,
+//! since iOS suspends an app once its screen locks.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
-struct Awake { count: u32, hold: Option<platform::Hold> }
+struct Awake { count: u32, hold: Option<Held> }
+
+type HoldFn = Box<dyn Fn(bool) -> bool + Send + Sync>;
+static OTHER: OnceLock<HoldFn> = OnceLock::new();
+
+/// Hold another way, instead of this platform's own: `f(true)` starts holding (and says
+/// whether it could), `f(false)` ends it. Set once, before the first hold.
+pub fn hold_with(f: impl Fn(bool) -> bool + Send + Sync + 'static) {
+    if OTHER.set(Box::new(f)).is_err() { log::warn!("keep-awake: a way to hold was already set"); }
+}
+
+/// A hold in progress; dropping it ends it.
+enum Held { Own(#[allow(dead_code)] platform::Hold), Other }
+
+impl Held {
+    fn start() -> Option<Held> {
+        match OTHER.get() {
+            Some(f) => f(true).then_some(Held::Other),
+            None => platform::Hold::start().map(Held::Own),
+        }
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        if let (Held::Other, Some(f)) = (&*self, OTHER.get()) { f(false); }
+    }
+}
 
 static AWAKE: Mutex<Awake> = Mutex::new(Awake { count: 0, hold: None });
 
@@ -20,7 +49,7 @@ pub fn keep_awake(on: bool) {
     if on {
         a.count += 1;
         if a.hold.is_none() {
-            a.hold = platform::Hold::start();
+            a.hold = Held::start();
             if a.hold.is_none() { log::warn!("Couldn't keep the computer awake for the export"); }
         }
     } else {
