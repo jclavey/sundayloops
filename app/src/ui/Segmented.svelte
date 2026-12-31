@@ -36,4 +36,6 @@
   /* The chosen one in the selection blue, as a selected layer is, so it stands clear of the track. */
   button.on { background: var(--select); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px #0007, 0 0 0 1px #ffffff26 inset; }
   button:disabled { opacity: 0.45; }
+  /* Touch (app.css): finger-sized. */
+  :global(.touch) button { height: 32px; font-size: 14px; }
 </style>

@@ -262,4 +262,6 @@
   .narrow .lock:not(.on) { display: none; }
   .narrow .add-label { display: none; }
   .narrow .foot { gap: 2px; padding: 8px 6px; }
+  /* Touch (app.css): rows at least 44 pt, a finger's height. */
+  :global(.touch) .row { min-height: 44px; box-sizing: border-box; font-size: 14px; }
 </style>

@@ -12,4 +12,9 @@
   .switch span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px #0006; }
   .switch.on span { transform: translateX(12px); }
   .switch:disabled { opacity: 0.45; }
+  /* Touch (app.css): finger-sized, with a 44 pt tap area. */
+  :global(.touch) .switch { width: 44px; height: 26px; border-radius: 13px; }
+  :global(.touch) .switch span { top: 3px; left: 3px; width: 20px; height: 20px; }
+  :global(.touch) .switch.on span { transform: translateX(18px); }
+  :global(.touch) .switch::after { content: ""; position: absolute; inset: -9px -4px; }
 </style>

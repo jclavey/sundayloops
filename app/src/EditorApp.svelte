@@ -49,11 +49,11 @@
   let columns: HTMLElement;
   let columnsSize = $state({ width: 0, height: 0 });
   /** The iPad's layer list: narrow shows names only. */
-  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 168 : 248);
+  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 184 : 256);
   /** The iPad's preview row: the picture as wide as its space allows, leaving the inspector
    *  at least this tall (its sections side by side in landscape, so it needs less there). */
   const inspectorMin = { landscape: 300, portrait: 360 };
-  const transportHeight = 44;
+  let transportHeight = $state(44);
   const previewRow = $derived.by(() => {
     if (layout === "wide") return 0;
     const width = columnsSize.width - (layout === "landscape" ? listWidth : 0);
@@ -295,7 +295,7 @@
         </div>
       </main>
       <aside class="right"><Inspector {app} sideBySide={layout === "landscape"} /></aside>
-      <div class="transport"><TransportBar {app} {stats} /></div>
+      <div class="transport" bind:clientHeight={transportHeight}><TransportBar {app} {stats} /></div>
     </div>
   </div>
   {#if !app.hasSession && app.doc}<div class="start"><StartScreen {app} /></div>{/if}

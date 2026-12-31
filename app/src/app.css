@@ -103,6 +103,26 @@ input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
 input[type="color"]:disabled { opacity: 0.5; }
 
+/* MARK: Touch (the iPad: shell/appfeel.ts). Controls about 36 pt, each with a 44 pt tap area
+   where its neighbours leave room; the desktop's sizes are above. */
+
+.touch, .touch body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; }
+.touch .btn { height: 36px; padding: 0 0.9rem; font-size: 14px; position: relative; }
+.touch .btn.small { height: 32px; padding: 0 0.7rem; font-size: 13px; }
+.touch .btn::after { content: ""; position: absolute; inset: -4px; }
+.touch .btn.small::after { inset: -6px -4px; }
+.touch .icon-btn { width: 36px; height: 36px; position: relative; }
+.touch .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+.touch select, .touch input[type="text"], .touch input[type="number"], .touch input:not([type]) { height: 36px; font-size: 14px; }
+.touch input[type="range"] { height: 36px; }
+.touch input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; }
+.touch input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+.touch input[type="checkbox"] { width: 22px; height: 22px; }
+.touch input[type="color"] { width: 48px; height: 32px; }
+.touch .menu-item { height: 40px; font-size: 14px; }
+/* Hover means nothing on touch, and iOS leaves it on whatever was last tapped. */
+@media (hover: none) { .touch .btn:hover:not(:disabled):not(:active):not(.primary):not(.on) { background: var(--raised); } .touch .icon-btn:hover:not(:active) { background: none; } }
+
 .caption { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
 .warn-text { color: var(--warn); }
 .muted { color: var(--text-2); }

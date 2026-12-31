@@ -4,6 +4,7 @@
   // with a search. The tile under the pointer (or chosen with the arrow keys)
   // plays its motion. In background mode it lists the background types and
   // changes the background instead.
+  import { touchInterface } from "../shell/platform";
   import { onDestroy, tick } from "svelte";
   import type { LayerType } from "../core/declarations";
   import type { Preset } from "../core/presets";
@@ -72,7 +73,8 @@
     live = null;
     void gallery.stop();
     const it = items[active];
-    if (!it || it.kind !== "type" || reduceMotion) return;
+    // Not on the iPad: without hover, a tap adds at once, so there's no moment to play in.
+    if (!it || it.kind !== "type" || reduceMotion || touchInterface()) return;
     const id = it.id;
     liveTimer = window.setTimeout(() => {
       const thumb = document.getElementById(itemId(it))?.querySelector<HTMLElement>(".thumb");

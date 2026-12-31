@@ -4,7 +4,7 @@
   //
   // Click the value to type one (in the units shown: `parse` reads it, else the
   // first number typed is the value). With `reset`, a reset button shows on
-  // hover when the value isn't the default, and double-clicking the label
+  // hover (always, on touch) when the value isn't the default, and double-clicking the label
   // resets too. A typed value and a reset are each one undo step.
   import Icon from "./Icon.svelte";
 
@@ -79,4 +79,9 @@
   .reset:hover { color: var(--text); background: #ffffff12; }
   input[type="range"] { width: 100%; }
   .disabled label { opacity: 0.5; }
+  /* Touch (app.css): no hover, so reset shows whenever there's something to reset; bigger to tap. */
+  :global(.touch) .reset { display: flex; width: 32px; height: 32px; }
+  :global(.touch) .top { min-height: 32px; }
+  :global(.touch) .value { padding: 6px 8px; margin-right: -9px; font-size: 14px; }
+  :global(.touch) .typed { height: 32px; width: 84px; }
 </style>

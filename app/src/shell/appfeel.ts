@@ -15,8 +15,12 @@
 // - No spelling underlines, autocorrect bubbles, capitals or autofill in text
 //   fields (layer names, search, typed values): set on the page, which fields
 //   inherit, and on each field as it takes focus, for those that don't.
+// - On the iPad (touchInterface): no pinch or double-tap zoom (nor the zoom
+//   into a text field that iOS does for small type), no grey flash on a tap,
+//   no bounce past the page's edges, and controls sized for a finger (app.css's
+//   `.touch`).
 
-import { isIPad } from "./platform";
+import { isIPad, touchInterface } from "./platform";
 
 const isEditable = (t: EventTarget | null): t is HTMLElement => {
   if (!(t instanceof HTMLElement)) return false;
@@ -53,6 +57,7 @@ export function installAppFeel() {
   if (installed) return;
   installed = true;
   document.documentElement.classList.add("app-feel");
+  if (touchInterface()) touchFeel();
   plainTyping(document.documentElement);
   window.addEventListener("focusin", (e) => { if (isEditable(e.target)) plainTyping(e.target); }, { capture: true });
 
@@ -76,6 +81,14 @@ export function installAppFeel() {
     e.preventDefault();
     if (isEditable(e.target)) void editMenu(e.target);
   }, { capture: true });
+}
+
+function touchFeel() {
+  document.documentElement.classList.add("touch");
+  const viewport = document.querySelector<HTMLMetaElement>("meta[name=viewport]");
+  if (viewport) viewport.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no";
+  // WebKit's pinch, which the viewport alone doesn't always stop.
+  for (const type of ["gesturestart", "gesturechange"]) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
 
 /** Spellcheck, autocorrect (WebKit), autocapitalise and autocomplete off. */
