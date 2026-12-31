@@ -107,6 +107,13 @@ input[type="color"]:disabled { opacity: 0.5; }
    where its neighbours leave room; the desktop's sizes are above. */
 
 .touch, .touch body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; }
+/* The page covers the whole screen (viewport-fit=cover, appfeel.ts) and keeps clear of the
+   status bar and the home indicator itself; the strips behind them are the toolbar's colour. */
+.touch body { box-sizing: border-box; background: var(--panel);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.touch #app { height: 100%; }
+/* A dialog for typing sits near the top, above the keyboard (ui/askText). */
+.touch .dialog.top { top: calc(env(safe-area-inset-top) + 48px); transform: translateX(-50%); }
 .touch .btn { height: 36px; padding: 0 0.9rem; font-size: 14px; position: relative; }
 .touch .btn.small { height: 32px; padding: 0 0.7rem; font-size: 13px; }
 .touch .btn::after { content: ""; position: absolute; inset: -4px; }
@@ -120,6 +127,8 @@ input[type="color"]:disabled { opacity: 0.5; }
 .touch input[type="checkbox"] { width: 22px; height: 22px; }
 .touch input[type="color"] { width: 48px; height: 32px; }
 .touch .menu-item { height: 40px; font-size: 14px; }
+/* A long menu (a submenu open in place) scrolls rather than running off the screen. */
+.touch .menu { max-height: var(--bits-floating-available-height); overflow-y: auto; }
 /* Hover means nothing on touch, and iOS leaves it on whatever was last tapped. */
 @media (hover: none) { .touch .btn:hover:not(:disabled):not(:active):not(.primary):not(.on) { background: var(--raised); } .touch .icon-btn:hover:not(:active) { background: none; } }
 

@@ -7,6 +7,17 @@
     <title>SundayLoops</title>
   </head>
   <body>
+    <!-- The iPad: the logo until the app knows what to show (EditorApp's hideSplash), so the
+         editor doesn't flash before the start screen. The desktop's window opens when ready. -->
+    <div id="splash" style="display: none; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #26292e; transition: opacity 0.25s;">
+      <img src="./src-tauri/icons/128x128@2x.png" alt="" width="120" height="120" />
+      <span style="font: 600 24px/1 -apple-system, system-ui, sans-serif; color: #fdfdfc;">SundayLoops</span>
+    </div>
+    <script>
+      // As platform.ts's isIPad().
+      const ua = navigator.userAgent;
+      if (/iPad|iPhone/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) document.getElementById("splash").style.display = "flex";
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

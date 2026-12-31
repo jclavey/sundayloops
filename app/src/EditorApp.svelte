@@ -13,7 +13,7 @@
   import Inspector from "./editor/Inspector.svelte";
   import LayerList from "./editor/LayerList.svelte";
   import { installMenus } from "./editor/menus.svelte";
-  import { isIPad, layoutFor } from "./shell/platform";
+  import { isIPad, layoutFor, touchInterface, videoExport } from "./shell/platform";
   import { commandForKey, type Actions } from "./editor/commands";
   import UpdateNotes from "./editor/UpdateNotes.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
@@ -46,7 +46,13 @@
   let dropping = $state(false);
 
   // The layout: three columns on the desktop; on the iPad, by the window's shape (platform.ts).
-  let winWidth = $state(window.innerWidth), winHeight = $state(window.innerHeight);
+  // On touch, the page's own size: the window's inner size shrinks when the iPad's keyboard
+  // opens, which would change the layout (portrait to landscape) under the field being typed in.
+  const viewSize = () => touchInterface()
+    ? { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }
+    : { w: window.innerWidth, h: window.innerHeight };
+  let winWidth = $state(viewSize().w), winHeight = $state(viewSize().h);
+  function resized() { ({ w: winWidth, h: winHeight } = viewSize()); }
   const layout = $derived(layoutFor(winWidth, winHeight));
   let columns: HTMLElement;
   let columnsSize = $state({ width: 0, height: 0 });
@@ -158,6 +164,7 @@
           unlisten.push(await listen<string[]>("files-dropped", (e) => { dropping = false; void dropped(e.payload); }));
           unlisten.push(await win.onDragDropEvent((e) => { dropping = e.payload.type === "enter" || e.payload.type === "over"; }));
           await doc.start();
+          hideSplash();
           // Files opened from Finder or Explorer: those that started the app, then any later (shipping.rs).
           unlisten.push(await listen<string[]>("files-opened", (e) => void dropped(e.payload)));
           const opened = await invoke<string[]>("take_opened_files");
@@ -184,9 +191,18 @@
           done();
         }
       } catch (e) { console.error(e); app.error = problemFromStart(e); }
+      hideSplash();
     })();
     return () => { stopped = true; resize.disconnect(); unlisten.forEach((u) => u()); app.preview?.stop(); };
   });
+
+  /** The iPad's logo screen (index.html), once the app knows what to show. */
+  function hideSplash() {
+    const s = document.getElementById("splash");
+    if (!s || s.style.display === "none") return;
+    s.style.opacity = "0";
+    setTimeout(() => s.remove(), 300);
+  }
 
   /** Graphics SundayLoops can't use at all take the whole window; anything else is a banner. */
   let unavailable = $state<{ problem: Problem; noWebGPU: boolean } | null>(null);
@@ -276,7 +292,7 @@
   }
 </script>
 
-<svelte:window onkeydown={keydown} bind:innerWidth={winWidth} bind:innerHeight={winHeight} />
+<svelte:window onkeydown={keydown} onresize={resized} />
 
 <div class="window">
   {#if app.gpuWarning}<Banner text={app.gpuWarning} />{/if}
@@ -313,7 +329,7 @@
 </div>
 
 <PresetGallery {app} />
-<ExportSheet {app} />
+{#if videoExport()}<ExportSheet {app} />{/if}
 <NamePrompt {app} />
 <UpdateNotes {app} />
 <ConnectSheet {app} />
@@ -321,6 +337,8 @@
 
 <style>
   .window { display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }
+  /* The iPad: the body is the screen less its safe areas (app.css). */
+  :global(.touch) .window { height: 100%; }
   .editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .editor.away { visibility: hidden; }
   .start { position: absolute; inset: 0; top: auto; height: 100%; }

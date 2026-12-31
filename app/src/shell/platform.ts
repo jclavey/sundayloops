@@ -22,6 +22,9 @@ const tryIPad = () => !!import.meta.env.VITE_IPAD;
 
 /** Touch-sized controls and no hover (app.css's `.touch`, set by appfeel.ts). */
 export const touchInterface = () => isIPad() || tryIPad();
+/** Whether the app renders movies (Export…): not on the iPad for now (31 Dec 2026), where
+ *  projects go out as files (Save to Files, Share) to be exported on a computer. */
+export const videoExport = () => !touchInterface();
 
 /** How the editor is laid out. The Mac and Windows keep three columns at every size ("wide").
  *  On the iPad: "landscape" puts the layer list down the left, with the preview above the

@@ -5,7 +5,10 @@
   // Click the value to type one (in the units shown: `parse` reads it, else the
   // first number typed is the value). With `reset`, a reset button shows on
   // hover (always, on touch) when the value isn't the default, and double-clicking the label
-  // resets too. A typed value and a reset are each one undo step.
+  // resets too. A typed value and a reset are each one undo step. On touch the value is typed
+  // in a dialog (ui/askText), above the keyboard, rather than in place.
+  import { touchInterface } from "../shell/platform";
+  import { askText } from "./askText";
   import Icon from "./Icon.svelte";
 
   let { label, value, min, max, step = "any", text, disabled = false, input, change, id, reset, parse }: {
@@ -43,6 +46,12 @@
   }
 
   function focusSelect(el: HTMLInputElement) { el.focus(); el.select(); }
+
+  async function typeValue() {
+    if (!touchInterface()) { editing = true; return; }
+    const typed = await askText({ title: label, value: text, numeric: true, action: "Set" });
+    if (typed !== null) commit(typed);
+  }
 </script>
 
 <div class="slider" class:disabled>
@@ -57,7 +66,7 @@
           onkeydown={(e) => { if (e.key === "Enter") commit(e.currentTarget.value); else if (e.key === "Escape") { e.stopPropagation(); editing = false; } }}
           onblur={(e) => editing && commit(e.currentTarget.value)} />
       {:else}
-        <button class="value tabular" {disabled} title="Click to type a value" onclick={() => (editing = true)}>{text}</button>
+        <button class="value tabular" {disabled} title="Click to type a value" onclick={typeValue}>{text}</button>
       {/if}
     </span>
   </div>
