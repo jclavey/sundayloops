@@ -1,7 +1,8 @@
 <script lang="ts">
   // The left panel: the whole design (the project's own settings), then the
   // layers, top of the stack first, then the background on its own (there's
-  // always one, and it can't move). Drag a row to reorder; right-click for its commands.
+  // always one, and it can't move). Drag a row to reorder (by its grip, on a
+  // touch screen); right-click or long-press it for its commands.
   // Keyboard: the selected row is the list's one Tab stop; ↑ ↓ (Home, End)
   // select, ⌘↑ ⌘↓ (Ctrl on Windows) move the layer, Delete removes it.
   // A row is also selected by a click or Enter or Space, as VoiceOver and
@@ -19,6 +20,7 @@
   import type { AppState } from "./app.svelte";
   import AddGallery from "./AddGallery.svelte";
   import { layerEntries } from "./layerMenus";
+  import { touchInterface } from "../shell/platform";
 
   /** `narrowable`: the iPad, where the list can be narrow (names only), widened with a button at its foot. */
   let { app, narrowable = false }: { app: AppState; narrowable?: boolean } = $props();
@@ -31,13 +33,16 @@
   const selectedIndex = $derived(layers.findIndex((l) => l.id === editor.selected));
 
   // Dragging a row: pointer events (the window blocks the browser's own drag and drop).
+  // On a touch screen only by the row's grip, so a finger on the rest of the row can
+  // scroll the list, or long-press for the row's menu.
+  const touch = touchInterface();
   let list: HTMLElement;
   let drag = $state<{ id: string; startY: number; moved: boolean; gap: number } | null>(null);
 
   function pointerdown(e: PointerEvent, id: string, isBg: boolean) {
     if (e.button !== 0 || (e.target as Element).closest("button")) return;
     editor.selected = id;
-    if (isBg) return;
+    if (isBg || (e.pointerType === "touch" && !(e.target as Element).closest(".grip"))) return;
     drag = { id, startY: e.clientY, moved: false, gap: -1 };
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   }
@@ -168,6 +173,7 @@
         title={`${l.isLocked ? "Unlock" : "Lock: no edits, and Randomise leaves it alone"} (${shortcut("Mod+L")}, or L)`}
         aria-label={l.isLocked ? `Unlock ${l.name}` : `Lock ${l.name}`}
         onclick={() => editor.toggleLocked(l.id)}><Icon name={l.isLocked ? "lock" : "unlock"} size={14} /></button>
+      {#if touch && !isBg}<span class="grip" data-no-press aria-hidden="true"><Icon name="grip" /></span>{/if}
     </div>
   </ContextMenu>
 {/snippet}
@@ -264,4 +270,8 @@
   .narrow .foot { gap: 2px; padding: 8px 6px; }
   /* Touch (app.css): rows at least 44 pt, a finger's height. */
   :global(.touch) .row { min-height: 44px; box-sizing: border-box; font-size: 14px; }
+  /* The grip: the only place a finger drags a row from (the rest scrolls the list). */
+  .grip { display: flex; align-items: center; justify-content: center; width: 28px; align-self: stretch; margin: -5px -4px -5px -6px;
+    color: var(--text-3); touch-action: none; }
+  .selected .grip { color: #c9d6e3; }
 </style>
