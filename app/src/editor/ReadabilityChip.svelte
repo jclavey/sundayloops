@@ -61,4 +61,6 @@
   @keyframes pulse { 50% { opacity: 0.3; } }
   @media (prefers-reduced-motion: reduce) { .chip { transition: none; } .dot { animation: none; } }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Touch (app.css): finger-sized. */
+  :global(.touch) .chip { height: 36px; padding: 0 14px; border-radius: 18px; }
 </style>

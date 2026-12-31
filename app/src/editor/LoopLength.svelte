@@ -101,4 +101,6 @@
   h4 { margin: 0; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--warn); }
   ul { margin: 0; padding-left: 18px; color: var(--text-2); }
   p { margin: 0; }
+  /* Touch (app.css): finger-sized. */
+  :global(.touch .loop-chip) { height: 36px; padding: 0 14px; border-radius: 18px; }
 </style>

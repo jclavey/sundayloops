@@ -15,14 +15,21 @@ export function platform(): Platform {
 /** The iPad: no menu bar, no right-click, no assistant. */
 export const isIPad = () => platform() === "ipad";
 
+/** The iPad's interface (its layouts and touch-sized controls) on a desktop build too, to try
+ *  it without an iPad: `VITE_IPAD=1` when building or running `npm run tauri dev`. Only the
+ *  interface: the desktop's menus, files and assistant stay as they are. */
+const tryIPad = () => !!import.meta.env.VITE_IPAD;
+
+/** Touch-sized controls and no hover (app.css's `.touch`, set by appfeel.ts). */
+export const touchInterface = () => isIPad() || tryIPad();
+
 /** How the editor is laid out. The Mac and Windows keep three columns at every size ("wide").
  *  On the iPad: "landscape" puts the layer list down the left, with the preview above the
  *  inspector on the right; "portrait" (or a narrow Split View) the preview across the top,
- *  with the layer list and inspector side by side below it. `VITE_IPAD_LAYOUT=1` at build
- *  time gives a desktop build the iPad's layouts, to try them without one. */
+ *  with the layer list and inspector side by side below it. */
 export type Layout = "wide" | "landscape" | "portrait";
 
 export function layoutFor(width: number, height: number): Layout {
-  if (!isIPad() && !import.meta.env.VITE_IPAD_LAYOUT) return "wide";
+  if (!touchInterface()) return "wide";
   return width >= height ? "landscape" : "portrait";
 }
