@@ -20,7 +20,9 @@
   import AddGallery from "./AddGallery.svelte";
   import { layerEntries } from "./layerMenus";
 
-  let { app }: { app: AppState } = $props();
+  /** `narrowable`: the iPad, where the list can be narrow (names only), widened with a button at its foot. */
+  let { app, narrowable = false }: { app: AppState; narrowable?: boolean } = $props();
+  const narrow = $derived(narrowable && app.layerListNarrow);
   let addOpen = $state(false);
   const editor = $derived(app.editor);
   const layers = $derived(editor.project.layers);
@@ -171,7 +173,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (the keys are the rows', which are focusable) -->
-<div class="panel" bind:this={panel} onkeydown={keydown}>
+<div class="panel" class:narrow bind:this={panel} onkeydown={keydown}>
   <div class="design">
     <!-- svelte-ignore a11y_click_events_have_key_events (Enter and Space are handled by the panel's keydown) -->
     <div class="row" class:selected={editor.selected === ""} data-id="" role="button" aria-pressed={editor.selected === ""} tabindex={editor.selected === "" ? 0 : -1}
@@ -194,7 +196,7 @@
   <div class="foot">
     <Popover.Root bind:open={addOpen}>
       <Popover.Trigger class="btn small add" title="Add a layer on top">
-        <Icon name="plus" size={13} /> Add
+        <Icon name="plus" size={13} /><span class="add-label">Add</span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content class="popover" side="top" align="start" sideOffset={6} collisionPadding={10}>
@@ -205,6 +207,10 @@
     <span class="spacer"></span>
     <button class="icon-btn" title="Duplicate layer" disabled={selectedIndex <= 0} onclick={() => editor.duplicate()}><Icon name="duplicate" /></button>
     <button class="icon-btn" title="Delete layer" disabled={selectedIndex <= 0} onclick={() => editor.remove()}><Icon name="trash" /></button>
+    {#if narrowable}
+      <button class="icon-btn widen" class:wide={!narrow} aria-pressed={!narrow} title={narrow ? "Widen the layer list: types and locks" : "Narrow the layer list: names only"}
+        aria-label={narrow ? "Widen the layer list" : "Narrow the layer list"} onclick={() => (app.layerListNarrow = !app.layerListNarrow)}><Icon name="chevron" /></button>
+    {/if}
   </div>
   <div class="background">
     <div class="head">Background</div>
@@ -248,4 +254,12 @@
   .lock.on, .selected .lock.on { color: var(--light-gold); }
   .foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line-soft); }
   .spacer { flex: 1; }
+  .widen :global(svg) { transition: transform 0.12s; }
+  .widen.wide :global(svg) { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .widen :global(svg) { transition: none; } }
+  /* Narrow (the iPad): names only. Warnings and speed changes stay; a lock shows only when on. */
+  .narrow .sub:not(.warn):not(.adjusted) { display: none; }
+  .narrow .lock:not(.on) { display: none; }
+  .narrow .add-label { display: none; }
+  .narrow .foot { gap: 2px; padding: 8px 6px; }
 </style>
