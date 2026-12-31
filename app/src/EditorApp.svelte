@@ -56,17 +56,15 @@
   const layout = $derived(layoutFor(winWidth, winHeight));
   let columns: HTMLElement;
   let columnsSize = $state({ width: 0, height: 0 });
-  /** The iPad's layer list: narrow shows names only. */
-  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 196 : 256);
-  /** The iPad's preview row: the picture as wide as its space allows, leaving the inspector
-   *  at least this tall (its sections side by side in landscape, so it needs less there). */
-  const inspectorMin = { landscape: 300, portrait: 360 };
+  /** The iPad's layer list: narrow shows names only (LayerList). */
+  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 124 : 256);
+  /** The iPad in portrait: the preview row as tall as the picture at full width, leaving the
+   *  inspector below at least 360 pt. */
   let transportHeight = $state(44);
   const previewRow = $derived.by(() => {
-    if (layout === "wide") return 0;
-    const width = columnsSize.width - (layout === "landscape" ? listWidth : 0);
-    const fit = Math.round((width - 24) * 9 / 16) + 24;    // the canvas's 12 px margin round a 16:9 picture
-    return Math.max(160, Math.min(fit, columnsSize.height - transportHeight - inspectorMin[layout]));
+    if (layout !== "portrait") return 0;
+    const fit = Math.round((columnsSize.width - 24) * 9 / 16) + 24;    // the canvas's 12 px margin round a 16:9 picture
+    return Math.max(160, Math.min(fit, columnsSize.height - transportHeight - 360));
   });
 
   /** PSNR in brief, for check mode's results. */
@@ -320,7 +318,7 @@
           <PositionOverlay {app} width={wrapSize.width} height={wrapSize.height} />
         </div>
       </main>
-      <aside class="right"><Inspector {app} sideBySide={layout === "landscape"} /></aside>
+      <aside class="right"><Inspector {app} /></aside>
       <div class="transport" bind:clientHeight={transportHeight}><TransportBar {app} {stats} /></div>
     </div>
   </div>
@@ -346,18 +344,17 @@
      own pixel size is part of that, at the display's scale), and the transport bar falls off the bottom. */
   .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 214px minmax(0, 1fr) 296px; grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "list preview inspector" "transport transport transport"; }
-  /* The iPad, landscape: the layer list down the left; the preview, transport and inspector stacked on the right. */
-  .columns.landscape { grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: var(--preview) auto minmax(0, 1fr);
-    grid-template-areas: "list preview" "list transport" "list inspector"; }
+  /* The iPad, landscape: as on the Mac, but the layer list can narrow, and goes to the bottom (the transport
+     runs under the preview and inspector, which leaves the scrubber room however wide the list is). */
+  .columns.landscape { grid-template-columns: var(--list) minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "list preview inspector" "list transport transport"; }
   /* The iPad, portrait: the preview and transport across the top; the layer list and inspector side by side below. */
   .columns.portrait { grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: var(--preview) auto minmax(0, 1fr);
     grid-template-areas: "preview preview" "transport transport" "list inspector"; }
   aside { min-height: 0; min-width: 0; background: var(--panel); }
   .left { grid-area: list; border-right: 1px solid #0006; }
   .right { grid-area: inspector; border-left: 1px solid #0006; }
-  .landscape .right { border-left: none; }
-  .portrait .left { border-top: 1px solid #0006; }
-  .landscape .right, .portrait .right { border-top: 1px solid #0006; }
+  .portrait .left, .portrait .right { border-top: 1px solid #0006; }
   .transport { grid-area: transport; min-width: 0; }
   main { grid-area: preview; min-width: 0; min-height: 0; background: #000; display: flex; }
   /* The canvas is out of the flow, so its drawing-buffer size never feeds back into the layout. */

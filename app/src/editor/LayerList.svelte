@@ -22,7 +22,8 @@
   import { layerEntries } from "./layerMenus";
   import { touchInterface } from "../shell/platform";
 
-  /** `narrowable`: the iPad, where the list can be narrow (names only), widened with a button at its foot. */
+  /** `narrowable`: the iPad, where the list can be narrow (names only, wrapping; hiding, locking, duplicating,
+   *  deleting and moving are in each row's long-press menu), widened with a button at its foot. */
   let { app, narrowable = false }: { app: AppState; narrowable?: boolean } = $props();
   const narrow = $derived(narrowable && app.layerListNarrow);
   let addOpen = $state(false);
@@ -156,7 +157,7 @@
         aria-label={l.isVisible ? `Hide ${l.name}` : `Show ${l.name}`}
         onclick={() => editor.toggleVisible(l.id)}><Icon name={l.isVisible ? "eye" : "eye-off"} /></button>
       <div class="text">
-        <div class="name">{l.name}</div>
+        <div class="name">{#if narrow && l.isLocked}<span class="lock-mark" title="Locked"><Icon name="lock" size={11} /></span>{/if}{l.name}</div>
         <!-- The type, unless the name already says it ("Snow", not "Snow / Snow"). -->
         {#if l.name.trim() !== l.content.type.name}<div class="sub">{l.content.type.name}</div>{/if}
         {#if needsImage}
@@ -211,8 +212,8 @@
       </Popover.Portal>
     </Popover.Root>
     <span class="spacer"></span>
-    <button class="icon-btn" title="Duplicate layer" disabled={selectedIndex <= 0} onclick={() => editor.duplicate()}><Icon name="duplicate" /></button>
-    <button class="icon-btn" title="Delete layer" disabled={selectedIndex <= 0} onclick={() => editor.remove()}><Icon name="trash" /></button>
+    <button class="icon-btn edit" title="Duplicate layer" disabled={selectedIndex <= 0} onclick={() => editor.duplicate()}><Icon name="duplicate" /></button>
+    <button class="icon-btn edit" title="Delete layer" disabled={selectedIndex <= 0} onclick={() => editor.remove()}><Icon name="trash" /></button>
     {#if narrowable}
       <button class="icon-btn widen" class:wide={!narrow} aria-pressed={!narrow} title={narrow ? "Widen the layer list: types and locks" : "Narrow the layer list: names only"}
         aria-label={narrow ? "Widen the layer list" : "Narrow the layer list"} onclick={() => (app.layerListNarrow = !app.layerListNarrow)}><Icon name="chevron" /></button>
@@ -263,11 +264,15 @@
   .widen :global(svg) { transition: transform 0.12s; }
   .widen.wide :global(svg) { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { .widen :global(svg) { transition: none; } }
-  /* Narrow (the iPad): names only. Warnings and speed changes stay; a lock shows only when on. */
+  /* Narrow (the iPad): names only, on up to two lines; a hidden layer's name dims and a locked one has a
+     small lock. Warnings and speed changes stay. Rows drag only when the list is wide (no grip). */
   .narrow .sub:not(.warn):not(.adjusted) { display: none; }
-  .narrow .lock:not(.on) { display: none; }
-  .narrow .add-label { display: none; }
+  .narrow .eye, .narrow .lock, .narrow .grip, .narrow .edit, .narrow .add-label { display: none; }
+  .narrow .row { padding: 6px 8px; }
+  .narrow .name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .narrow .design .row { gap: 4px; padding: 6px 4px; }
   .narrow .foot { gap: 2px; padding: 8px 6px; }
+  .lock-mark { display: inline-flex; vertical-align: -1px; margin-right: 4px; color: var(--light-gold); }
   /* Touch (app.css): rows at least 44 pt, a finger's height. */
   :global(.touch) .row { min-height: 44px; box-sizing: border-box; font-size: 14px; }
   /* The grip: the only place a finger drags a row from (the rest scrolls the list). */
