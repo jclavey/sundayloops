@@ -17,6 +17,10 @@
 //! higher version is offered (the updater's own semver comparison), so the
 //! pre-launch 2.x releases, from before the numbering restarted at 0.1.0,
 //! never update to this series: reinstall those by hand.
+//! The address carries the app's version and system (`?v=1.0.0&os=darwin`, or
+//! `windows`), so the website can count app starts by each. Nothing else is
+//! sent, and nothing that identifies the computer; the website's privacy page
+//! says so, so change both together.
 //!
 //! **The GPU** (Windows): WebView2 is given the discrete GPU unless the
 //! setting (`settings.json` in the app's data folder, `gpu`) or
