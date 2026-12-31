@@ -13,7 +13,7 @@
   import Inspector from "./editor/Inspector.svelte";
   import LayerList from "./editor/LayerList.svelte";
   import { installMenus } from "./editor/menus.svelte";
-  import { isIPad } from "./shell/platform";
+  import { isIPad, layoutFor } from "./shell/platform";
   import UpdateNotes from "./editor/UpdateNotes.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
   import ConnectSheet from "./editor/ConnectSheet.svelte";
@@ -42,6 +42,24 @@
   let wrapSize = $state({ width: 0, height: 0 });
   let stats = $state<PreviewStats | null>(null);
   let dropping = $state(false);
+
+  // The layout: three columns on the desktop; on the iPad, by the window's shape (platform.ts).
+  let winWidth = $state(window.innerWidth), winHeight = $state(window.innerHeight);
+  const layout = $derived(layoutFor(winWidth, winHeight));
+  let columns: HTMLElement;
+  let columnsSize = $state({ width: 0, height: 0 });
+  /** The iPad's layer list: narrow shows names only. */
+  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 168 : 248);
+  /** The iPad's preview row: the picture as wide as its space allows, leaving the inspector
+   *  at least this tall (its sections side by side in landscape, so it needs less there). */
+  const inspectorMin = { landscape: 300, portrait: 360 };
+  const transportHeight = 44;
+  const previewRow = $derived.by(() => {
+    if (layout === "wide") return 0;
+    const width = columnsSize.width - (layout === "landscape" ? listWidth : 0);
+    const fit = Math.round((width - 24) * 9 / 16) + 24;    // the canvas's 12 px margin round a 16:9 picture
+    return Math.max(160, Math.min(fit, columnsSize.height - transportHeight - inspectorMin[layout]));
+  });
 
   /** PSNR in brief, for check mode's results. */
   function psnrFigures(r: ExportReport) {
@@ -74,8 +92,12 @@
   onMount(() => {
     let stopped = false;
     const unlisten: (() => void)[] = [];
-    const resize = new ResizeObserver(() => { wrapSize = { width: wrap.clientWidth, height: wrap.clientHeight }; });
+    const resize = new ResizeObserver(() => {
+      wrapSize = { width: wrap.clientWidth, height: wrap.clientHeight };
+      columnsSize = { width: columns.clientWidth, height: columns.clientHeight };
+    });
     resize.observe(wrap);
+    resize.observe(columns);
     /** The preview on its own GPU device: at launch, and again after the GPU loses it (Restart Preview). */
     async function startPreview() {
       const renderer = await Renderer.create();
@@ -244,7 +266,7 @@
   }
 </script>
 
-<svelte:window onkeydown={keydown} />
+<svelte:window onkeydown={keydown} bind:innerWidth={winWidth} bind:innerHeight={winHeight} />
 
 <div class="window">
   {#if app.gpuWarning}<Banner text={app.gpuWarning} />{/if}
@@ -261,8 +283,8 @@
   {#if app.updates.note}<Banner text={app.updates.note} icon="info" info dismiss={() => (app.updates.note = "")} />{/if}
   <div class="editor" class:away={!app.hasSession}>
     <Toolbar {app} />
-    <div class="columns">
-      <aside class="left"><LayerList {app} /></aside>
+    <div class="columns {layout}" bind:this={columns} style:--list="{listWidth}px" style:--preview="{previewRow}px">
+      <aside class="left"><LayerList {app} narrowable={layout !== "wide"} /></aside>
       <main>
         <div class="canvas-wrap" bind:this={wrap}>
           <canvas bind:this={canvas}></canvas>
@@ -272,9 +294,9 @@
           <PositionOverlay {app} width={wrapSize.width} height={wrapSize.height} />
         </div>
       </main>
-      <aside class="right"><Inspector {app} /></aside>
+      <aside class="right"><Inspector {app} sideBySide={layout === "landscape"} /></aside>
+      <div class="transport"><TransportBar {app} {stats} /></div>
     </div>
-    <TransportBar {app} {stats} />
   </div>
   {#if !app.hasSession && app.doc}<div class="start"><StartScreen {app} /></div>{/if}
   {#if dropping}<div class="drop" aria-hidden="true"><span>{app.hasSession ? "Drop an image to add it, or a project to open it" : "Drop a project to open it"}</span></div>{/if}
@@ -293,11 +315,22 @@
   .start { position: absolute; inset: 0; top: auto; height: 100%; }
   /* One row, exactly the space left: without it the row grows to fit its content (the canvas's
      own pixel size is part of that, at the display's scale), and the transport bar falls off the bottom. */
-  .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 214px minmax(0, 1fr) 296px; grid-template-rows: minmax(0, 1fr); }
-  aside { min-height: 0; background: var(--panel); }
-  .left { border-right: 1px solid #0006; }
-  .right { border-left: 1px solid #0006; }
-  main { min-width: 0; min-height: 0; background: #000; display: flex; }
+  .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 214px minmax(0, 1fr) 296px; grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "list preview inspector" "transport transport transport"; }
+  /* The iPad, landscape: the layer list down the left; the preview, transport and inspector stacked on the right. */
+  .columns.landscape { grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: var(--preview) auto minmax(0, 1fr);
+    grid-template-areas: "list preview" "list transport" "list inspector"; }
+  /* The iPad, portrait: the preview and transport across the top; the layer list and inspector side by side below. */
+  .columns.portrait { grid-template-columns: var(--list) minmax(0, 1fr); grid-template-rows: var(--preview) auto minmax(0, 1fr);
+    grid-template-areas: "preview preview" "transport transport" "list inspector"; }
+  aside { min-height: 0; min-width: 0; background: var(--panel); }
+  .left { grid-area: list; border-right: 1px solid #0006; }
+  .right { grid-area: inspector; border-left: 1px solid #0006; }
+  .landscape .right { border-left: none; }
+  .portrait .left { border-top: 1px solid #0006; }
+  .landscape .right, .portrait .right { border-top: 1px solid #0006; }
+  .transport { grid-area: transport; min-width: 0; }
+  main { grid-area: preview; min-width: 0; min-height: 0; background: #000; display: flex; }
   /* The canvas is out of the flow, so its drawing-buffer size never feeds back into the layout. */
   .canvas-wrap { flex: 1; min-height: 0; position: relative; margin: 12px; overflow: hidden; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

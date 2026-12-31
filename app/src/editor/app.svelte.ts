@@ -67,6 +67,9 @@ export class AppState {
   showLyrics = $state(stored("sampleLyricsOn", "1") === "1");
   lyricsFont = $state(stored("sampleLyricsFont", ""));
 
+  // The iPad's layer list: narrow (names only) unless widened with its button. The desktop's is always full.
+  layerListNarrow = $state(stored("layerListNarrow", "1") === "1");
+
   // The user's own palettes and presets (refreshed when they change).
   userPalettes = $state.raw<NamedPalette[]>([]);
   userPresets = $state.raw<Preset[]>([]);
@@ -81,6 +84,7 @@ export class AppState {
       $effect(() => { localStorage.setItem("sampleLyricsOn", this.showLyrics ? "1" : "0"); });
       $effect(() => { localStorage.setItem("sampleLyricsFont", this.lyricsFont); });
       $effect(() => { localStorage.setItem("showFrameRate", this.showFrameRate ? "1" : "0"); });
+      $effect(() => { localStorage.setItem("layerListNarrow", this.layerListNarrow ? "1" : "0"); });
     });
   }
 
