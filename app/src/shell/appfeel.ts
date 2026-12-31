@@ -86,7 +86,7 @@ export function installAppFeel() {
 function touchFeel() {
   document.documentElement.classList.add("touch");
   const viewport = document.querySelector<HTMLMetaElement>("meta[name=viewport]");
-  if (viewport) viewport.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no";
+  if (viewport) viewport.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
   // WebKit's pinch, which the viewport alone doesn't always stop.
   for (const type of ["gesturestart", "gesturechange"]) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }

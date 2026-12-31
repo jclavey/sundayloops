@@ -65,7 +65,7 @@ describe("iPad commands", () => {
   it("puts the same commands in the ⋯ menu, with their shortcuts", () => {
     const { app, actions } = setup();
     const labels = moreEntries(app, actions).flatMap((e) => ("label" in e ? [e.label] : []));
-    expect(labels).toEqual(expect.arrayContaining(["New", "Open…", "Close Project", "Save", "Save As…", "Export Project…", "Share Project…", "Import Image…", "Preview Size", "SundayLoops Guides"]));
+    expect(labels).toEqual(expect.arrayContaining(["New", "Open…", "Close Project", "Save", "Save As…", "Save to Files…", "Share Project…", "Import Image…", "Preview Size", "SundayLoops Guides"]));
     const save = moreEntries(app, actions).find((e) => "label" in e && e.label === "Save");
     expect(save && "shortcut" in save && save.shortcut).toBeTruthy();
     const preset = moreEntries(app, actions).find((e) => "label" in e && e.label === "Save Project as Preset…");

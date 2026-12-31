@@ -14,6 +14,8 @@
   import type { ParamSpec } from "../core/declarations";
   import { speedChange } from "../core/solver";
   import Icon from "../ui/Icon.svelte";
+  import { askText } from "../ui/askText";
+  import { touchInterface } from "../shell/platform";
   import Section from "../ui/Section.svelte";
   import Slider from "../ui/Slider.svelte";
   import AddGallery from "./AddGallery.svelte";
@@ -68,11 +70,28 @@
   }
   const spritePicker = (spec: ParamSpec) =>
     app.doc && spec.type.kind === "image" && libraryTypes.includes(type.id) ? (s: LibrarySprite) => pickSprite(spec, s) : undefined;
+  const touch = touchInterface();
+  async function rename() {
+    const id = layer.id;
+    const name = await askText({ title: "Rename layer", value: layer.name, action: "Rename" });
+    if (name !== null && name !== editor.project.layers.find((l) => l.id === id)?.name) {
+      editor.setLayer(id, { name }, "Rename Layer");
+      editor.endEdit();
+    }
+  }
 </script>
 
 <div class="inspector">
-  <input class="name" aria-label="Layer name" value={layer.name} disabled={locked}
-    oninput={(e) => editor.setLayer(layer.id, { name: e.currentTarget.value }, "Rename Layer")} onchange={() => editor.endEdit()} />
+  {#if touch}
+    <!-- The iPad: renamed in a dialog, above the keyboard, rather than in place. -->
+    <div class="name-row">
+      <span class="name-text">{layer.name}</span>
+      <button class="btn small" disabled={locked} onclick={rename}>Rename…</button>
+    </div>
+  {:else}
+    <input class="name" aria-label="Layer name" value={layer.name} disabled={locked}
+      oninput={(e) => editor.setLayer(layer.id, { name: e.currentTarget.value }, "Rename Layer")} onchange={() => editor.endEdit()} />
+  {/if}
   {#if layer.name.trim() !== type.name}<div class="caption type">{type.name}</div>{/if}
   {#if locked}
     <div class="caption locked"><Icon name="lock" size={12} /> Locked. Unlock it in the layer list to edit.</div>
@@ -138,6 +157,8 @@
 <style>
   :global(.type-btn) { justify-content: space-between; width: 100%; box-sizing: border-box; }
   .inspector { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+  .name-row { display: flex; align-items: center; gap: 8px; }
+  .name-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .name { font-size: 14px; font-weight: 600; background: none; border-color: transparent; padding: 0 4px; margin: 0 -4px; }
   .name:hover:not(:disabled) { border-color: var(--line); }
   .name:disabled { color: var(--text); }

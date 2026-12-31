@@ -2,7 +2,7 @@
   // Across the top: the project's name on the left (New from Preset… is in the File menu and on the start screen), Randomise (shown in the inspector's column) and Export on the right.
   // On the iPad, which has no menu bar, Undo, Redo and a ⋯ menu with the menu bar's other commands (commands.ts) come before them.
   import { stem } from "../files/document.svelte";
-  import { touchInterface } from "../shell/platform";
+  import { touchInterface, videoExport } from "../shell/platform";
   import Icon from "../ui/Icon.svelte";
   import Menu from "../ui/Menu.svelte";
   import type { AppState } from "./app.svelte";
@@ -36,7 +36,7 @@
   <button class="btn" class:on={app.showRandomise} aria-pressed={app.showRandomise}
     title="Variations of the design that keep to the brightness and flash limits" onclick={() => (app.showRandomise = !app.showRandomise)}>
     <Icon name="dice" size={14} /> Randomise</button>
-  <button class="btn primary" onclick={() => (app.showExport = true)}>Export…</button>
+  {#if videoExport()}<button class="btn primary" onclick={() => (app.showExport = true)}>Export…</button>{/if}
 </header>
 
 <style>

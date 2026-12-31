@@ -8,7 +8,7 @@
 // buttons, a row's long-press menu); Randomise and Export… are on the toolbar.
 
 import { canMove } from "../core/project";
-import { isIPad } from "../shell/platform";
+import { isIPad, videoExport } from "../shell/platform";
 import { separator, shortcut, type MenuEntry } from "../ui/menu";
 import type { AppState } from "./app.svelte";
 import { unrecognised } from "./errors";
@@ -47,7 +47,8 @@ function commands(app: AppState, actions: Actions) {
       c("Save Project as Preset…", () => app.saveProjectAsPreset(), undefined, !app.presets),
     ],
     out: [
-      c("Export Project…", () => void doc.exportProject()),
+      // A copy of the project's file, to the Files app (not a movie: that's Export…, on a computer).
+      c("Save to Files…", () => void doc.exportProject()),
       c("Share Project…", () => void doc.shareProject(actions.shareFrom())),
       c("Import Image…", () => actions.importImage(), "Mod+I"),
     ],
@@ -55,7 +56,7 @@ function commands(app: AppState, actions: Actions) {
     keysOnly: [
       c("Undo", () => e.undo(), "Mod+Z", !e.canUndo),
       c("Redo", () => e.redo(), "Mod+Shift+Z", !e.canRedo),
-      c("Export…", () => (app.showExport = true), "Mod+E"),
+      c("Export…", () => (app.showExport = true), "Mod+E", !videoExport()),
       c("Duplicate", () => e.duplicate(), "Mod+D", i <= 0),
       c("Delete", () => e.remove(), "Mod+Backspace", i <= 0),
       c("Move Up", () => e.move(e.selected, 1), "Mod+]", !layer || !canMove(e.project, e.selected, 1)),
