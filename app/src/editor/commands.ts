@@ -1,5 +1,5 @@
 // The menu bar's commands where there's no menu bar (the iPad): in the toolbar's ⋯ menu
-// (Toolbar.svelte), with Undo and Redo as buttons beside it, and as shortcuts on a
+// (Toolbar.svelte), with Undo, Redo and Save also as buttons beside it, and as shortcuts on a
 // hardware keyboard (EditorApp.svelte). The desktop's are native menus (menus.svelte.ts),
 // which also take the preview sizes and the website from here.
 //
@@ -52,10 +52,13 @@ function commands(app: AppState, actions: Actions) {
       c("Share Project…", () => void doc.shareProject(actions.shareFrom())),
       c("Import Image…", () => actions.importImage(), "Mod+I"),
     ],
-    // Only as keys: the rest have places of their own.
-    keysOnly: [
+    // In the toolbar too.
+    edit: [
       c("Undo", () => e.undo(), "Mod+Z", !e.canUndo),
       c("Redo", () => e.redo(), "Mod+Shift+Z", !e.canRedo),
+    ],
+    // Only as keys: the rest have places of their own.
+    keysOnly: [
       c("Export…", () => (app.showExport = true), "Mod+E", !videoExport()),
       c("Duplicate", () => e.duplicate(), "Mod+D", i <= 0),
       c("Delete", () => e.remove(), "Mod+Backspace", i <= 0),
@@ -73,7 +76,7 @@ export function moreEntries(app: AppState, actions: Actions): MenuEntry[] {
   const cs = commands(app, actions);
   const entry = (x: Command): MenuEntry => ({ label: x.label, action: x.run, disabled: x.disabled, shortcut: x.keys && shortcut(x.keys) });
   return [
-    ...cs.file.map(entry), separator, ...cs.save.map(entry), separator, ...cs.out.map(entry), separator,
+    ...cs.edit.map(entry), separator, ...cs.file.map(entry), separator, ...cs.save.map(entry), separator, ...cs.out.map(entry), separator,
     { label: "Preview Size", items: previewSizes.map(([h, label]) => ({ label, checked: app.previewHeight === h, action: () => (app.previewHeight = h) })) },
     separator,
     { label: "SundayLoops Guides", action: () => openWebsite(app, "guides") },
@@ -92,6 +95,6 @@ export function commandForKey(app: AppState, actions: Actions, ev: KeyboardEvent
   if (!key) return undefined;
   const pressed = ["Mod", ev.shiftKey && "Shift", ev.altKey && "Alt", key].filter(Boolean).join("+");
   const cs = commands(app, actions);
-  const hit = [...cs.file, ...cs.save, ...cs.out, ...cs.keysOnly].find((x) => x.keys === pressed);
+  const hit = [...cs.edit, ...cs.file, ...cs.save, ...cs.out, ...cs.keysOnly].find((x) => x.keys === pressed);
   return hit && !hit.disabled ? hit.run : undefined;
 }

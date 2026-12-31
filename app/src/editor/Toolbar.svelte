@@ -1,6 +1,6 @@
 <script lang="ts">
   // Across the top: the project's name on the left (New from Preset… is in the File menu and on the start screen), Randomise (shown in the inspector's column) and Export on the right.
-  // On the iPad, which has no menu bar, Undo, Redo and a ⋯ menu with the menu bar's other commands (commands.ts) come before them.
+  // On the iPad, which has no menu bar, Undo, Redo, Save and a ⋯ menu with all the menu bar's commands (commands.ts) come before them.
   import { stem } from "../files/document.svelte";
   import { touchInterface, videoExport } from "../shell/platform";
   import Icon from "../ui/Icon.svelte";
@@ -29,6 +29,8 @@
     <button class="icon-btn" title={editor.canUndo ? `Undo ${editor.undoName ?? ""}`.trim() : "Undo"} aria-label="Undo" disabled={!editor.canUndo}
       onclick={() => editor.undo()}><Icon name="undo" /></button>
     <button class="icon-btn" title="Redo" aria-label="Redo" disabled={!editor.canRedo} onclick={() => editor.redo()}><Icon name="redo" /></button>
+    <!-- Nothing to save once a saved project is unchanged; an untitled one can always be named. -->
+    <button class="icon-btn" title="Save" aria-label="Save" disabled={!app.doc || (saved && !edited)} onclick={() => void app.doc?.save()}><Icon name="save" /></button>
     {#if app.doc}<Menu class="icon-btn" id="more-menu" title="More" label="More" align="end" entries={() => moreEntries(app, actions)}><Icon name="more" /></Menu>{/if}
     <span class="divider" aria-hidden="true"></span>
   {/if}
