@@ -6,6 +6,7 @@
   import { gradeSettings, motionIntensityRange, type GradeNumber } from "../core/limits";
   import { paletteCount, paletteFromImage, randomPalette, schemes } from "../core/palettes";
   import { neutralGrade } from "../core/project";
+  import { pickImage } from "../files/pickImage";
   import { separator, type MenuEntry } from "../ui/menu";
   import Menu from "../ui/Menu.svelte";
   import Section from "../ui/Section.svelte";
@@ -51,7 +52,7 @@
 
   async function fromImage() {
     const { invoke } = await import("@tauri-apps/api/core");
-    const path = await invoke<string | null>("pick_image");
+    const path = await pickImage();
     if (!path) return;
     try {
       const bytes = await invoke<ArrayBuffer>("read_file", { path });

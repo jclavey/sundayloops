@@ -8,6 +8,7 @@
 // buttons, a row's long-press menu); Randomise and Export… are on the toolbar.
 
 import { canMove } from "../core/project";
+import { isIPad } from "../shell/platform";
 import { separator, shortcut, type MenuEntry } from "../ui/menu";
 import type { AppState } from "./app.svelte";
 import { unrecognised } from "./errors";
@@ -15,11 +16,14 @@ import { unrecognised } from "./errors";
 /** View › Preview Size: the preview's height (the export is unaffected). Sharper costs speed on a slow GPU. */
 export const previewSizes: [number, string][] = [[360, "Fastest (360p)"], [540, "Standard (540p)"], [720, "Sharp (720p)"], [1080, "Sharpest (1080p)"]];
 
-/** Help's pages on the website, in the browser: the guides aren't in the app. */
+/** Help's pages on the website, in the browser: the guides aren't in the app. The iPad
+ *  opens them through its own plugin (sundayloops-ipad's documents plugin). */
 export function openWebsite(app: AppState, page: "guides" | "donate") {
   const name = page === "guides" ? "the guides" : "the donations page";
-  void import("@tauri-apps/api/core").then(({ invoke }) => invoke("open_website", { page }))
-    .catch((e) => (app.error = unrecognised(`Opening ${name}`, e)));
+  void import("@tauri-apps/api/core").then(async ({ invoke }) => {
+    if (!isIPad()) return invoke("open_website", { page });
+    await invoke("plugin:documents|open_url", { url: await invoke<string>("website_url", { page }) });
+  }).catch((e) => (app.error = unrecognised(`Opening ${name}`, e)));
 }
 
 type Command = { label: string; keys?: string; run: () => void; disabled?: boolean };

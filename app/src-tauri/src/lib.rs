@@ -180,9 +180,13 @@ async fn pick_project_destination(window: tauri::Window, scope: tauri::State<'_,
 
 /// An image to import.
 #[tauri::command]
-async fn pick_image(window: tauri::Window, scope: tauri::State<'_, Scope>) -> Result<Option<String>, ()> {
-    let path = file_dialog(&window)
-        .add_filter("Images", &["png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"]).blocking_pick_file();
+async fn pick_image(window: tauri::Window, scope: tauri::State<'_, Scope>, from: Option<String>) -> Result<Option<String>, ()> {
+    let mut dialog = file_dialog(&window)
+        .add_filter("Images", &["png", "jpg", "jpeg", "webp", "heic", "tif", "tiff", "gif", "bmp", "svg"]);
+    // The iPad has two pickers: Photos (what an images-only filter shows by itself) and Files.
+    // The desktop has one, and ignores this.
+    if from.as_deref() == Some("files") { dialog = dialog.set_picker_mode(tauri_plugin_dialog::PickerMode::Document); }
+    let path = dialog.blocking_pick_file();
     Ok(picked(&scope, path, None))
 }
 
@@ -213,11 +217,8 @@ fn reveal_file(scope: tauri::State<'_, Scope>, path: String) -> Result<(), Strin
 /// from the page.
 #[tauri::command]
 fn open_website(page: String) -> Result<(), String> {
-    let url = match page.as_str() {
-        "guides" => "https://sundayloops.app/guides",
-        "donate" => "https://sundayloops.app/donate",
-        _ => return Err(format!("no such page: {page}")),
-    };
+    let url = website_url(page)?;
+    let url = url.as_str();
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg(url).spawn();
     #[cfg(windows)]
@@ -225,6 +226,17 @@ fn open_website(page: String) -> Result<(), String> {
     #[cfg(not(any(target_os = "macos", windows)))]
     let r = std::process::Command::new("xdg-open").arg(url).spawn();
     r.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// A page on the website, by name: the only addresses the app opens. The iPad,
+/// which can't run `open`, opens them through its own plugin.
+#[tauri::command]
+fn website_url(page: String) -> Result<String, String> {
+    match page.as_str() {
+        "guides" => Ok("https://sundayloops.app/guides".into()),
+        "donate" => Ok("https://sundayloops.app/donate".into()),
+        _ => Err(format!("no such page: {page}")),
+    }
 }
 
 /// Files dropped on the window: project files, project JSON and images are
@@ -308,7 +320,7 @@ pub fn builder() -> tauri::Builder<tauri::Wry> {
             if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event { dropped(window, paths); }
         })
         .invoke_handler(tauri::generate_handler![
-            run_config, save_result, save_result_bytes, quit, examples_dir, sprite_library_dir, reveal_file, open_website,
+            run_config, save_result, save_result_bytes, quit, examples_dir, sprite_library_dir, reveal_file, open_website, website_url,
             pick_project, pick_project_destination, pick_image, pick_movie_destination,
             files::read_project, files::project_assets, files::untitled_path, files::save_project, files::bring_images,
             files::read_file, files::write_asset, files::write_file, files::list_assets, files::remove_unused,
@@ -350,5 +362,12 @@ mod tests {
             "dir=/var/app/Documents/scenes&sprites=/var/app/SundayLoops.app/sprite-library");
         assert_eq!(with_folders("dir=/Users/me/scenes", Some(docs), Some(res)), "dir=/Users/me/scenes");
         assert_eq!(with_folders("dir={documents}", None, None), "dir={documents}");
+    }
+
+    #[test]
+    fn the_website_has_only_its_own_pages() {
+        assert_eq!(website_url("guides".into()).unwrap(), "https://sundayloops.app/guides");
+        assert_eq!(website_url("donate".into()).unwrap(), "https://sundayloops.app/donate");
+        assert!(website_url("https://example.com".into()).is_err());
     }
 }

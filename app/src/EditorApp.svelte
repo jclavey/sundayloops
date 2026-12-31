@@ -17,6 +17,7 @@
   import { commandForKey, type Actions } from "./editor/commands";
   import UpdateNotes from "./editor/UpdateNotes.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
+  import ImageSource from "./editor/ImageSource.svelte";
   import ConnectSheet from "./editor/ConnectSheet.svelte";
   import PresetGallery from "./editor/PresetGallery.svelte";
   import PositionOverlay from "./editor/PositionOverlay.svelte";
@@ -316,6 +317,7 @@
 <NamePrompt {app} />
 <UpdateNotes {app} />
 <ConnectSheet {app} />
+{#if isIPad()}<ImageSource />{/if}
 
 <style>
   .window { display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }
