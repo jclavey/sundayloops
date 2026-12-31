@@ -17,6 +17,7 @@
 //   To rename a project, Save As.
 // - Every save writes a thumbnail (the design at phase 0) into the file.
 
+import { pickImage } from "./pickImage";
 import { invoke } from "@tauri-apps/api/core";
 import { message } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -399,7 +400,7 @@ export class Document {
 
   /** Imports an image into the project's assets; returns its file name. */
   async importImage(src?: string): Promise<string | undefined> {
-    src ??= (await invoke<string | null>("pick_image")) ?? undefined;
+    src ??= (await pickImage()) ?? undefined;
     if (!src) return undefined;
     try {
       const name = await importImage(src, this.editor.assets.folder!);
