@@ -14,6 +14,7 @@
   import LayerList from "./editor/LayerList.svelte";
   import { installMenus } from "./editor/menus.svelte";
   import { isIPad, layoutFor } from "./shell/platform";
+  import { commandForKey, type Actions } from "./editor/commands";
   import UpdateNotes from "./editor/UpdateNotes.svelte";
   import NamePrompt from "./editor/NamePrompt.svelte";
   import ConnectSheet from "./editor/ConnectSheet.svelte";
@@ -49,7 +50,7 @@
   let columns: HTMLElement;
   let columnsSize = $state({ width: 0, height: 0 });
   /** The iPad's layer list: narrow shows names only. */
-  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 184 : 256);
+  const listWidth = $derived(layout === "wide" ? 214 : app.layerListNarrow ? 196 : 256);
   /** The iPad's preview row: the picture as wide as its space allows, leaving the inspector
    *  at least this tall (its sections side by side in landscape, so it needs less there). */
   const inspectorMin = { landscape: 300, portrait: 360 };
@@ -81,6 +82,9 @@
     const imageId = picture.params.find((p) => p.type.kind === "image")!.id;
     editor.addLayer({ ...layer, content: { ...layer.content, params: { ...layer.content.params, [imageId]: name } } }, "Add Picture");
   }
+
+  /** For the iPad's commands (commands.ts): the toolbar's ⋯ menu and keyboard shortcuts. */
+  const actions: Actions = { importImage: () => void useImage(), shareFrom: () => document.getElementById("more-menu")?.getBoundingClientRect() };
 
   /** Files dropped on the window: a project opens; an image goes into the design. */
   async function dropped(paths: string[]) {
@@ -253,6 +257,11 @@
     || (t instanceof HTMLInputElement && !["range", "checkbox", "color", "button"].includes(t.type)));
 
   function keydown(e: KeyboardEvent) {
+    // The iPad has no menu bar to take shortcuts: the page does (but ⌘Z in a text field is the field's).
+    if (isIPad() && app.doc && !document.querySelector("[role=dialog]") && !(e.code === "KeyZ" && isEditable(e.target))) {
+      const run = commandForKey(app, actions, e);
+      if (run) { e.preventDefault(); run(); return; }
+    }
     if (!app.hasSession || document.querySelector("[role=dialog]")) return;
     // Space plays and pauses, unless typing.
     if (e.key === " " && !isEditable(e.target) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); app.togglePlay(); return; }
@@ -282,7 +291,7 @@
   {#if app.notice}<Banner text={app.notice} icon="info" info dismiss={() => (app.notice = "")} />{/if}
   {#if app.updates.note}<Banner text={app.updates.note} icon="info" info dismiss={() => (app.updates.note = "")} />{/if}
   <div class="editor" class:away={!app.hasSession}>
-    <Toolbar {app} />
+    <Toolbar {app} {actions} />
     <div class="columns {layout}" bind:this={columns} style:--list="{listWidth}px" style:--preview="{previewRow}px">
       <aside class="left"><LayerList {app} narrowable={layout !== "wide"} /></aside>
       <main>

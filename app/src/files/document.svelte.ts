@@ -253,6 +253,17 @@ export class Document {
     return true;
   }
 
+  /** Back to the start screen (the iPad's Projects, as it has no window to close), offering to save first. False if cancelled. */
+  async close(): Promise<boolean> {
+    if (!this.hasSession) return true;
+    if (!(await this.confirmClose())) return false;
+    this.path = null;
+    this.hasSession = false;
+    this.editor.edited = false;
+    await this.updateTitle();
+    return true;
+  }
+
   /** Deletes the untitled project's file (and forgets its changes). */
   private async discardUntitled() {
     clearTimeout(this.timer);

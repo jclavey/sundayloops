@@ -3,7 +3,8 @@
 // ("Undo Density"); Cut, Copy, Paste and Select All are the system's, for
 // text fields. Names and enabled states follow the window's state.
 
-import { storeProblem, unrecognised } from "./errors";
+import { storeProblem } from "./errors";
+import { openWebsite, previewSizes } from "./commands";
 import type { CheckMenuItem as CheckMenuItemT, MenuItem as MenuItemT, Submenu as SubmenuT } from "@tauri-apps/api/menu";
 import { canBeOverlay, categories, layerTypes } from "../core/declarations";
 import { canMove } from "../core/project";
@@ -56,8 +57,8 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     await PredefinedMenuItem.new({ item: "SelectAll" }),
   ] });
 
-  // View: the preview's size (the export is unaffected). Sharper costs speed on a slow GPU.
-  const sizes: [number, string][] = [[360, "Fastest (360p)"], [540, "Standard (540p)"], [720, "Sharp (720p)"], [1080, "Sharpest (1080p)"]];
+  // View: the preview's size.
+  const sizes = previewSizes;
   const sizeItems: CheckMenuItemT[] = [];
   for (const [h, text] of sizes) {
     sizeItems.push(await CheckMenuItem.new({ text, checked: app.previewHeight === h, action: () => {
@@ -99,8 +100,8 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
   const debug = await Submenu.new({ text: "Debug", items: [frameRate, figures] });
   const help = await Submenu.new({ text: "Help", items: [
     // Pages on the website, in the browser: the guides aren't in the app.
-    await item("SundayLoops Guides", () => website("guides", "the guides")),
-    await item("Support SundayLoops", () => website("donate", "the donations page")),
+    await item("SundayLoops Guides", () => openWebsite(app, "guides")),
+    await item("Support SundayLoops", () => openWebsite(app, "donate")),
     await sep(),
     await item("Connect to Claude…", () => (app.showConnect = true)),
     await item("Check for Updates…", () => void app.updates.check(false)),
@@ -109,10 +110,6 @@ export async function installMenus(app: AppState, actions: { importImage: () => 
     ...(isWindows ? [await graphicsMenu()] : []),
     debug,
   ] });
-
-  function website(page: "guides" | "donate", name: string) {
-    void invoke("open_website", { page }).catch((e) => (app.error = unrecognised(`Opening ${name}`, e)));
-  }
 
   /** Help › Graphics: the GPU setting (shipping.rs), from the next launch. */
   async function graphicsMenu() {

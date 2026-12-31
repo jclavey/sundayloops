@@ -6,6 +6,9 @@
     lock: "M4 7.5h8v6H4z M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2",
     unlock: "M4 7.5h8v6H4z M5.5 7.5V5.5a2.5 2.5 0 0 1 4.9-.7",
     plus: "M8 3v10 M3 8h10",
+    undo: "M5 3.5L2.5 6 5 8.5 M2.5 6H10a3.5 3.5 0 0 1 0 7H6",
+    redo: "M11 3.5L13.5 6 11 8.5 M13.5 6H6a3.5 3.5 0 0 0 0 7h4",
+    more: "M4.6 8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0z M9.1 8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0z M13.6 8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0z",
     minus: "M3 8h10",
     trash: "M2.5 4.5h11 M6 4.5V3h4v1.5 M4 4.5l.7 9h6.6l.7-9 M6.7 7v4.5 M9.3 7v4.5",
     duplicate: "M5.5 5.5h8v8h-8z M10.5 5.5v-3h-8v8h3",
@@ -41,7 +44,7 @@
 <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden={title ? undefined : "true"} role={title ? "img" : undefined}>
   {#if title}<title>{title}</title>{/if}
-  <path d={paths[name] ?? ""} fill={name === "play" || name === "pause" ? "currentColor" : "none"} />
+  <path d={paths[name] ?? ""} fill={name === "play" || name === "pause" || name === "more" ? "currentColor" : "none"} />
 </svg>
 
 <style>
