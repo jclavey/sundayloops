@@ -335,6 +335,9 @@ pub fn builder() -> tauri::Builder<tauri::Wry> {
 /// Explorer: allowed into the scope and handed to the page (shipping.rs).
 pub fn open_files(app: &tauri::AppHandle, paths: &[PathBuf]) { shipping::opened(app, paths); }
 
+/// Keep the device awake during an export another way (the iPad: its screen on). See awake.rs.
+pub use awake::hold_with as keep_awake_with;
+
 /// Lets the page use a folder and everything in it (the iPad app's projects folder).
 /// Call once the app has started (setup has made the scope): false before then.
 pub fn allow_folder(app: &tauri::AppHandle, folder: &Path) -> bool {
