@@ -48,7 +48,7 @@
   <div class="grid">
     {#each state.items as item, i (item.id)}
       <button class="cell" class:chosen={state.applied !== null && state.applied === app.editor.project && item.variation.project === state.applied}
-        aria-label={`Variation ${i + 1}`} title={`Use this variation (seed ${item.variation.seed})`} onclick={() => state.apply(item)}>
+        aria-label={`Variation ${i + 1}`} title="Use this variation" onclick={() => state.apply(item)}>
         <span class="thumb">{#if item.picture}<img src={item.picture} alt="" draggable="false" />{/if}</span>
       </button>
     {/each}

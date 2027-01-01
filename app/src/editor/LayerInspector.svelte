@@ -103,7 +103,7 @@
         <p class="caption">{blendHint}</p></div>
     {/if}
     <div class="seed">
-      <button class="btn small" disabled={locked} title={`A new random pattern for this layer (where its points, shapes or particles are), with the same settings (seed ${layer.seed})`}
+      <button class="btn small" disabled={locked} title="A new random pattern for this layer (where its points, shapes or particles are), with the same settings"
         onclick={() => editor.newSeed(layer.id)}><Icon name="dice" size={12} /> Shuffle pattern</button>
     </div>
   </Section>
