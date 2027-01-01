@@ -147,11 +147,12 @@ export function removeLayer(p: Project, id: string): [Project, string | undefine
   return [{ ...p, layers }, layers[i - 1].id];
 }
 
-/** Copies a layer, with a new id, just above it. */
-export function duplicateLayer(p: Project, id: string): [Project, string | undefined] {
+/** Copies a layer, with a new id, just above it. It takes `seed`, as a copy with the
+ *  same pattern would sit exactly over the original and look as if nothing was added. */
+export function duplicateLayer(p: Project, id: string, seed: number): [Project, string | undefined] {
   const i = indexOf(p, id);
   if (i <= 0) return [p, undefined];
-  const copy = { ...p.layers[i], id: newId(), name: p.layers[i].name + " copy" };
+  const copy = { ...p.layers[i], id: newId(), name: p.layers[i].name + " copy", seed };
   const layers = [...p.layers];
   layers.splice(i + 1, 0, copy);
   return [{ ...p, layers }, copy.id];

@@ -197,8 +197,9 @@ export class Editor {
   }
 
   duplicate(id = this.selected) {
+    const seed = randomSeed();
     let copy: string | undefined;
-    this.perform("Duplicate Layer", (p) => { const [q, c] = duplicateLayer(p, id); copy = c; return q; });
+    this.perform("Duplicate Layer", (p) => { const [q, c] = duplicateLayer(p, id, seed); copy = c; return q; });
     if (copy) this.selected = copy;
   }
 
