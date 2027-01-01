@@ -153,7 +153,9 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          pattern: release-*
+          # Not release-assembled, which this job makes: run again, it would mix in
+          # the last attempt's files.
+          pattern: release-{mac,windows}
           path: release
           merge-multiple: true
 
