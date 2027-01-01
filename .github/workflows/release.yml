@@ -1,12 +1,13 @@
 # Releases: pushing a tag v<version> (the version in tauri.conf.json, package.json
 # and Cargo.toml; set them with `node app/scripts/set-version.mjs <version>`)
 # builds the universal Mac app (a disk image) and the Windows installer, with
-# the updater's files, and publishes them as a GitHub release, with
-# latest.json. Installed copies check for updates only on the website
-# (https://sundayloops.app/download/latest.json): a tool in the tools repository
-# copies this release's files and latest.json there, unchanged. A version with a
-# suffix (0.2.0-beta.1) is published as a pre-release, which the updater
-# doesn't offer.
+# the updater's files, and publishes a GitHub release with the notes. The app is
+# downloaded only from the website, so the release has no files: they're this
+# run's `release-assembled` artifact (kept 90 days), and a tool in the tools
+# repository copies them and latest.json to the site, unchanged. Installed
+# copies check for updates only there. A version with a suffix (0.2.0-beta.1) is
+# published as a pre-release, which the updater doesn't offer and the site
+# doesn't have, so its files are on the release.
 #
 # Not signed by Apple or Microsoft (no paid signing for now: see the README's
 # first-launch steps). The updater's own signature uses the key in the
@@ -152,7 +153,9 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          pattern: release-*
+          # Not release-assembled, which this job makes: run again, it would mix in
+          # the last attempt's files.
+          pattern: release-{mac,windows}
           path: release
           merge-multiple: true
 
@@ -163,13 +166,17 @@ jobs:
           message=$(git for-each-ref "refs/tags/$TAG" --format='%(contents)' | sed '/^-----BEGIN/,$d')
           [ -n "$message" ] || message="SundayLoops $VERSION"
           printf '%s\n' "$message" > notes-short.md
+          from="Get them at **[sundayloops.app](https://sundayloops.app/#install)**."
+          case "$VERSION" in *-*) from="This is a test version: its files are below.";; esac
           cat > notes.md <<EOF
           $message
 
           ## Download
 
-          - **Mac** (Apple Silicon and Intel): \`SundayLoops-$VERSION-mac.dmg\`. Open it and drag SundayLoops to Applications.
-          - **Windows** (64-bit): \`SundayLoops-$VERSION-windows-setup.exe\`. It installs for your user account only, with no administrator needed.
+          $from
+
+          - **Mac** (Apple Silicon and Intel): open the disk image and drag SundayLoops to Applications.
+          - **Windows** (64-bit): run the installer. It installs for your user account only, with no administrator needed.
 
           Already installed? SundayLoops offers the update itself when it opens (or from Help › Check for Updates…).
 
@@ -204,22 +211,26 @@ jobs:
           cat release/latest.json
           ls -l release
 
-      - name: Keep (run by hand)
-        if: needs.version.outputs.publish != 'true'
+      # Before publishing, so a published release always has its files here for
+      # the site's tool to fetch. 90 days is the most GitHub keeps.
+      - name: Keep
         uses: actions/upload-artifact@v7
         with:
           name: release-assembled
           path: release/
-          retention-days: 7
+          overwrite: true
+          retention-days: ${{ needs.version.outputs.publish == 'true' && 90 || 7 }}
 
       - name: Publish
         if: needs.version.outputs.publish == 'true'
         run: |
           # --latest: gh would otherwise judge by version, and keep the
           # orphaned pre-launch 2.x releases as GitHub's latest.
-          pre="--latest"; case "$VERSION" in *-*) pre="--prerelease";; esac
+          # Only a pre-release has its files attached (see the top).
+          kind="--latest"; files=()
+          case "$VERSION" in *-*) kind="--prerelease"; files=(release/*);; esac
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release/* --clobber
+            if [ ${#files[@]} -gt 0 ]; then gh release upload "$TAG" "${files[@]}" --clobber; fi
           else
-            gh release create "$TAG" release/* --title "SundayLoops $VERSION" --notes-file notes.md --verify-tag $pre
+            gh release create "$TAG" "${files[@]}" --title "SundayLoops $VERSION" --notes-file notes.md --verify-tag "$kind"
           fi
