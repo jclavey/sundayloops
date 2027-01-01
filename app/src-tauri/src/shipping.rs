@@ -11,12 +11,18 @@
 //! **Updates** come through Tauri's updater, signed with the updater's own key
 //! (not Apple's or Microsoft's: see PLAN, "no paid signing"). It reads
 //! `latest.json` from the website only (`sundayloops.app/download/`), where a
-//! tool in the maintainer's tools repository copies each GitHub release CI
-//! makes for a `v*` tag, with the files it points at. The site can lag a
+//! tool in the maintainer's tools repository copies what CI builds for each
+//! `v*` tag, with the files it points at. The site can lag a
 //! release: until it's updated, copies are told there's nothing new. Only a
 //! higher version is offered (the updater's own semver comparison), so the
 //! pre-launch 2.x releases, from before the numbering restarted at 0.1.0,
 //! never update to this series: reinstall those by hand.
+//! It's asked for first at `updates.sundayloops.app`, with the app's version and
+//! system (`?v=1.0.0&os=darwin`, or `windows`), which adds one to the day's
+//! count and sends it on to the website's copy; if that fails or is slow
+//! (`CHECK_TIMEOUT`), the website is asked directly. Nothing else is sent, and
+//! nothing that identifies the computer; the website's privacy page says so, so
+//! change both together.
 //!
 //! **The GPU** (Windows): WebView2 is given the discrete GPU unless the
 //! setting (`settings.json` in the app's data folder, `gpu`) or
@@ -24,10 +30,12 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+#[cfg(desktop)]
+use std::time::Duration;
 
 use tauri::{Emitter, Manager};
 #[cfg(desktop)]
-use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::scope::Scope;
 
@@ -116,6 +124,16 @@ fn update_err(e: tauri_plugin_updater::Error) -> String {
     crate::failure::tag(kind, None, e)
 }
 
+/// How long each address in `tauri.conf.json` has to answer a check, before the
+/// next is tried. It isn't put on the download of the update itself.
+#[cfg(desktop)]
+const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
+
+#[cfg(desktop)]
+async fn check(app: &tauri::AppHandle) -> Result<Option<Update>, tauri_plugin_updater::Error> {
+    app.updater_builder().timeout(CHECK_TIMEOUT).build()?.check().await
+}
+
 #[derive(serde::Serialize)]
 #[cfg_attr(mobile, allow(dead_code))]
 pub struct UpdateInfo { version: String, notes: Option<String> }
@@ -131,7 +149,7 @@ pub async fn update_check(_app: tauri::AppHandle, _automatic: bool) -> Result<Op
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle, automatic: bool) -> Result<Option<UpdateInfo>, String> {
     if automatic && crate::source_dir().is_some() { return Ok(None); }
-    let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?;
+    let update = check(&app).await.map_err(update_err)?;
     Ok(update.map(|u| UpdateInfo { version: u.version.clone(), notes: u.body.clone().filter(|b| !b.trim().is_empty()) }))
 }
 
@@ -144,7 +162,7 @@ pub async fn update_install(_app: tauri::AppHandle) -> Result<(), String> { Err(
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
-    let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?
+    let update = check(&app).await.map_err(update_err)?
         .ok_or("There's no newer version to install.")?;
     update.download_and_install(|_, _| {}, || {}).await.map_err(update_err)?;
     #[cfg(target_os = "macos")]
