@@ -190,9 +190,12 @@ describe("editing the stack", () => {
     expect(p1.layers.length).toBe(2);
     expect(next).toBe(snow.id);
     expect(addLayer(p0, newLayer(findType("sprites")!), bg.id).layers[1].content.type.id).toBe("sprites");
-    const [p2, copy] = duplicateLayer(p0, snow.id);
+    const [p2, copy] = duplicateLayer(p0, snow.id, 1234);
     expect(p2.layers[2].id).toBe(copy);
     expect(p2.layers[2].name).toBe("Snow copy");
+    expect(p2.layers[2].seed).toBe(1234);   // its own pattern, with the same settings
+    expect(p2.layers[2].content).toEqual(snow.content);
+    expect(p2.layers[1]).toBe(p0.layers[1]);
   });
 });
 
